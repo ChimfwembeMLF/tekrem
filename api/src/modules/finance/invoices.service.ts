@@ -1,0 +1,120 @@
+import { Injectable } from '@nestjs/common';
+import { DataSource, type EntityManager } from 'typeorm';
+
+import { BaseCrudService, type ResourcePolicy } from '../../common/crud';
+import { AppRole } from '../../constants';
+import { NotificationsService } from '../notifications/notifications.service';
+import type { WriteContext } from '../../common/crud';
+import { InvoiceEntity } from './entities/invoice.entity';
+
+/** invoices: staff see all; a portal customer sees their own clients' invoices (resources.md). */
+export const INVOICE_POLICY: ResourcePolicy = {
+  read: ['staff', 'portal'],
+  create: ['staff'],
+  update: ['staff'],
+  remove: ['admin'],
+  archive: ['staff'],
+  portalColumn: 'clientId',
+};
+
+/** Roles notified when an invoice's status changes (trg_notify_invoice_status). */
+const INVOICE_STATUS_ROLES = [
+  AppRole.SUPER_ADMIN,
+  AppRole.MANAGING_DIRECTOR,
+  AppRole.FINANCE_OFFICER,
+  AppRole.SALES_EXECUTIVE,
+];
+
+@Injectable()
+export class InvoicesService extends BaseCrudService<InvoiceEntity> {
+  constructor(
+    dataSource: DataSource,
+    private readonly notifications: NotificationsService,
+  ) {
+    super(dataSource, {
+      entity: InvoiceEntity,
+      policy: INVOICE_POLICY,
+      searchColumns: ['invoiceNumber'],
+      includes: {
+        client: {
+          foreignKey: 'clientId',
+          table: 'clients',
+          labelColumn: 'name',
+        },
+      },
+    });
+  }
+
+  /**
+   * Ports `recalc_invoice_totals`: subtotal from the items, then tax and total from the
+   * invoice's own rate and discount. Runs inside the caller's transaction.
+   */
+  async recalculateTotals(
+    manager: EntityManager,
+    invoiceId: string,
+  ): Promise<void> {
+    await manager.query(
+      `UPDATE invoices i SET
+         subtotal = x.sub,
+         tax_amount = round((x.sub - i.discount) * i.tax_rate / 100.0, 2),
+         total = round((x.sub - i.discount) + (x.sub - i.discount) * i.tax_rate / 100.0, 2)
+       FROM (SELECT COALESCE(sum(line_total), 0) AS sub FROM invoice_items WHERE invoice_id = $1) x
+       WHERE i.id = $1`,
+      [invoiceId],
+    );
+  }
+
+  /**
+   * Ports `reconcile_invoice_payments`: recompute `amountPaid` and the derived status
+   * (paid/partial/overdue) exactly as the SQL CASE did, then emit the status notification
+   * (trg_notify_invoice_status) when the status actually changed.
+   */
+  async reconcilePayments(
+    write: WriteContext,
+    invoiceId: string,
+  ): Promise<void> {
+    const before = await write.manager.query<{ status: string }[]>(
+      `SELECT status FROM invoices WHERE id = $1`,
+      [invoiceId],
+    );
+    if (before.length === 0) {
+      return;
+    }
+    await write.manager.query(
+      `UPDATE invoices SET
+         amount_paid = p.paid,
+         status = CASE
+           WHEN status IN ('void', 'draft') THEN status
+           WHEN p.paid >= total AND total > 0 THEN 'paid'::invoice_status
+           WHEN p.paid > 0 THEN 'partial'::invoice_status
+           WHEN due_date IS NOT NULL AND due_date < current_date THEN 'overdue'::invoice_status
+           ELSE status END
+       FROM (SELECT COALESCE(sum(amount), 0) AS paid FROM payments WHERE invoice_id = $1) p
+       WHERE id = $1`,
+      [invoiceId],
+    );
+    const [after] = await write.manager.query<
+      {
+        invoice_number: string;
+        currency: string;
+        total: string;
+        amount_paid: string;
+        status: string;
+      }[]
+    >(
+      `SELECT invoice_number, currency, total, amount_paid, status FROM invoices WHERE id = $1`,
+      [invoiceId],
+    );
+    if (after && after.status !== before[0].status) {
+      await this.notifications.notifyRoles(write, INVOICE_STATUS_ROLES, {
+        title: `Invoice ${after.invoice_number} is ${after.status.replace(
+          /_/g,
+          ' ',
+        )}`,
+        body: `Total ${after.currency} ${after.total} · paid ${after.amount_paid}`,
+        link: `/app/finance/invoices/${invoiceId}`,
+        category: 'finance',
+      });
+    }
+  }
+}

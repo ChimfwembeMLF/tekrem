@@ -1,0 +1,191 @@
+import { plainToInstance, Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Max,
+  Min,
+  ValidateIf,
+  validateSync,
+} from 'class-validator';
+
+enum Environment {
+  Development = 'development',
+  Production = 'production',
+  Test = 'test',
+}
+
+const toBoolean = ({ value }: { value: unknown }) =>
+  value === 'true' ? true : value === 'false' ? false : value;
+
+const toList = ({ value }: { value: unknown }) =>
+  typeof value === 'string'
+    ? value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : value;
+
+export class EnvironmentVariables {
+  @IsEnum(Environment)
+  NODE_ENV: Environment = Environment.Development;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  PORT = 3000;
+
+  @IsString()
+  APP_VERSION = '1.0';
+
+  @IsIn(['postgres'])
+  DB_TYPE = 'postgres' as const;
+
+  @IsString()
+  @IsNotEmpty()
+  DB_HOST: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  DB_PORT = 5432;
+
+  @IsString()
+  @IsNotEmpty()
+  DB_USERNAME: string;
+
+  @IsString()
+  @IsNotEmpty()
+  DB_PASSWORD: string;
+
+  @IsString()
+  @IsNotEmpty()
+  DB_DATABASE: string;
+
+  @Transform(toBoolean)
+  @IsBoolean()
+  DB_SYNCHRONIZE = false;
+
+  @IsOptional()
+  @IsString()
+  DB_ENV?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  JWT_SECRET: string;
+
+  /** Access-token lifetime in seconds (research R3). */
+  @Type(() => Number)
+  @IsInt()
+  @Min(60)
+  JWT_EXPIRES_IN = 900;
+
+  /** Refresh-token (session) lifetime in days (research R3). */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  REFRESH_TTL_DAYS = 30;
+
+  /** Browser origins allowed to call the API with credentials. */
+  @Transform(toList)
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  @IsNotEmpty()
+  CORS_ORIGINS: string[];
+
+  /** Public URL of the web client; used to build links in emails. */
+  @IsUrl({ require_tld: false })
+  APP_URL: string;
+
+  @IsString()
+  @IsNotEmpty()
+  MAIL_HOST: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  MAIL_PORT = 587;
+
+  @IsOptional()
+  @IsString()
+  MAIL_USERNAME?: string;
+
+  @IsOptional()
+  @IsString()
+  MAIL_PASSWORD?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  MAIL_FROM: string;
+
+  /** Enables AI story drafting when set (contracts/ai-drafting.md). */
+  @IsOptional()
+  @IsString()
+  ANTHROPIC_API_KEY?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  AI_MODEL = 'claude-opus-5-5';
+
+  /** Google Identity Services client ID; ID tokens must be issued for it. */
+  @IsString()
+  @IsNotEmpty()
+  GOOGLE_CLIENT_ID: string;
+
+  @ValidateIf((o) => o.NODE_ENV === Environment.Production)
+  @IsString()
+  @IsNotEmpty()
+  CERTIFICATE_PATH?: string;
+
+  @ValidateIf((o) => o.NODE_ENV === Environment.Production)
+  @IsString()
+  @IsNotEmpty()
+  CERTIFICATE_NAME?: string;
+
+  @IsOptional()
+  @IsString()
+  AWS_S3_BUCKET_NAME?: string;
+
+  @IsOptional()
+  @IsString()
+  AWS_S3_BUCKET_NAME_REGION?: string;
+
+  @IsString()
+  REDIS_HOST = 'localhost';
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  REDIS_PORT = 6379;
+}
+
+export function validate(config: Record<string, unknown>) {
+  const validated = plainToInstance(EnvironmentVariables, config, {
+    exposeDefaultValues: true,
+  });
+  const errors = validateSync(validated, { skipMissingProperties: false });
+
+  if (errors.length > 0) {
+    const names = errors.map((e) => e.property).join(', ');
+    const details = errors
+      .map(
+        (e) =>
+          `${e.property}: ${Object.values(e.constraints ?? {}).join('; ')}`,
+      )
+      .join('\n');
+    throw new Error(
+      `Invalid environment configuration (${names}):\n${details}`,
+    );
+  }
+
+  return validated;
+}

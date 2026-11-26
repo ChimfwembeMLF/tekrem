@@ -1,0 +1,293 @@
+import { useState, type ReactNode } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Plus, Trash2, Wand2, ExternalLink, Flag } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StatusBadge } from "@/components/erp/data-page";
+import { createRecord, deleteRecord, getRecord, listRecords, updateRecord } from "@/features/records";
+import { ApiError } from "@/lib/api-client";
+import { humanize, money, shortDate, PHASE_TEMPLATES } from "@/lib/erp";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAgile, AgileBoard, Backlog, SprintsPanel, EpicsPanel, ReleasesPanel } from "@/components/erp/agile";
+
+const HOURLY_COST = 150;
+
+export const Route = createFileRoute("/_authenticated/app/projects/$id")({
+  head: () => ({ meta: [{ title: "Project workspace — Tekrem ERP" }, { name: "description", content: "Phases, milestones, tasks and time for one project." }] }),
+  component: ProjectWorkspace,
+});
+
+function ProjectWorkspace() {
+  const { id } = Route.useParams();
+  const qc = useQueryClient();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["project-ws", id] });
+    qc.invalidateQueries({ queryKey: ["agile", id] });
+  };
+
+  const q = useQuery({
+    queryKey: ["project-ws", id],
+    queryFn: async () => {
+      const [p, ph, ms, tk, ts, inv, ex] = await Promise.all([
+        getRecord("projects", id, { include: ["client"] }),
+        listRecords("project-phases", { projectId: id, sort: "position", order: "ASC", take: 1000 }),
+        listRecords("project-milestones", { projectId: id, sort: "dueDate", order: "ASC", take: 1000 }),
+        listRecords("tasks", { projectId: id, sort: "position", order: "ASC", take: 1000 }),
+        // timesheets land in US3; tolerate the endpoint being absent until then.
+        listRecords("timesheets", { projectId: id, fields: ["hours", "billable"], take: 1000 }).catch(() => ({ data: [] as any[] })),
+        listRecords("invoices", { projectId: id, fields: ["total", "amountPaid", "status"], take: 1000 }),
+        listRecords("expenses", { projectId: id, fields: ["amount"], take: 1000 }),
+      ]);
+      return { project: p as any, phases: ph.data, milestones: ms.data, tasks: tk.data, time: ts.data, invoices: inv.data, expenses: ex.data };
+    },
+  });
+
+  const agile = useAgile(id);
+  const run = useMutation({
+    mutationFn: (action: () => Promise<unknown>) => action(),
+    onSuccess: refresh,
+    onError: (error: unknown) => toast.error(error instanceof ApiError ? error.message : "Could not save"),
+  });
+
+  const [phaseName, setPhaseName] = useState("");
+  const [ms, setMs] = useState({ title: "", dueDate: "", billingAmount: "" });
+  const [task, setTask] = useState({ title: "", phaseId: "" });
+
+  if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (q.error || !q.data?.project) return <p className="text-sm text-destructive">Project not found.</p>;
+  const { project, phases, milestones, tasks, time } = q.data;
+
+  const liveInv = q.data.invoices.filter((i: any) => i.status !== "void" && i.status !== "draft");
+  const fin = {
+    invoiced: liveInv.reduce((s: number, i: any) => s + Number(i.total), 0),
+    paid: liveInv.reduce((s: number, i: any) => s + Number(i.amountPaid), 0),
+    expenses: q.data.expenses.reduce((s: number, e: any) => s + Number(e.amount), 0),
+    labour: 0,
+  };
+  const hours = time.reduce((s: number, t: any) => s + Number(t.hours), 0);
+  const billable = time.filter((t: any) => t.billable).reduce((s: number, t: any) => s + Number(t.hours), 0);
+  fin.labour = hours * HOURLY_COST;
+  const doneTasks = tasks.filter((t: any) => t.status === "done").length;
+  const doneMs = milestones.filter((m: any) => m.completed).length;
+
+  const applyTemplate = () => {
+    const names = PHASE_TEMPLATES[project.projectType] ?? PHASE_TEMPLATES.hybrid;
+    run.mutate(() => Promise.all(names.map((name, i) => createRecord("project-phases", { projectId: id, name, position: i }))));
+    toast.success("Standard phases added");
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Link to="/app/projects" className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-3 w-3" /> All projects
+          </Link>
+          <h1 className="font-display text-3xl font-bold tracking-tight">{project.name}</h1>
+          <p className="text-sm text-muted-foreground">
+            <span className="font-mono">{project.code}</span> · {humanize(project.projectType)} · {project.client?.name ?? "No client"}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <StatusBadge value={project.status} />
+          <StatusBadge value={project.health} />
+        </div>
+      </div>
+
+      <Tabs defaultValue="board">
+        <TabsList className="flex-wrap">
+          <TabsTrigger value="board">Board</TabsTrigger>
+          <TabsTrigger value="backlog">Backlog</TabsTrigger>
+          <TabsTrigger value="sprints">Sprints</TabsTrigger>
+          <TabsTrigger value="epics">Epics</TabsTrigger>
+          <TabsTrigger value="releases">Releases</TabsTrigger>
+          <TabsTrigger value="overview">Overview & money</TabsTrigger>
+        </TabsList>
+        <TabsContent value="board" className="mt-4"><AgileBoard projectId={id} agile={agile} /></TabsContent>
+        <TabsContent value="backlog" className="mt-4"><Backlog projectId={id} agile={agile} projectType={project.projectType} /></TabsContent>
+        <TabsContent value="sprints" className="mt-4"><SprintsPanel projectId={id} agile={agile} /></TabsContent>
+        <TabsContent value="epics" className="mt-4"><EpicsPanel projectId={id} agile={agile} /></TabsContent>
+        <TabsContent value="releases" className="mt-4"><ReleasesPanel projectId={id} agile={agile} /></TabsContent>
+        <TabsContent value="overview" className="mt-4 space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Invoiced" value={money(fin.invoiced)} sub={`${money(fin.paid)} received`} />
+        <Stat label="Expenses" value={money(fin.expenses)} />
+        <Stat label="Labour cost (est.)" value={money(fin.labour)} sub={`${hours.toFixed(1)} h × ${HOURLY_COST}/h`} />
+        <Stat label="Profit to date" value={money(fin.invoiced - fin.expenses - fin.labour)} sub={project.budget ? `${Math.round(((fin.expenses + fin.labour) / project.budget) * 100)}% of cost budget used` : undefined} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Progress" value={`${project.progress ?? 0}%`} extra={<Progress value={project.progress ?? 0} className="mt-2 h-1.5" />} />
+        <Stat label="Tasks done" value={`${doneTasks} / ${tasks.length}`} />
+        <Stat label="Milestones" value={`${doneMs} / ${milestones.length}`} />
+        <Stat label="Hours logged" value={`${hours.toFixed(1)}${project.plannedHours ? ` / ${project.plannedHours}` : ""}`} sub={`${billable.toFixed(1)} billable`} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Stat label="Contract value" value={money(project.contractValue)} />
+        <Stat label="Cost budget" value={money(project.budget)} />
+        <Stat label="Target date" value={shortDate(project.dueDate)} />
+      </div>
+
+      {(project.repoUrl || project.stagingUrl || project.productionUrl) && (
+        <div className="flex flex-wrap gap-2">
+          {[["Repository", project.repoUrl], ["Staging", project.stagingUrl], ["Live", project.productionUrl]]
+            .filter(([, u]) => u)
+            .map(([l, u]) => (
+              <Button key={l} asChild variant="outline" size="sm">
+                <a href={u as string} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3 w-3" />{l}</a>
+              </Button>
+            ))}
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-base">Phases & tasks</CardTitle>
+            {phases.length === 0 && (
+              <Button size="sm" variant="outline" onClick={applyTemplate}>
+                <Wand2 className="mr-1 h-3.5 w-3.5" /> Use standard {humanize(project.projectType)} phases
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {[...phases, { id: "", name: "Unphased" }].map((ph: any) => {
+              const list = tasks.filter((t: any) => (t.phaseId ?? "") === ph.id);
+              if (!ph.id && list.length === 0) return null;
+              return (
+                <div key={ph.id || "none"} className="rounded-md border">
+                  <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-2">
+                    <span className="text-sm font-semibold">{ph.name}</span>
+                    <div className="flex items-center gap-2">
+                      {ph.id && (
+                        <>
+                          <Select value={ph.status} onValueChange={(v) => run.mutate(() => updateRecord("project-phases", ph.id, { status: v }))}>
+                            <SelectTrigger className="h-7 w-32 text-xs"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {["todo", "in_progress", "blocked", "review", "done"].map((s) => <SelectItem key={s} value={s}>{humanize(s)}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => run.mutate(() => deleteRecord("project-phases", ph.id))}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <ul className="divide-y">
+                    {list.map((t: any) => (
+                      <li key={t.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                        <Checkbox
+                          checked={t.status === "done"}
+                          onCheckedChange={(c) => run.mutate(() => updateRecord("tasks", t.id, { status: c ? "done" : "todo" }))}
+                        />
+                        <span className={`flex-1 ${t.status === "done" ? "text-muted-foreground line-through" : ""}`}>{t.title}</span>
+                        <StatusBadge value={t.priority} />
+                        <span className="w-20 text-right text-xs text-muted-foreground">{shortDate(t.dueDate)}</span>
+                      </li>
+                    ))}
+                    {list.length === 0 && <li className="px-3 py-2 text-xs text-muted-foreground">No tasks yet.</li>}
+                  </ul>
+                </div>
+              );
+            })}
+
+            <form
+              className="flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!task.title.trim()) return;
+                run.mutate(() => createRecord("tasks", { projectId: id, title: task.title, phaseId: task.phaseId || null, status: "todo", priority: "medium", position: tasks.length }));
+                setTask({ title: "", phaseId: task.phaseId });
+              }}
+            >
+              <Input className="min-w-48 flex-1" placeholder="New task…" value={task.title} onChange={(e) => setTask({ ...task, title: e.target.value })} />
+              <Select value={task.phaseId || "none"} onValueChange={(v) => setTask({ ...task, phaseId: v === "none" ? "" : v })}>
+                <SelectTrigger className="w-44"><SelectValue placeholder="Phase" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No phase</SelectItem>
+                  {phases.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Button type="submit"><Plus className="mr-1 h-4 w-4" />Task</Button>
+            </form>
+
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!phaseName.trim()) return;
+                run.mutate(() => createRecord("project-phases", { projectId: id, name: phaseName, position: phases.length }));
+                setPhaseName("");
+              }}
+            >
+              <Input placeholder="Add a phase or sprint…" value={phaseName} onChange={(e) => setPhaseName(e.target.value)} />
+              <Button type="submit" variant="outline"><Plus className="mr-1 h-4 w-4" />Phase</Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Flag className="h-4 w-4 text-primary" />Milestones</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            {milestones.map((m: any) => {
+              const late = !m.completed && m.dueDate && new Date(m.dueDate) < new Date();
+              return (
+                <div key={m.id} className="flex items-start gap-3 rounded-md border p-2">
+                  <Checkbox className="mt-0.5" checked={m.completed} onCheckedChange={(c) => run.mutate(() => updateRecord("project-milestones", m.id, { completed: !!c }))} />
+                  <div className="flex-1">
+                    <p className={`text-sm font-medium ${m.completed ? "text-muted-foreground line-through" : ""}`}>{m.title}</p>
+                    <p className={`text-xs ${late ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+                      {late ? "Overdue · " : ""}{shortDate(m.dueDate)}{m.billingAmount ? ` · bill ${money(m.billingAmount)}` : ""}
+                    </p>
+                  </div>
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => run.mutate(() => deleteRecord("project-milestones", m.id))}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              );
+            })}
+            {milestones.length === 0 && <p className="text-xs text-muted-foreground">No milestones yet.</p>}
+            <form
+              className="space-y-2 border-t pt-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!ms.title.trim()) return;
+                run.mutate(() => createRecord("project-milestones", { projectId: id, title: ms.title, dueDate: ms.dueDate || null, billingAmount: ms.billingAmount ? Number(ms.billingAmount) : null }));
+                setMs({ title: "", dueDate: "", billingAmount: "" });
+              }}
+            >
+              <Input placeholder="Milestone title" value={ms.title} onChange={(e) => setMs({ ...ms, title: e.target.value })} />
+              <div className="flex gap-2">
+                <Input type="date" value={ms.dueDate} onChange={(e) => setMs({ ...ms, dueDate: e.target.value })} />
+                <Input type="number" placeholder="Bill amount" value={ms.billingAmount} onChange={(e) => setMs({ ...ms, billingAmount: e.target.value })} />
+              </div>
+              <Button type="submit" size="sm" className="w-full"><Plus className="mr-1 h-4 w-4" />Add milestone</Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+      </TabsContent>
+    </Tabs>
+    </div>
+  );
+}
+
+function Stat({ label, value, sub, extra }: { label: string; value: string; sub?: string; extra?: ReactNode }) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="mt-1 text-xl font-bold">{value}</p>
+        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+        {extra}
+      </CardContent>
+    </Card>
+  );
+}

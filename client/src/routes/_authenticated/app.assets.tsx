@@ -1,0 +1,77 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { HardDrive, CalendarClock } from "lucide-react";
+import { DataPage, refName } from "@/components/erp/data-page";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { shortDate } from "@/lib/erp";
+
+export const Route = createFileRoute("/_authenticated/app/assets")({
+  head: () => ({ meta: [{ title: "Assets & maintenance — Tekrem ERP" }, { name: "description", content: "Client equipment, warranties and recurring maintenance." }] }),
+  component: AssetsPage,
+});
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+function AssetsPage() {
+  return (
+    <Tabs defaultValue="assets">
+      <TabsList><TabsTrigger value="assets">Client assets</TabsTrigger><TabsTrigger value="maint">Maintenance schedule</TabsTrigger></TabsList>
+      <TabsContent value="assets" className="mt-4">
+        <DataPage
+          resource="client-assets"
+          title="Client assets"
+          description="Servers, laptops, network gear and licences you look after."
+          icon={HardDrive}
+          searchKeys={["name", "serialNumber", "assetType", "location"]}
+          columns={[
+            { key: "name", label: "Asset", render: (r) => <span className="font-medium">{r.name}</span> },
+            { key: "assetType", label: "Type", render: (r) => <span className="capitalize">{r.assetType ?? "—"}</span> },
+            { key: "clientId", label: "Client", render: (r, l) => refName(l, "clients", r.clientId, "name") },
+            { key: "serialNumber", label: "Serial", render: (r) => <span className="font-mono text-xs">{r.serialNumber ?? "—"}</span> },
+            { key: "location", label: "Location" },
+            { key: "warrantyUntil", label: "Warranty", render: (r) => <span className={r.warrantyUntil && r.warrantyUntil < today() ? "text-destructive" : ""}>{shortDate(r.warrantyUntil)}</span> },
+          ]}
+          fields={[
+            { name: "name", label: "Asset name", required: true },
+            { name: "assetType", label: "Type", type: "select", options: ["server", "laptop", "desktop", "network", "printer", "software_licence", "cloud_service", "other"] },
+            { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
+            { name: "serialNumber", label: "Serial / licence key" },
+            { name: "location", label: "Location" },
+            { name: "purchaseDate", label: "Purchase date", type: "date" },
+            { name: "warrantyUntil", label: "Warranty until", type: "date" },
+            { name: "notes", label: "Notes", type: "textarea", full: true },
+          ]}
+        />
+      </TabsContent>
+      <TabsContent value="maint" className="mt-4">
+        <DataPage
+          resource="maintenance-schedules"
+          title="Maintenance schedule"
+          description="Recurring checks, backups, patching and service visits."
+          icon={CalendarClock}
+          orderBy={{ column: "nextDue", ascending: true }}
+          searchKeys={["title", "frequency"]}
+          columns={[
+            { key: "title", label: "Task", render: (r) => <span className="font-medium">{r.title}</span> },
+            { key: "clientId", label: "Client", render: (r, l) => refName(l, "clients", r.clientId, "name") },
+            { key: "assetId", label: "Asset", render: (r, l) => refName(l, "client-assets", r.assetId, "name") },
+            { key: "frequency", label: "Every", render: (r) => <span className="capitalize">{r.frequency}</span> },
+            { key: "nextDue", label: "Next due", render: (r) => <span className={r.nextDue && r.nextDue < today() ? "font-semibold text-destructive" : ""}>{shortDate(r.nextDue)}</span> },
+            { key: "lastDone", label: "Last done", render: (r) => shortDate(r.lastDone) },
+            { key: "active", label: "Active", render: (r) => (r.active ? "Yes" : "Paused") },
+          ]}
+          fields={[
+            { name: "title", label: "Task", required: true },
+            { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
+            { name: "assetId", label: "Asset", ref: { resource: "client-assets", label: "name" } },
+            { name: "frequency", label: "Frequency", type: "select", options: ["weekly", "monthly", "quarterly", "yearly"] },
+            { name: "nextDue", label: "Next due", type: "date" },
+            { name: "lastDone", label: "Last done", type: "date" },
+            { name: "active", label: "Active", type: "switch" },
+            { name: "notes", label: "Notes", type: "textarea", full: true },
+          ]}
+          defaults={() => ({ frequency: "monthly" })}
+        />
+      </TabsContent>
+    </Tabs>
+  );
+}

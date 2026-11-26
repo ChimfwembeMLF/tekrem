@@ -1,0 +1,303 @@
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { randomBytes } from 'crypto';
+import { DataSource, type EntityManager } from 'typeorm';
+
+import { AccessContextFactory, type AccessContext } from '../../common/access';
+import { generateHash, validateHash } from '../../common/utils';
+import { AppRole, UserStatus } from '../../constants';
+import { MailService } from '../mail/mail.service';
+import { UserRoleEntity } from '../user/entities/user-role.entity';
+import { UserEntity } from '../user/entities/user.entity';
+import { lockSuperAdmins } from '../user/super-admin.lock';
+import { UserService } from '../user/user.service';
+import { AuthResponseDto } from './dtos/auth-response.dto';
+import { CurrentUserDto } from './dtos/current-user.dto';
+import type { LoginDto } from './dtos/login.dto';
+import type { RegisterDto } from './dtos/register.dto';
+import { EmailVerificationEntity } from './entities/email-verification.entity';
+import { GoogleIdTokenVerifier } from './google-id-token.verifier';
+import {
+  hashToken,
+  SessionsService,
+  type SessionMeta,
+} from './sessions.service';
+import type { AccessTokenPayload } from './strategies/jwt-strategy';
+
+const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+const INVALID_CREDENTIALS = 'Invalid credentials';
+/** Compared against when no account exists, so failures take the same time. */
+const DUMMY_HASH = generateHash(randomBytes(16).toString('hex'));
+
+/** The response body plus the refresh token the controller puts in the cookie. */
+export interface SignedIn {
+  response: AuthResponseDto;
+  refreshToken: string;
+}
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly userService: UserService,
+    private readonly sessions: SessionsService,
+    private readonly jwt: JwtService,
+    private readonly config: ConfigService,
+    private readonly mail: MailService,
+    private readonly google: GoogleIdTokenVerifier,
+    private readonly accessContextFactory: AccessContextFactory,
+  ) {}
+
+  // ------------------------------------------------------------ registration
+
+  /** Always "accepted": the response never reveals whether the email has an account. */
+  async register(dto: RegisterDto): Promise<void> {
+    const users = this.dataSource.getRepository(UserEntity);
+    let user = await users.findOneBy({ email: dto.email });
+
+    if (
+      user &&
+      (user.status === UserStatus.ACTIVE || user.status === UserStatus.DISABLED)
+    ) {
+      await this.mail.sendAlreadyRegistered(user.email);
+      return;
+    }
+    if (!user) {
+      user = await users.save(
+        users.create({
+          email: dto.email,
+          fullName: dto.fullName ?? dto.email.split('@')[0],
+          status: UserStatus.PENDING_VERIFICATION,
+        }),
+      );
+    } else if (
+      dto.fullName &&
+      user.status === UserStatus.PENDING_VERIFICATION
+    ) {
+      await users.update({ id: user.id }, { fullName: dto.fullName });
+    }
+    // An `unclaimed` portal invitee stays unclaimed until the link is used.
+    await this.sendVerification(user, generateHash(dto.password));
+  }
+
+  async resendVerification(email: string): Promise<void> {
+    const user = await this.dataSource
+      .getRepository(UserEntity)
+      .findOneBy({ email });
+    if (
+      !user ||
+      (user.status !== UserStatus.PENDING_VERIFICATION &&
+        user.status !== UserStatus.UNCLAIMED)
+    ) {
+      return;
+    }
+    const latest = await this.dataSource
+      .getRepository(EmailVerificationEntity)
+      .createQueryBuilder('v')
+      .addSelect('v.pendingPasswordHash')
+      .where('v.userId = :userId AND v.usedAt IS NULL', { userId: user.id })
+      .orderBy('v.createdAt', 'DESC')
+      .getOne();
+    if (latest?.pendingPasswordHash) {
+      await this.sendVerification(user, latest.pendingPasswordHash);
+    }
+  }
+
+  /** Activates the account, sets its password and signs it in. */
+  async verifyEmail(token: string, meta: SessionMeta): Promise<SignedIn> {
+    const userId = await this.dataSource.transaction(async (manager) => {
+      const verification = await manager
+        .getRepository(EmailVerificationEntity)
+        .createQueryBuilder('v')
+        .addSelect('v.pendingPasswordHash')
+        .setLock('pessimistic_write')
+        .where(
+          'v.tokenHash = :hash AND v.usedAt IS NULL AND v.expiresAt > now()',
+          {
+            hash: hashToken(token),
+          },
+        )
+        .getOne();
+      const user = verification
+        ? await manager
+            .getRepository(UserEntity)
+            .findOneBy({ id: verification.userId })
+        : null;
+      if (!verification || !user || user.status === UserStatus.DISABLED) {
+        throw new BadRequestException(
+          'This verification link is invalid or has expired',
+        );
+      }
+      await manager
+        .getRepository(EmailVerificationEntity)
+        .update({ id: verification.id }, { usedAt: new Date() });
+      await manager.getRepository(UserEntity).update(
+        { id: user.id },
+        {
+          passwordHash: verification.pendingPasswordHash,
+          status: UserStatus.ACTIVE,
+          emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+        },
+      );
+      await this.bootstrapSuperAdmin(manager, user.id);
+      return user.id;
+    });
+    return this.signIn(userId, meta);
+  }
+
+  // ------------------------------------------------------------ sign-in
+
+  async login(dto: LoginDto, meta: SessionMeta): Promise<SignedIn> {
+    const user = await this.dataSource
+      .getRepository(UserEntity)
+      .createQueryBuilder('u')
+      .addSelect('u.passwordHash')
+      .where('u.email = :email', { email: dto.email })
+      .getOne();
+    const valid = await validateHash(
+      dto.password,
+      user?.passwordHash ?? DUMMY_HASH,
+    );
+    if (
+      !user ||
+      !user.passwordHash ||
+      !valid ||
+      user.status !== UserStatus.ACTIVE
+    ) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+    return this.signIn(user.id, meta);
+  }
+
+  async loginWithGoogle(idToken: string, meta: SessionMeta): Promise<SignedIn> {
+    const identity = await this.google.verify(idToken);
+    if (!identity || !identity.emailVerified) {
+      throw new UnauthorizedException('Google sign-in failed');
+    }
+    const email = identity.email.trim().toLowerCase();
+    const userId = await this.dataSource.transaction(async (manager) => {
+      const users = manager.getRepository(UserEntity);
+      let user =
+        (await users.findOneBy({ googleSub: identity.sub })) ??
+        (await users.findOneBy({ email }));
+      if (user?.status === UserStatus.DISABLED) {
+        throw new UnauthorizedException('Google sign-in failed');
+      }
+      if (!user) {
+        user = users.create({
+          email,
+          fullName: identity.name?.trim() || email.split('@')[0],
+          avatarUrl: identity.picture,
+        });
+      }
+      user.googleSub = identity.sub;
+      user.status = UserStatus.ACTIVE;
+      user.emailVerifiedAt ??= new Date();
+      const saved = await users.save(user);
+      await this.bootstrapSuperAdmin(manager, saved.id);
+      return saved.id;
+    });
+    return this.signIn(userId, meta);
+  }
+
+  async refresh(
+    refreshToken: string | undefined,
+    meta: SessionMeta,
+  ): Promise<SignedIn> {
+    if (!refreshToken) {
+      throw new UnauthorizedException();
+    }
+    const { session, refreshToken: next } = await this.sessions.rotate(
+      refreshToken,
+      meta,
+    );
+    const user = await this.userService.findOne({ id: session.userId });
+    if (!user || user.status !== UserStatus.ACTIVE) {
+      await this.sessions.revoke(session.id);
+      throw new UnauthorizedException();
+    }
+    return {
+      response: await this.authResponse(user, session.id),
+      refreshToken: next,
+    };
+  }
+
+  logout(access: AccessContext): Promise<void> {
+    return this.sessions.revoke(access.sessionId);
+  }
+
+  async me(access: AccessContext): Promise<CurrentUserDto> {
+    const user = await this.userService.findOne({ id: access.userId });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    return new CurrentUserDto(user, access);
+  }
+
+  // ------------------------------------------------------------ internals
+
+  private async sendVerification(
+    user: UserEntity,
+    pendingPasswordHash: string,
+  ): Promise<void> {
+    const token = randomBytes(32).toString('base64url');
+    await this.dataSource.getRepository(EmailVerificationEntity).save({
+      userId: user.id,
+      tokenHash: hashToken(token),
+      pendingPasswordHash,
+      expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS),
+    });
+    const link = new URL(
+      '/auth/verify',
+      this.config.getOrThrow<string>('APP_URL'),
+    );
+    link.searchParams.set('token', token);
+    await this.mail.sendVerification(user.email, link.toString());
+  }
+
+  /** The first account to become active while no super admin exists gets the role (FR-008). */
+  private async bootstrapSuperAdmin(
+    manager: EntityManager,
+    userId: string,
+  ): Promise<void> {
+    await lockSuperAdmins(manager);
+    const roles = manager.getRepository(UserRoleEntity);
+    if (await roles.exists({ where: { role: AppRole.SUPER_ADMIN } })) {
+      return;
+    }
+    await roles.save(roles.create({ userId, role: AppRole.SUPER_ADMIN }));
+  }
+
+  private async signIn(userId: string, meta: SessionMeta): Promise<SignedIn> {
+    const user = await this.userService.findOne({ id: userId });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    await this.dataSource
+      .getRepository(UserEntity)
+      .update({ id: user.id }, { lastSignInAt: new Date() });
+    const { session, refreshToken } = await this.sessions.create(user.id, meta);
+    return {
+      response: await this.authResponse(user, session.id),
+      refreshToken,
+    };
+  }
+
+  private async authResponse(
+    user: UserEntity,
+    sessionId: string,
+  ): Promise<AuthResponseDto> {
+    const payload: AccessTokenPayload = { sub: user.id, sid: sessionId };
+    const access = await this.accessContextFactory.build(user.id, sessionId);
+    return {
+      accessToken: await this.jwt.signAsync(payload),
+      expiresIn: this.config.getOrThrow<number>('JWT_EXPIRES_IN'),
+      user: new CurrentUserDto(user, access),
+    };
+  }
+}

@@ -1,0 +1,4 @@
+CREATE OR REPLACE FUNCTION public.hr_owns_paid_run(run uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM public.payroll_items i JOIN public.payroll_runs r ON r.id=i.run_id WHERE r.id=run AND r.status='paid' AND i.user_id=auth.uid()) $$;
+REVOKE ALL ON FUNCTION public.hr_owns_paid_run(uuid) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.hr_owns_paid_run(uuid) TO authenticated;
+ALTER POLICY payroll_runs_read ON public.payroll_runs USING(public.is_admin(auth.uid()) OR public.hr_owns_paid_run(id));
+ALTER POLICY payroll_item_read ON public.payroll_items USING(public.is_admin(auth.uid()) OR (user_id=auth.uid() AND public.hr_owns_paid_run(run_id)));
