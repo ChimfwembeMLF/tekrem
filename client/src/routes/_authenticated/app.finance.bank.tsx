@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Landmark } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -20,10 +20,9 @@ const bankOptions = queryOptions({
   queryFn: async () => {
     const [ledger, settings] = await Promise.all([
       listRecords("finance-ledger", { sort: "createdAt", order: "DESC", take: 1000 }),
-      // payroll-settings lands in US3; tolerate the endpoint being absent until then.
-      listRecords("payroll-settings", { take: 1 }).catch(() => ({ data: [] as any[] })),
+      apiClient.get<Record<string, any>>("/payroll-settings").catch(() => null),
     ]);
-    return { entries: ledger.data as any[], settings: (settings.data[0] ?? null) as any };
+    return { entries: ledger.data as any[], settings: settings as any };
   },
 });
 
@@ -56,14 +55,16 @@ function BankPage() {
   const due = data.entries.filter((e) => e.status === "due");
   const balance =
     opening == null ? null : Number(opening) + posted.reduce((s, e) => s + Number(e.amount), 0);
-  // Remittance still posts through the Supabase RPC; replaced by the api in US3 (T105).
   const remit = async (id: string) => {
     const ref = prompt("Payment reference for this remittance");
     if (!ref) return;
-    const { error } = await (supabase as any).rpc("finance_remit", { entry: id, ref });
-    if (error) return toast.error(error.message);
-    toast.success("Remittance recorded");
-    qc.invalidateQueries({ queryKey: ["finance-bank"] });
+    try {
+      await apiClient.post("/finance/remittances", { entryId: id, reference: ref });
+      toast.success("Remittance recorded");
+      qc.invalidateQueries({ queryKey: ["finance-bank"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not record remittance");
+    }
   };
   return (
     <div className="space-y-8">
@@ -105,7 +106,7 @@ function BankPage() {
       {due.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">Remittances due</h2>
-          <Table>
+          <Table className="hidden md:table">
             <TableBody>
               {due.map((e) => (
                 <TableRow key={e.id}>
@@ -120,11 +121,24 @@ function BankPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="space-y-3 md:hidden">
+            {due.map((e) => (
+              <div key={e.id} className="rounded-xl border border-border p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 text-sm">{e.description}</p>
+                  <p className="shrink-0 font-semibold">{money(-Number(e.amount))}</p>
+                </div>
+                <Button size="sm" className="mt-3 w-full" onClick={() => remit(e.id)}>
+                  Record payment
+                </Button>
+              </div>
+            ))}
+          </div>
         </section>
       )}
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Recorded transactions</h2>
-        <Table>
+        <Table className="hidden md:table">
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
@@ -144,6 +158,22 @@ function BankPage() {
             ))}
           </TableBody>
         </Table>
+        <div className="space-y-3 md:hidden">
+          {posted.map((e) => (
+            <div key={e.id} className="rounded-xl border border-border p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{e.description}</p>
+                  <p className="text-xs text-muted-foreground">{shortDate(e.entryDate)}</p>
+                </div>
+                <p className="shrink-0 font-semibold">{money(e.amount)}</p>
+              </div>
+              {e.reference && (
+                <p className="mt-2 font-mono text-xs text-muted-foreground">Ref: {e.reference}</p>
+              )}
+            </div>
+          ))}
+        </div>
         {!posted.length && (
           <p className="text-sm text-muted-foreground">
             Salary payments appear here when a payroll run is marked paid.

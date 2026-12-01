@@ -197,7 +197,7 @@ function ItemDetail() {
           <CardTitle className="font-display text-lg">Movement history</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
@@ -236,6 +236,31 @@ function ItemDetail() {
               )}
             </TableBody>
           </Table>
+          <div className="space-y-2 p-4 md:hidden">
+            {movementRows.map((m) => (
+              <div key={m.id} className="rounded-xl border border-border p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <Badge variant="outline" className="text-[10px]">
+                    {humanize(m.movementType)}
+                  </Badge>
+                  <span className="font-mono text-sm font-medium">
+                    {["out", "waste"].includes(m.movementType) ? "−" : "+"}
+                    {Number(m.quantity)}
+                  </span>
+                </div>
+                <p className="mt-1 font-mono text-xs text-muted-foreground">
+                  {shortDate(m.createdAt)}
+                  {m.reference ? ` · ${m.reference}` : ""}
+                </p>
+                {m.notes && <p className="mt-1 text-sm text-muted-foreground">{m.notes}</p>}
+              </div>
+            ))}
+            {!movements.isLoading && movementRows.length === 0 && (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No movements recorded for this item yet.
+              </p>
+            )}
+          </div>
         </CardContent>
       </Card>
 

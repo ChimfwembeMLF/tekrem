@@ -1,22 +1,64 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite";
+import tailwindcss from "@tailwindcss/vite";
+import tsConfigPaths from "vite-tsconfig-paths";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
 
-export default defineConfig({
-  // Dev only: forward API calls to the NestJS api so the refresh cookie stays same-origin
-  // (research R4). Temporary until the Lovable preset is replaced (task T120).
-  vite: {
+// Replaces the former `@lovable.dev/vite-tanstack-config` preset with the plugins it wrapped:
+// Tailwind, tsconfig path aliases, TanStack Start (+ Nitro on build), and React.
+const srcDir = fileURLToPath(new URL("./src", import.meta.url));
+
+export default defineConfig(async ({ command }) => {
+  const plugins = [
+    tailwindcss(),
+    tsConfigPaths({ projects: ["./tsconfig.json"] }),
+    tanstackStart({
+      // Redirect the bundled server entry to src/server.ts (our SSR error wrapper).
+      server: { entry: "server" },
+      // Block importing server-only modules from client code.
+      importProtection: {
+        behavior: "error",
+        client: { files: ["**/server/**"], specifiers: ["server-only"] },
+      },
+    }),
+    viteReact(),
+  ];
+
+  // Nitro produces the deployable server bundle; it is only needed for `vite build`.
+  if (command === "build") {
+    const { nitro } = await import("nitro/vite");
+    plugins.splice(3, 0, nitro());
+  }
+
+  return {
     server: {
+      host: "::",
+      port: 8080,
+      strictPort: true,
+      // Dev only: forward API calls to the NestJS api so the refresh cookie stays same-origin.
       proxy: { "/api": process.env.API_PROXY_TARGET ?? "http://localhost:8000" },
     },
-  },
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
+    resolve: {
+      alias: { "@": srcDir },
+      dedupe: [
+        "react",
+        "react-dom",
+        "react/jsx-runtime",
+        "react/jsx-dev-runtime",
+        "@tanstack/react-query",
+        "@tanstack/query-core",
+      ],
+    },
+    optimizeDeps: {
+      include: [
+        "react",
+        "react-dom",
+        "react-dom/client",
+        "react/jsx-runtime",
+        "react/jsx-dev-runtime",
+      ],
+    },
+    plugins,
+  };
 });

@@ -79,7 +79,7 @@ function WorkloadPage() {
       </div>
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Person</TableHead>
@@ -131,6 +131,48 @@ function WorkloadPage() {
               )}
             </TableBody>
           </Table>
+          <div className="space-y-3 p-4 md:hidden">
+            {(q.data ?? []).map((u: any) => {
+              const pct = Math.round((u.logged / WEEKLY_CAPACITY) * 100);
+              return (
+                <div key={u.id} className="rounded-xl border border-border p-4">
+                  <p className="font-medium">{u.fullName ?? "Unnamed"}</p>
+                  {u.jobTitle && <p className="text-xs text-muted-foreground">{u.jobTitle}</p>}
+                  <div className="mt-3 flex items-center gap-2">
+                    <Progress value={Math.min(pct, 100)} className="h-1.5 flex-1" />
+                    <span
+                      className={`font-mono text-xs ${pct > 100 ? "text-destructive" : "text-muted-foreground"}`}
+                    >
+                      {u.logged.toFixed(1)}h / {WEEKLY_CAPACITY}h
+                    </span>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
+                    <div>
+                      <dt className="text-muted-foreground">Open</dt>
+                      <dd className="text-sm font-medium">{u.open}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Overdue</dt>
+                      <dd className={`text-sm font-medium ${u.overdue ? "text-destructive" : ""}`}>
+                        {u.overdue}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Blocked</dt>
+                      <dd className="text-sm font-medium">{u.blocked}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Pts</dt>
+                      <dd className="text-sm font-medium">{u.points}</dd>
+                    </div>
+                  </dl>
+                </div>
+              );
+            })}
+            {q.data?.length === 0 && (
+              <p className="py-4 text-center text-sm text-muted-foreground">No team members yet.</p>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

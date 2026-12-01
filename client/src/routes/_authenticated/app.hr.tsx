@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HrWorkspace } from "@/components/erp/hr-workspace";
-import { hrOptions } from "@/lib/hr/data";
+import { hrOverviewOptions } from "@/features/hr";
 
 export const Route = createFileRoute("/_authenticated/app/hr")({
   head: () => ({
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/app/hr")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(hrOptions),
+  loader: ({ context }) => context.queryClient.ensureQueryData(hrOverviewOptions),
   component: HrPage,
 });
 

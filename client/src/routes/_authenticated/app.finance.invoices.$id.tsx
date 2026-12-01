@@ -134,7 +134,7 @@ function InvoiceDetail() {
             <CardTitle className="font-display text-lg">Payments</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
+            <Table className="hidden md:table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
@@ -164,6 +164,29 @@ function InvoiceDetail() {
                 )}
               </TableBody>
             </Table>
+            <div className="space-y-2 p-4 md:hidden">
+              {paymentRows.map((p) => (
+                <div key={p.id} className="rounded-xl border border-border p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">{humanize(p.method)}</p>
+                      <p className="font-mono text-xs text-muted-foreground">{shortDate(p.paidAt)}</p>
+                    </div>
+                    <span className="shrink-0 text-sm font-medium">
+                      {money(p.amount, inv?.currency)}
+                    </span>
+                  </div>
+                  {p.reference && (
+                    <p className="mt-1 font-mono text-xs text-muted-foreground">Ref: {p.reference}</p>
+                  )}
+                </div>
+              ))}
+              {!payments.isLoading && paymentRows.length === 0 && (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  No payments received yet.
+                </p>
+              )}
+            </div>
             <form
               className="grid grid-cols-1 gap-3 border-t border-border p-4 sm:grid-cols-4"
               onSubmit={(e) => {

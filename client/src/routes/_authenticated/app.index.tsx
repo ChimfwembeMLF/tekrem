@@ -109,24 +109,25 @@ function KpiCard({ k }: { k: (typeof kpis)[number] }) {
         ? "text-destructive"
         : "text-warning";
   return (
-    <Card className="relative overflow-hidden">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+    <Card className="group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glow">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-1.5 md:p-6 md:pb-2">
+        <CardTitle className="text-[11px] font-medium leading-tight text-muted-foreground md:text-xs">
           {k.label}
         </CardTitle>
-        <k.icon className="h-4 w-4 text-primary" />
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary transition-colors duration-300 group-hover:bg-brand-gradient group-hover:text-white md:h-9 md:w-9">
+          <k.icon className="h-4 w-4" />
+        </span>
       </CardHeader>
-      <CardContent>
-        <div className="font-display text-3xl font-bold tabular-nums">
+      <CardContent className="px-4 pb-4 pt-0 md:px-6 md:pb-6">
+        <div className="font-display text-2xl font-bold tabular-nums tracking-tight md:text-3xl">
           {k.prefix}
           {val.toLocaleString()}
         </div>
-        <div className={`mt-1 flex items-center gap-1 text-xs ${toneCls}`}>
-          <ArrowUpRight className="h-3 w-3" />
-          <span>{k.delta}</span>
+        <div className={`mt-1 flex items-center gap-1 text-xs font-medium ${toneCls}`}>
+          <ArrowUpRight className="h-3 w-3 shrink-0" />
+          <span className="truncate">{k.delta}</span>
         </div>
       </CardContent>
-      <div className="absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-primary/0 via-primary to-primary/0" />
     </Card>
   );
 }
@@ -135,13 +136,13 @@ function Dashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Dashboard</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">Dashboard</h1>
         <p className="text-sm text-muted-foreground">
           Live snapshot of today's studio and production floor.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6">
         {kpis.map((k) => (
           <KpiCard key={k.label} k={k} />
         ))}
@@ -162,9 +163,9 @@ function Dashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-64">
+            <div className="h-56 md:h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={revenueSeries}>
+                <LineChart data={revenueSeries} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
                   <CartesianGrid vertical={false} stroke="var(--border)" />
                   <XAxis dataKey="m" stroke="var(--muted-foreground)" fontSize={12} />
                   <YAxis stroke="var(--muted-foreground)" fontSize={12} />
@@ -194,9 +195,9 @@ function Dashboard() {
             <p className="text-xs text-muted-foreground">Jobs by stage</p>
           </CardHeader>
           <CardContent>
-            <div className="h-64">
+            <div className="h-56 md:h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={productionQueue}>
+                <BarChart data={productionQueue} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
                   <CartesianGrid vertical={false} stroke="var(--border)" />
                   <XAxis dataKey="stage" stroke="var(--muted-foreground)" fontSize={10} />
                   <YAxis stroke="var(--muted-foreground)" fontSize={12} />
@@ -222,12 +223,15 @@ function Dashboard() {
         <CardContent>
           <ul className="divide-y divide-border/60">
             {activity.map((a, i) => (
-              <li key={i} className="flex items-center justify-between py-3 text-sm">
-                <span>
+              <li
+                key={i}
+                className="flex flex-col gap-0.5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+              >
+                <span className="min-w-0">
                   <span className="font-medium text-primary">{a.who}</span>{" "}
                   <span className="text-muted-foreground">{a.what}</span>
                 </span>
-                <span className="font-mono text-xs text-muted-foreground">{a.when}</span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">{a.when}</span>
               </li>
             ))}
           </ul>

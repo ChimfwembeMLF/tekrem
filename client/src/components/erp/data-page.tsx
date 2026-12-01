@@ -243,8 +243,8 @@ export function DataPage({
           <Button variant="ghost" size="sm" className="-ml-2 mb-2" onClick={() => setOpen(false)}>
             <ArrowLeft className="mr-1 h-4 w-4" /> Back to {title}
           </Button>
-          <h1 className="flex items-center gap-3 font-display text-4xl font-bold uppercase tracking-tight">
-            {Icon && <span className="grid h-10 w-10 place-items-center rounded-full bg-secondary text-primary-glow"><Icon className="h-5 w-5" /></span>}
+          <h1 className="flex items-center gap-3 font-display text-3xl font-semibold tracking-tight">
+            {Icon && <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></span>}
             {editing ? `Edit ${singular.toLowerCase()}` : `New ${singular.toLowerCase()}`}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -370,17 +370,17 @@ export function DataPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary-glow">
-            {Icon && <span className="grid h-7 w-7 place-items-center rounded-full bg-secondary"><Icon className="h-3.5 w-3.5" /></span>}
+            {Icon && <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5" /></span>}
             {list.data ? `${rows.length} ${rows.length === 1 ? "record" : "records"}` : "Loading"}
           </div>
-          <h1 className="font-display text-4xl font-bold uppercase tracking-tight md:text-5xl">{title}</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
           {description && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{description}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-2 rounded-full border border-border/80 bg-card p-1.5 shadow-elegant">
+        <div className="flex w-full flex-wrap items-center gap-2 rounded-full border border-border/80 bg-card p-1.5 shadow-elegant sm:w-auto">
           {headerExtra}
-          <div className="relative">
+          <div className="relative flex-1 sm:flex-none">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="w-48 rounded-full border-transparent bg-muted pl-9" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="w-full rounded-full border-transparent bg-muted pl-9 sm:w-48" />
           </div>
           {archivable && (
             <Button variant={showArchived ? "secondary" : "ghost"} onClick={() => setShowArchived(!showArchived)}>
@@ -393,7 +393,7 @@ export function DataPage({
         </div>
       </div>
 
-      <Card className="overflow-hidden">
+      <Card className="hidden overflow-hidden md:block">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
@@ -454,6 +454,69 @@ export function DataPage({
           </Table>
         </CardContent>
       </Card>
+
+      {/* Mobile card list (tables are desktop-only) */}
+      <div className="space-y-3 md:hidden">
+        {list.isLoading &&
+          Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i} className="p-4">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="mt-3 h-4 w-full" />
+            </Card>
+          ))}
+        {rows.map((row) => (
+          <Card key={row.id} className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <button
+                type="button"
+                className="min-w-0 flex-1 text-left font-medium"
+                onClick={() => openEdit(row)}
+              >
+                {columns[0].render
+                  ? columns[0].render(row, lookups)
+                  : (row[columns[0].key] ?? "—")}
+              </button>
+              <div className="flex shrink-0 items-center gap-1">
+                {actions?.(row)}
+                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(row)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 text-destructive"
+                  onClick={() => setDeleteId(row.id)}
+                >
+                  {!archivable ? (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  ) : row.archivedAt ? (
+                    <ArchiveRestore className="h-3.5 w-3.5" />
+                  ) : (
+                    <Archive className="h-3.5 w-3.5" />
+                  )}
+                </Button>
+              </div>
+            </div>
+            {columns.length > 1 && (
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+                {columns.slice(1).map((c) => (
+                  <div key={c.key} className="min-w-0">
+                    <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                      {c.label}
+                    </dt>
+                    <dd className="text-sm">
+                      {c.render ? c.render(row, lookups) : (row[c.key] ?? "—")}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </Card>
+        ))}
+        {!list.isLoading && rows.length === 0 && (
+          <Card className="p-8 text-center text-sm text-muted-foreground">{emptyLabel}</Card>
+        )}
+      </div>
 
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
         <AlertDialogContent>

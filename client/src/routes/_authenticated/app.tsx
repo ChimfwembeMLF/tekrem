@@ -8,7 +8,9 @@ import {
 } from "@tanstack/react-router";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { MobileNav } from "@/components/mobile-nav";
 import { Button } from "@/components/ui/button";
+import mark from "@/assets/tekrem-mark.png";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -70,7 +72,10 @@ function AppLayout() {
         <AppSidebar />
         <div className="flex flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/70 bg-card/90 px-4 backdrop-blur md:px-6">
-            <SidebarTrigger className="rounded-full" />
+            <SidebarTrigger className="hidden rounded-full md:flex" />
+            <Link to="/app" className="flex items-center gap-2 md:hidden">
+              <img src={mark} alt="Tekrem" className="h-8 w-8 rounded-lg" />
+            </Link>
             <div className="hidden items-center gap-1.5 text-sm text-muted-foreground md:flex">
               {crumbs.map((c, i) => (
                 <span key={i} className="flex items-center gap-1">
@@ -95,7 +100,7 @@ function AppLayout() {
                   className="h-10 w-72 rounded-full border-transparent bg-muted pl-9"
                 />
               </div>
-              <Button asChild size="icon" variant="outline" className="relative h-10 w-10">
+              <Button asChild size="icon" variant="outline" className="relative h-10 w-10 rounded-full">
                 <Link to="/app/notifications">
                   <Bell className="h-4 w-4" />
                   {unread > 0 && (
@@ -152,10 +157,11 @@ function AppLayout() {
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-8">
+          <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 pb-24 md:p-8 md:pb-8">
             <Outlet />
           </main>
         </div>
+        <MobileNav />
       </div>
     </SidebarProvider>
   );

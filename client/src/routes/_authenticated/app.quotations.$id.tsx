@@ -108,7 +108,7 @@ function QuoteDetail() {
           <CardTitle className="font-display text-lg">Line items</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Description</TableHead>
@@ -135,6 +135,26 @@ function QuoteDetail() {
               )}
             </TableBody>
           </Table>
+          <div className="space-y-2 p-4 md:hidden">
+            {(items.data?.data ?? []).map((it: any) => (
+              <div key={it.id} className="rounded-xl border border-border p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 text-sm">{it.description}</p>
+                  <span className="shrink-0 text-sm font-medium">
+                    {money(it.lineTotal, q?.currency)}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {it.quantity} × {money(it.unitPrice, q?.currency)}
+                </p>
+              </div>
+            ))}
+            {items.data?.data.length === 0 && (
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                No line items on this quotation yet.
+              </p>
+            )}
+          </div>
         </CardContent>
       </Card>
 

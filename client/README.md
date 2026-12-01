@@ -813,16 +813,6 @@ PhaseModulesPhase 1Authentication, RBAC, Users, Dashboard, SettingsPhase 2CRM, C
 
 This phased approach is much more practical. Asking an AI to generate an entire ERP in one pass usually results in inconsistent architecture, duplicated code, and features that don't integrate well. Building it module by module lets you maintain a coherent codebase and review the design at each stage, which is exactly how production systems survive contact with reality.
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/fd4f48f6-d995-46f4-8bc5-274a6545a061).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
 ## Development
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).

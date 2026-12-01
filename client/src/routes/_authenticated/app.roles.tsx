@@ -53,7 +53,7 @@ function RolesPage() {
       </div>
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Role</TableHead>
@@ -69,6 +69,14 @@ function RolesPage() {
               ))}
             </TableBody>
           </Table>
+          <div className="divide-y divide-border md:hidden">
+            {ROLES.map(([r, d]) => (
+              <div key={r} className="p-4">
+                <p className="font-medium">{humanize(r)}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{d}</p>
+              </div>
+            ))}
+          </div>
         </CardContent>
       </Card>
     </div>

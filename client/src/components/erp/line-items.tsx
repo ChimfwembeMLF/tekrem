@@ -105,7 +105,7 @@ export function LineItems({
         <span className="font-mono text-xs text-muted-foreground">{money(total, currency)}</span>
       </CardHeader>
       <CardContent className="p-0">
-        <Table>
+        <Table className="hidden md:table">
           <TableHeader>
             <TableRow>
               <TableHead>Description</TableHead>
@@ -145,6 +145,35 @@ export function LineItems({
             )}
           </TableBody>
         </Table>
+
+        <div className="space-y-2 p-4 md:hidden">
+          {rows.map((it: any) => (
+            <div key={it.id} className="rounded-xl border border-border p-3">
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 text-sm">{it.description}</p>
+                {!readOnly && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7 shrink-0 text-destructive"
+                    onClick={() => onRemove(it.id)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </div>
+              <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+                <span>
+                  {it.quantity} × {money(it[priceColumn], currency)}
+                </span>
+                <span className="font-medium text-foreground">{money(it.lineTotal, currency)}</span>
+              </div>
+            </div>
+          ))}
+          {!items.isLoading && rows.length === 0 && (
+            <p className="py-4 text-center text-sm text-muted-foreground">No line items yet.</p>
+          )}
+        </div>
 
         {!readOnly && (
           <form

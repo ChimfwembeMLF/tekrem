@@ -38,14 +38,16 @@ import {
 } from "@/components/ui/sidebar";
 import mark from "@/assets/tekrem-mark.png";
 
-const groups: {
+export type NavItem = {
+  title: string;
+  url: string;
+  icon: React.ComponentType<{ className?: string }>;
+  disabled?: boolean;
+};
+
+export const groups: {
   label: string;
-  items: {
-    title: string;
-    url: string;
-    icon: React.ComponentType<{ className?: string }>;
-    disabled?: boolean;
-  }[];
+  items: NavItem[];
 }[] = [
   {
     label: "Overview",

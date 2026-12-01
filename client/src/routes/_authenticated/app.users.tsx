@@ -88,7 +88,7 @@ function UsersPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
@@ -153,6 +153,39 @@ function UsersPage() {
               )}
             </TableBody>
           </Table>
+          <div className="space-y-3 md:hidden">
+            {users.isPending &&
+              Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 w-full rounded-xl" />
+              ))}
+            {rows?.map((r) => (
+              <div key={r.id} className="rounded-xl border border-border p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">{r.fullName || "—"}</p>
+                    <p className="truncate text-xs text-muted-foreground">{r.email}</p>
+                  </div>
+                  {statusBadge(r.status)}
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {r.jobTitle ?? "—"} · joined {new Date(r.createdAt).toLocaleDateString()}
+                </p>
+                {canManage && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-3 w-full"
+                    onClick={() => setSelected(r)}
+                  >
+                    Manage
+                  </Button>
+                )}
+              </div>
+            ))}
+            {rows?.length === 0 && (
+              <p className="py-4 text-center text-sm text-muted-foreground">No users yet.</p>
+            )}
+          </div>
         </CardContent>
       </Card>
 
