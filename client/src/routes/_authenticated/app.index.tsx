@@ -12,25 +12,58 @@ import {
   Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, BarChart, Bar } from "recharts";
+import {
+  LineChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  BarChart,
+  Bar,
+} from "recharts";
 
 export const Route = createFileRoute("/_authenticated/app/")({
-  head: () => ({ meta: [{ title: "Dashboard — Tekrem ERP" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Tekrem" }] }),
   component: Dashboard,
 });
 
 const kpis = [
-  { label: "Revenue (MTD)", value: 420180, prefix: "K", icon: DollarSign, delta: "+12.4%", tone: "success" as const },
+  {
+    label: "Revenue (MTD)",
+    value: 420180,
+    prefix: "K",
+    icon: DollarSign,
+    delta: "+12.4%",
+    tone: "success" as const,
+  },
   { label: "Active projects", value: 27, icon: Briefcase, delta: "+3", tone: "success" as const },
-  { label: "Pending quotes", value: 14, icon: FileText, delta: "8 to review", tone: "warning" as const },
+  {
+    label: "Pending quotes",
+    value: 14,
+    icon: FileText,
+    delta: "8 to review",
+    tone: "warning" as const,
+  },
   { label: "In production", value: 19, icon: Factory, delta: "Live", tone: "success" as const },
   { label: "Clients", value: 184, icon: Users, delta: "+6 this wk", tone: "success" as const },
-  { label: "Low-stock SKUs", value: 8, icon: Package, delta: "Action needed", tone: "destructive" as const },
+  {
+    label: "Low-stock SKUs",
+    value: 8,
+    icon: Package,
+    delta: "Action needed",
+    tone: "destructive" as const,
+  },
 ];
 
 const revenueSeries = [
-  { m: "Jan", rev: 240 }, { m: "Feb", rev: 285 }, { m: "Mar", rev: 310 },
-  { m: "Apr", rev: 298 }, { m: "May", rev: 342 }, { m: "Jun", rev: 388 },
+  { m: "Jan", rev: 240 },
+  { m: "Feb", rev: 285 },
+  { m: "Mar", rev: 310 },
+  { m: "Apr", rev: 298 },
+  { m: "May", rev: 342 },
+  { m: "Jun", rev: 388 },
   { m: "Jul", rev: 420 },
 ];
 
@@ -70,7 +103,11 @@ function useCounter(target: number, ms = 900) {
 function KpiCard({ k }: { k: (typeof kpis)[number] }) {
   const val = useCounter(k.value);
   const toneCls =
-    k.tone === "success" ? "text-success" : k.tone === "destructive" ? "text-destructive" : "text-warning";
+    k.tone === "success"
+      ? "text-success"
+      : k.tone === "destructive"
+        ? "text-destructive"
+        : "text-warning";
   return (
     <Card className="relative overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -99,7 +136,9 @@ function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Live snapshot of today's studio and production floor.</p>
+        <p className="text-sm text-muted-foreground">
+          Live snapshot of today's studio and production floor.
+        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
@@ -116,7 +155,10 @@ function Dashboard() {
                 <CardTitle className="font-display">Revenue trend</CardTitle>
                 <p className="text-xs text-muted-foreground">Last 7 months (thousands ZMW)</p>
               </div>
-              <Badge className="gap-1"><TrendingUp className="h-3 w-3" />+12.4%</Badge>
+              <Badge className="gap-1">
+                <TrendingUp className="h-3 w-3" />
+                +12.4%
+              </Badge>
             </div>
           </CardHeader>
           <CardContent>
@@ -133,7 +175,13 @@ function Dashboard() {
                       borderRadius: 8,
                     }}
                   />
-                  <Line type="monotone" dataKey="rev" stroke="var(--chart-1)" strokeWidth={2.5} dot={{ r: 3 }} />
+                  <Line
+                    type="monotone"
+                    dataKey="rev"
+                    stroke="var(--chart-1)"
+                    strokeWidth={2.5}
+                    dot={{ r: 3 }}
+                  />
                 </LineChart>
               </ResponsiveContainer>
             </div>

@@ -12,7 +12,7 @@ import { useUpdateMe, useUsers } from "@/features/users";
 import { ApiError } from "@/lib/api-client";
 
 export const Route = createFileRoute("/_authenticated/app/settings")({
-  head: () => ({ meta: [{ title: "Settings — Tekrem ERP" }] }),
+  head: () => ({ meta: [{ title: "Settings — Tekrem" }] }),
   component: SettingsPage,
 });
 
@@ -42,7 +42,8 @@ function SettingsPage() {
       { fullName: fullName.trim(), jobTitle: jobTitle.trim(), phone: phone.trim() },
       {
         onSuccess: () => toast.success("Profile updated"),
-        onError: (error) => toast.error(error instanceof ApiError ? error.message : "Could not update profile"),
+        onError: (error) =>
+          toast.error(error instanceof ApiError ? error.message : "Could not update profile"),
       },
     );
   };
@@ -72,7 +73,12 @@ function SettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="full">Full name</Label>
-                <Input id="full" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={100} />
+                <Input
+                  id="full"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  maxLength={100}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
@@ -80,11 +86,21 @@ function SettingsPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="job">Job title</Label>
-                <Input id="job" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} maxLength={80} />
+                <Input
+                  id="job"
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                  maxLength={80}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="phone">Phone</Label>
-                <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={30} />
+                <Input
+                  id="phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  maxLength={30}
+                />
               </div>
             </div>
             <Button type="submit" disabled={updateMe.isPending}>
@@ -118,13 +134,30 @@ function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="font-display">Organization</CardTitle>
-          <CardDescription>Tenant-wide settings (currency, tax, branding) will land here in the next phase.</CardDescription>
+          <CardDescription>
+            Tenant-wide settings (currency, tax, branding) will land here in the next phase.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-3 text-sm">
-            <div><div className="text-muted-foreground text-xs uppercase font-mono tracking-widest">Organization</div><div className="mt-1 font-medium">Tekrem Innovation Solutions</div></div>
-            <div><div className="text-muted-foreground text-xs uppercase font-mono tracking-widest">Currency</div><div className="mt-1 font-medium">ZMW (K)</div></div>
-            <div><div className="text-muted-foreground text-xs uppercase font-mono tracking-widest">VAT</div><div className="mt-1 font-medium">16%</div></div>
+            <div>
+              <div className="text-muted-foreground text-xs uppercase font-mono tracking-widest">
+                Organization
+              </div>
+              <div className="mt-1 font-medium">Tekrem Innovation Solutions</div>
+            </div>
+            <div>
+              <div className="text-muted-foreground text-xs uppercase font-mono tracking-widest">
+                Currency
+              </div>
+              <div className="mt-1 font-medium">ZMW (K)</div>
+            </div>
+            <div>
+              <div className="text-muted-foreground text-xs uppercase font-mono tracking-widest">
+                VAT
+              </div>
+              <div className="mt-1 font-medium">16%</div>
+            </div>
           </div>
         </CardContent>
       </Card>

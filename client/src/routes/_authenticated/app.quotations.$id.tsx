@@ -5,16 +5,29 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { StatusBadge } from "@/components/erp/data-page";
-import { createRecord, getRecord, listRecords, updateRecord, useResourceList } from "@/features/records";
+import {
+  createRecord,
+  getRecord,
+  listRecords,
+  updateRecord,
+  useResourceList,
+} from "@/features/records";
 import { ApiError } from "@/lib/api-client";
 import { money, shortDate, docNumber } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/quotations/$id")({
   head: () => ({
     meta: [
-      { title: "Quotation — Tekrem ERP" },
+      { title: "Quotation — Tekrem" },
       { name: "description", content: "Quotation detail with line items and totals." },
     ],
   }),
@@ -29,17 +42,29 @@ function QuoteDetail() {
     queryFn: () => getRecord("quotes", id),
   });
 
-  const items = useResourceList("quote-items", { quoteId: id, sort: "position", order: "ASC", take: 1000 });
+  const items = useResourceList("quote-items", {
+    quoteId: id,
+    sort: "position",
+    order: "ASC",
+    take: 1000,
+  });
 
   const q = quote.data as any;
   const navigate = useNavigate();
   const toProject = async () => {
     try {
       const existing = await listRecords("projects", { quoteId: id, take: 1 });
-      if (existing.data[0]) return navigate({ to: "/app/projects/$id", params: { id: existing.data[0].id } });
+      if (existing.data[0])
+        return navigate({ to: "/app/projects/$id", params: { id: existing.data[0].id } });
       const created = await createRecord<{ id: string }>("projects", {
-        name: q.title, code: docNumber("PRJ"), clientId: q.clientId, quoteId: id, contractValue: q.total,
-        status: "planning", priority: "medium", progress: 0,
+        name: q.title,
+        code: docNumber("PRJ"),
+        clientId: q.clientId,
+        quoteId: id,
+        contractValue: q.total,
+        status: "planning",
+        priority: "medium",
+        progress: 0,
       });
       if (q.status !== "accepted") await updateRecord("quotes", id, { status: "accepted" });
       toast.success("Project created from quotation");
@@ -59,14 +84,22 @@ function QuoteDetail() {
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">{q?.title ?? "Quotation"}</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight">
+            {q?.title ?? "Quotation"}
+          </h1>
           <p className="font-mono text-xs text-muted-foreground">
-            {q?.quoteNumber} · issued {shortDate(q?.issueDate)} · valid until {shortDate(q?.validUntil)}
+            {q?.quoteNumber} · issued {shortDate(q?.issueDate)} · valid until{" "}
+            {shortDate(q?.validUntil)}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge value={q?.status} />
-          {q && <Button size="sm" onClick={toProject}><FolderPlus className="mr-1 h-4 w-4" />Turn into project</Button>}
+          {q && (
+            <Button size="sm" onClick={toProject}>
+              <FolderPlus className="mr-1 h-4 w-4" />
+              Turn into project
+            </Button>
+          )}
         </div>
       </div>
 

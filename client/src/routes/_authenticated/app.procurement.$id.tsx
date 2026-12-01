@@ -13,10 +13,13 @@ import { money, shortDate } from "@/lib/erp";
 export const Route = createFileRoute("/_authenticated/app/procurement/$id")({
   head: () => ({
     meta: [
-      { title: "Purchase order — Tekrem ERP" },
+      { title: "Purchase order — Tekrem" },
       { name: "description", content: "Purchase order line items, approval and goods receiving." },
-      { property: "og:title", content: "Purchase order — Tekrem ERP" },
-      { property: "og:description", content: "Purchase order line items, approval and goods receiving." },
+      { property: "og:title", content: "Purchase order — Tekrem" },
+      {
+        property: "og:description",
+        content: "Purchase order line items, approval and goods receiving.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -37,7 +40,9 @@ function PurchaseOrderDetail() {
     mutationFn: (status: string) => updateRecord("purchase-orders", id, { status }),
     onSuccess: (_d, status) => {
       toast.success(
-        status === "received" ? "Received — inventory levels updated" : `Purchase order marked ${status}`,
+        status === "received"
+          ? "Received — inventory levels updated"
+          : `Purchase order marked ${status}`,
       );
       qc.invalidateQueries();
     },
@@ -58,7 +63,9 @@ function PurchaseOrderDetail() {
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">{p?.poNumber ?? "Purchase order"}</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight">
+            {p?.poNumber ?? "Purchase order"}
+          </h1>
           <p className="font-mono text-xs text-muted-foreground">
             {p?.supplier?.name ?? "No supplier"} · ordered {shortDate(p?.orderDate)} · expected{" "}
             {shortDate(p?.expectedDate)}
@@ -73,10 +80,19 @@ function PurchaseOrderDetail() {
           )}
           {p && !received && p.status !== "cancelled" && (
             <>
-              <Button size="sm" onClick={() => setStatus.mutate("received")} disabled={setStatus.isPending}>
+              <Button
+                size="sm"
+                onClick={() => setStatus.mutate("received")}
+                disabled={setStatus.isPending}
+              >
                 <CheckCircle2 className="mr-1 h-4 w-4" /> Receive goods
               </Button>
-              <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setStatus.mutate("cancelled")}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-destructive"
+                onClick={() => setStatus.mutate("cancelled")}
+              >
                 <XCircle className="mr-1 h-4 w-4" /> Cancel
               </Button>
             </>

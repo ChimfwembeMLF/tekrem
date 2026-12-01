@@ -21,3 +21,4 @@ export {
 export { requireAuth } from "./require-auth";
 export * as authApi from "./api";
 export { GoogleSignInButton } from "./components/google-sign-in-button";
+export { AuthShell } from "./components/auth-shell";

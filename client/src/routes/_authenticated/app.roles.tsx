@@ -14,7 +14,7 @@ import { humanize } from "@/lib/erp";
 export const Route = createFileRoute("/_authenticated/app/roles")({
   head: () => ({
     meta: [
-      { title: "Roles — Tekrem ERP" },
+      { title: "Roles — Tekrem" },
       { name: "description", content: "What each role can do and who holds it." },
     ],
   }),

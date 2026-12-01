@@ -7,8 +7,11 @@ import { shortDate } from "@/lib/erp";
 export const Route = createFileRoute("/_authenticated/app/design")({
   head: () => ({
     meta: [
-      { title: "Design Workflow — Tekrem ERP" },
-      { name: "description", content: "Design briefs and client artwork approvals in one workflow." },
+      { title: "Design Workflow — Tekrem" },
+      {
+        name: "description",
+        content: "Design briefs and client artwork approvals in one workflow.",
+      },
     ],
   }),
   component: DesignPage,
@@ -34,16 +37,33 @@ function DesignPage() {
           icon={Palette}
           searchKeys={["title", "objective"]}
           columns={[
-            { key: "title", label: "Brief", render: (r) => <span className="font-medium">{r.title}</span> },
-            { key: "projectId", label: "Project", render: (r, l) => refName(l, "projects", r.projectId, "name") },
-            { key: "clientId", label: "Client", render: (r, l) => refName(l, "clients", r.clientId, "name") },
+            {
+              key: "title",
+              label: "Brief",
+              render: (r) => <span className="font-medium">{r.title}</span>,
+            },
+            {
+              key: "projectId",
+              label: "Project",
+              render: (r, l) => refName(l, "projects", r.projectId, "name"),
+            },
+            {
+              key: "clientId",
+              label: "Client",
+              render: (r, l) => refName(l, "clients", r.clientId, "name"),
+            },
             { key: "status", label: "Status", render: (r) => <StatusBadge value={r.status} /> },
             { key: "dimensions", label: "Dimensions" },
             { key: "dueDate", label: "Due", align: "right", render: (r) => shortDate(r.dueDate) },
           ]}
           fields={[
             { name: "title", label: "Brief title", required: true },
-            { name: "status", label: "Status", type: "select", options: ["todo", "in_progress", "blocked", "review", "done"] },
+            {
+              name: "status",
+              label: "Status",
+              type: "select",
+              options: ["todo", "in_progress", "blocked", "review", "done"],
+            },
             { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" } },
             { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
             { name: "dimensions", label: "Dimensions" },
@@ -65,16 +85,38 @@ function DesignPage() {
           icon={ClipboardCheck}
           searchKeys={["title", "feedback"]}
           columns={[
-            { key: "title", label: "Item", render: (r) => <span className="font-medium">{r.title}</span> },
-            { key: "version", label: "Ver.", render: (r) => <span className="font-mono text-xs">v{r.version}</span> },
-            { key: "projectId", label: "Project", render: (r, l) => refName(l, "projects", r.projectId, "name") },
+            {
+              key: "title",
+              label: "Item",
+              render: (r) => <span className="font-medium">{r.title}</span>,
+            },
+            {
+              key: "version",
+              label: "Ver.",
+              render: (r) => <span className="font-mono text-xs">v{r.version}</span>,
+            },
+            {
+              key: "projectId",
+              label: "Project",
+              render: (r, l) => refName(l, "projects", r.projectId, "name"),
+            },
             { key: "status", label: "Status", render: (r) => <StatusBadge value={r.status} /> },
-            { key: "createdAt", label: "Requested", align: "right", render: (r) => shortDate(r.createdAt) },
+            {
+              key: "createdAt",
+              label: "Requested",
+              align: "right",
+              render: (r) => shortDate(r.createdAt),
+            },
           ]}
           fields={[
             { name: "title", label: "Item title", required: true },
             { name: "version", label: "Version", type: "number" },
-            { name: "status", label: "Status", type: "select", options: ["pending", "approved", "changes_requested", "rejected"] },
+            {
+              name: "status",
+              label: "Status",
+              type: "select",
+              options: ["pending", "approved", "changes_requested", "rejected"],
+            },
             { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" } },
             { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
             { name: "assetUrl", label: "Asset URL", full: true },

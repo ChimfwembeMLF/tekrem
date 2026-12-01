@@ -7,8 +7,11 @@ import { shortDate } from "@/lib/erp";
 export const Route = createFileRoute("/_authenticated/app/machines")({
   head: () => ({
     meta: [
-      { title: "Machines — Tekrem ERP" },
-      { name: "description", content: "Press and finishing equipment, service dates and workstations." },
+      { title: "Machines — Tekrem" },
+      {
+        name: "description",
+        content: "Press and finishing equipment, service dates and workstations.",
+      },
     ],
   }),
   component: MachinesPage,
@@ -34,18 +37,32 @@ function MachinesPage() {
           icon={Wrench}
           searchKeys={["name", "model", "machineType"]}
           columns={[
-            { key: "name", label: "Machine", render: (r) => <span className="font-medium">{r.name}</span> },
+            {
+              key: "name",
+              label: "Machine",
+              render: (r) => <span className="font-medium">{r.name}</span>,
+            },
             { key: "model", label: "Model" },
             { key: "machineType", label: "Type" },
             { key: "status", label: "Status", render: (r) => <StatusBadge value={r.status} /> },
             { key: "location", label: "Location" },
-            { key: "nextServiceDate", label: "Next service", align: "right", render: (r) => shortDate(r.nextServiceDate) },
+            {
+              key: "nextServiceDate",
+              label: "Next service",
+              align: "right",
+              render: (r) => shortDate(r.nextServiceDate),
+            },
           ]}
           fields={[
             { name: "name", label: "Machine name", required: true },
             { name: "model", label: "Model" },
             { name: "machineType", label: "Type" },
-            { name: "status", label: "Status", type: "select", options: ["idle", "running", "maintenance", "offline"] },
+            {
+              name: "status",
+              label: "Status",
+              type: "select",
+              options: ["idle", "running", "maintenance", "offline"],
+            },
             { name: "location", label: "Location" },
             { name: "capacityPerHour", label: "Capacity / hour", type: "number" },
             { name: "lastServiceDate", label: "Last service", type: "date" },
@@ -64,14 +81,32 @@ function MachinesPage() {
           icon={Monitor}
           searchKeys={["name", "stage"]}
           columns={[
-            { key: "name", label: "Workstation", render: (r) => <span className="font-medium">{r.name}</span> },
+            {
+              key: "name",
+              label: "Workstation",
+              render: (r) => <span className="font-medium">{r.name}</span>,
+            },
             { key: "stage", label: "Stage", render: (r) => <StatusBadge value={r.stage} /> },
-            { key: "machineId", label: "Machine", render: (r, l) => refName(l, "machines", r.machineId, "name") },
-            { key: "active", label: "Active", align: "right", render: (r) => (r.active ? "Yes" : "No") },
+            {
+              key: "machineId",
+              label: "Machine",
+              render: (r, l) => refName(l, "machines", r.machineId, "name"),
+            },
+            {
+              key: "active",
+              label: "Active",
+              align: "right",
+              render: (r) => (r.active ? "Yes" : "No"),
+            },
           ]}
           fields={[
             { name: "name", label: "Workstation name", required: true },
-            { name: "stage", label: "Stage", type: "select", options: ["prepress", "printing", "finishing", "quality_check", "dispatch"] },
+            {
+              name: "stage",
+              label: "Stage",
+              type: "select",
+              options: ["prepress", "printing", "finishing", "quality_check", "dispatch"],
+            },
             { name: "machineId", label: "Machine", ref: { resource: "machines", label: "name" } },
             { name: "active", label: "Active", type: "switch" },
           ]}

@@ -10,10 +10,16 @@ import { humanize, shortDate } from "@/lib/erp";
 export const Route = createFileRoute("/_authenticated/app/notifications")({
   head: () => ({
     meta: [
-      { title: "Notifications — Tekrem ERP" },
-      { name: "description", content: "Role-based alerts for approvals, job status changes, stock and invoices." },
-      { property: "og:title", content: "Notifications — Tekrem ERP" },
-      { property: "og:description", content: "Role-based alerts for approvals, status changes, stock and invoices." },
+      { title: "Notifications — Tekrem" },
+      {
+        name: "description",
+        content: "Role-based alerts for approvals, job status changes, stock and invoices.",
+      },
+      { property: "og:title", content: "Notifications — Tekrem" },
+      {
+        property: "og:description",
+        content: "Role-based alerts for approvals, status changes, stock and invoices.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -38,7 +44,8 @@ function NotificationsPage() {
             <Bell className="h-6 w-6 text-primary" /> Notifications
           </h1>
           <p className="text-sm text-muted-foreground">
-            Alerts routed to your roles — approvals, project and job status changes, stock and invoicing.
+            Alerts routed to your roles — approvals, project and job status changes, stock and
+            invoicing.
           </p>
         </div>
         <Button variant="outline" onClick={() => markAll.mutate()} disabled={!unread}>
@@ -47,11 +54,14 @@ function NotificationsPage() {
       </div>
 
       <div className="space-y-2">
-        {list.isLoading && Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
+        {list.isLoading &&
+          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
         {rows.map((n) => {
           const body = (
             <CardContent className="flex items-start gap-3 p-4">
-              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "bg-muted" : "bg-primary"}`} />
+              <span
+                className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "bg-muted" : "bg-primary"}`}
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{n.title}</span>

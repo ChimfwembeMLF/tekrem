@@ -32,7 +32,7 @@ import { useSetRoles, useSetStatus, useUserRoles, useUsers } from "@/features/us
 import type { UserProfile } from "@/features/users";
 
 export const Route = createFileRoute("/_authenticated/app/users")({
-  head: () => ({ meta: [{ title: "Team — Tekrem ERP" }] }),
+  head: () => ({ meta: [{ title: "Team — Tekrem" }] }),
   component: UsersPage,
 });
 
@@ -79,7 +79,7 @@ function UsersPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight">Team</h1>
-        <p className="text-sm text-muted-foreground">Everyone with access to Tekrem ERP.</p>
+        <p className="text-sm text-muted-foreground">Everyone with access to Tekrem.</p>
       </div>
       <Card>
         <CardHeader>

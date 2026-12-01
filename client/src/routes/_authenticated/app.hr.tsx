@@ -1,9 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { HrWorkspace } from '@/components/erp/hr-workspace';
-import { hrOptions } from '@/lib/hr/data';
+import { HrWorkspace } from "@/components/erp/hr-workspace";
+import { hrOptions } from "@/lib/hr/data";
 
 export const Route = createFileRoute("/_authenticated/app/hr")({
-  head: () => ({ meta: [{ title: "Human resources — Tekrem ERP" }, { name: "description", content: "Employee onboarding, weekly timesheet approval, leave balances and reviewed payroll." }, { property: "og:title", content: "Human resources — Tekrem ERP" }, { property: "og:description", content: "People, 40-hour weeks, leave and payroll operations." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({
+    meta: [
+      { title: "Human resources — Tekrem" },
+      {
+        name: "description",
+        content:
+          "Employee onboarding, weekly timesheet approval, leave balances and reviewed payroll.",
+      },
+      { property: "og:title", content: "Human resources — Tekrem" },
+      {
+        property: "og:description",
+        content: "People, 40-hour weeks, leave and payroll operations.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   loader: ({ context }) => context.queryClient.ensureQueryData(hrOptions),
   component: HrPage,
 });

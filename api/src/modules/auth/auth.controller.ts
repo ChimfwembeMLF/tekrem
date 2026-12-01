@@ -31,6 +31,10 @@ import {
 } from './dtos/auth-response.dto';
 import { CurrentUserDto } from './dtos/current-user.dto';
 import { LoginDto } from './dtos/login.dto';
+import {
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dtos/password-reset.dto';
 import { RegisterDto } from './dtos/register.dto';
 import {
   GoogleLoginDto,
@@ -84,6 +88,25 @@ export class AuthController {
   @ApiAcceptedResponse()
   async resendVerification(@Body() dto: ResendVerificationDto): Promise<void> {
     await this.auth.resendVerification(dto.email);
+  }
+
+  @PublicRoute()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiAcceptedResponse()
+  @ApiTooManyRequestsResponse()
+  async forgotPassword(@Body() dto: ForgotPasswordDto): Promise<void> {
+    await this.auth.requestPasswordReset(dto.email);
+  }
+
+  @PublicRoute()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    await this.auth.resetPassword(dto.token, dto.password);
   }
 
   @PublicRoute()

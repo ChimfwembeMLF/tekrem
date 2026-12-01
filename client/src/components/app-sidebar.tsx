@@ -40,7 +40,12 @@ import mark from "@/assets/tekrem-mark.png";
 
 const groups: {
   label: string;
-  items: { title: string; url: string; icon: React.ComponentType<{ className?: string }>; disabled?: boolean }[];
+  items: {
+    title: string;
+    url: string;
+    icon: React.ComponentType<{ className?: string }>;
+    disabled?: boolean;
+  }[];
 }[] = [
   {
     label: "Overview",
@@ -108,17 +113,25 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const currentPath = useRouterState({ select: (r) => r.location.pathname });
-  const isActive = (path: string) => (path === "/app" ? currentPath === "/app" : currentPath.startsWith(path));
+  const isActive = (path: string) =>
+    path === "/app" ? currentPath === "/app" : currentPath.startsWith(path);
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-3 pt-4 pb-2">
-        <Link to="/app" className="flex items-center gap-3 rounded-2xl bg-sidebar-accent/60 px-2 py-2">
+        <Link
+          to="/app"
+          className="flex items-center gap-3 rounded-2xl bg-sidebar-accent/60 px-2 py-2"
+        >
           <img src={mark} alt="Tekrem" className="h-9 w-9 shrink-0 rounded-xl bg-card p-1" />
           {!collapsed && (
             <div className="flex flex-col leading-tight">
-              <span className="font-display text-lg font-bold uppercase tracking-wide text-sidebar-accent-foreground">Tekrem ERP</span>
-              <span className="text-[10px] uppercase tracking-widest text-sidebar-foreground/60">Innovation Solutions</span>
+              <span className="font-display text-lg font-bold uppercase tracking-wide text-sidebar-accent-foreground">
+                Tekrem
+              </span>
+              <span className="text-[10px] uppercase tracking-widest text-sidebar-foreground/60">
+                Innovation Solutions
+              </span>
             </div>
           )}
         </Link>

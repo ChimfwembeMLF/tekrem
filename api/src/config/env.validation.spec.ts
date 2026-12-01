@@ -11,7 +11,7 @@ const validEnvironment = {
   CORS_ORIGINS: 'http://localhost:8080, https://erp.example.com',
   APP_URL: 'http://localhost:8080',
   MAIL_HOST: 'localhost',
-  MAIL_FROM: 'Tekrem ERP <no-reply@example.com>',
+  MAIL_FROM: 'Tekrem <no-reply@example.com>',
 };
 
 describe('environment validation', () => {

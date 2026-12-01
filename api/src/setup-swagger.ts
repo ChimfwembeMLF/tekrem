@@ -10,9 +10,9 @@ export function setupSwagger(app: INestApplication): void {
   const appVersion = configService.get<string>('APP_VERSION');
 
   const documentBuilder = new DocumentBuilder()
-    .setTitle('Tekrem ERP API')
+    .setTitle('Tekrem API')
     .setDescription(
-      'REST API for the Tekrem ERP web client. Conventions (paths, list query, ' +
+      'REST API for the Tekrem web client. Conventions (paths, list query, ' +
         'pagination, error shape) are defined in ' +
         'client/specs/002-remove-supabase/contracts/api-conventions.md.',
     )

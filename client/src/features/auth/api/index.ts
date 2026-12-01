@@ -24,6 +24,14 @@ export function resendVerification(email: string): Promise<void> {
   return apiClient.post<void>("/auth/resend-verification", { email });
 }
 
+export function forgotPassword(email: string): Promise<void> {
+  return apiClient.post<void>("/auth/forgot-password", { email });
+}
+
+export function resetPassword(token: string, password: string): Promise<void> {
+  return apiClient.post<void>("/auth/reset-password", { token, password });
+}
+
 export function login(input: LoginInput): Promise<AuthResponse> {
   return apiClient.post<AuthResponse>("/auth/login", input);
 }

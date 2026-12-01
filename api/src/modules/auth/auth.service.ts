@@ -21,6 +21,7 @@ import { CurrentUserDto } from './dtos/current-user.dto';
 import type { LoginDto } from './dtos/login.dto';
 import type { RegisterDto } from './dtos/register.dto';
 import { EmailVerificationEntity } from './entities/email-verification.entity';
+import { PasswordResetEntity } from './entities/password-reset.entity';
 import { GoogleIdTokenVerifier } from './google-id-token.verifier';
 import {
   hashToken,
@@ -30,6 +31,7 @@ import {
 import type { AccessTokenPayload } from './strategies/jwt-strategy';
 
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_TTL_MS = 60 * 60 * 1000;
 const INVALID_CREDENTIALS = 'Invalid credentials';
 /** Compared against when no account exists, so failures take the same time. */
 const DUMMY_HASH = generateHash(randomBytes(16).toString('hex'));
@@ -148,6 +150,66 @@ export class AuthService {
       return user.id;
     });
     return this.signIn(userId, meta);
+  }
+
+  // ------------------------------------------------------------ password reset
+
+  /** Always returns void: the response never reveals whether the email has an account. */
+  async requestPasswordReset(email: string): Promise<void> {
+    const user = await this.dataSource
+      .getRepository(UserEntity)
+      .findOneBy({ email });
+    if (!user || user.status !== UserStatus.ACTIVE) {
+      return;
+    }
+    const token = randomBytes(32).toString('base64url');
+    await this.dataSource.getRepository(PasswordResetEntity).save({
+      userId: user.id,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(Date.now() + RESET_TTL_MS),
+    });
+    const link = new URL(
+      '/auth/reset-password',
+      this.config.getOrThrow<string>('APP_URL'),
+    );
+    link.searchParams.set('token', token);
+    await this.mail.sendPasswordReset(user.email, link.toString());
+  }
+
+  /** Sets a new password from a valid reset token and revokes every existing session. */
+  async resetPassword(token: string, password: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const reset = await manager
+        .getRepository(PasswordResetEntity)
+        .createQueryBuilder('r')
+        .setLock('pessimistic_write')
+        .where(
+          'r.tokenHash = :hash AND r.usedAt IS NULL AND r.expiresAt > now()',
+          { hash: hashToken(token) },
+        )
+        .getOne();
+      const user = reset
+        ? await manager.getRepository(UserEntity).findOneBy({ id: reset.userId })
+        : null;
+      if (!reset || !user || user.status === UserStatus.DISABLED) {
+        throw new BadRequestException(
+          'This password reset link is invalid or has expired',
+        );
+      }
+      await manager
+        .getRepository(PasswordResetEntity)
+        .update({ id: reset.id }, { usedAt: new Date() });
+      await manager.getRepository(UserEntity).update(
+        { id: user.id },
+        {
+          passwordHash: generateHash(password),
+          status: UserStatus.ACTIVE,
+          emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+        },
+      );
+      // Force a fresh sign-in everywhere after a reset.
+      await this.sessions.revokeAllForUser(user.id, manager);
+    });
   }
 
   // ------------------------------------------------------------ sign-in

@@ -78,14 +78,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Tekrem ERP — Tekrem Innovation Solutions" },
+      { title: "Tekrem — Tekrem Innovation Solutions" },
       {
         name: "description",
         content:
           "Tekrem Innovation Solutions' operating system for software, IT services, creative, branding and print delivery.",
       },
       { name: "author", content: "Tekrem Innovation Solutions" },
-      { property: "og:title", content: "Tekrem ERP" },
+      { property: "og:title", content: "Tekrem" },
       {
         property: "og:description",
         content:

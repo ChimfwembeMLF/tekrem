@@ -6,8 +6,11 @@ import { money, shortDate } from "@/lib/erp";
 export const Route = createFileRoute("/_authenticated/app/leads")({
   head: () => ({
     meta: [
-      { title: "Leads — Tekrem ERP" },
-      { name: "description", content: "Track the sales pipeline from first contact to won business." },
+      { title: "Leads — Tekrem" },
+      {
+        name: "description",
+        content: "Track the sales pipeline from first contact to won business.",
+      },
     ],
   }),
   component: LeadsPage,
@@ -22,12 +25,31 @@ function LeadsPage() {
       icon={Target}
       searchKeys={["title", "contactName", "company", "email"]}
       columns={[
-        { key: "title", label: "Opportunity", render: (r) => <span className="font-medium">{r.title}</span> },
+        {
+          key: "title",
+          label: "Opportunity",
+          render: (r) => <span className="font-medium">{r.title}</span>,
+        },
         { key: "company", label: "Company" },
         { key: "stage", label: "Stage", render: (r) => <StatusBadge value={r.stage} /> },
-        { key: "estimatedValue", label: "Value", align: "right", render: (r) => money(r.estimatedValue) },
-        { key: "probability", label: "Win %", align: "right", render: (r) => `${r.probability ?? 0}%` },
-        { key: "expectedCloseDate", label: "Close", align: "right", render: (r) => shortDate(r.expectedCloseDate) },
+        {
+          key: "estimatedValue",
+          label: "Value",
+          align: "right",
+          render: (r) => money(r.estimatedValue),
+        },
+        {
+          key: "probability",
+          label: "Win %",
+          align: "right",
+          render: (r) => `${r.probability ?? 0}%`,
+        },
+        {
+          key: "expectedCloseDate",
+          label: "Close",
+          align: "right",
+          render: (r) => shortDate(r.expectedCloseDate),
+        },
         {
           key: "clientId",
           label: "Client",
@@ -36,7 +58,12 @@ function LeadsPage() {
       ]}
       fields={[
         { name: "title", label: "Opportunity title", required: true },
-        { name: "stage", label: "Stage", type: "select", options: ["new", "contacted", "qualified", "proposal", "won", "lost"] },
+        {
+          name: "stage",
+          label: "Stage",
+          type: "select",
+          options: ["new", "contacted", "qualified", "proposal", "won", "lost"],
+        },
         { name: "contactName", label: "Contact name" },
         { name: "company", label: "Company" },
         { name: "email", label: "Email", type: "email" },

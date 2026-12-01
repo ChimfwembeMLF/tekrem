@@ -7,10 +7,16 @@ import { money } from "@/lib/erp";
 export const Route = createFileRoute("/_authenticated/app/inventory/")({
   head: () => ({
     meta: [
-      { title: "Inventory — Tekrem ERP" },
-      { name: "description", content: "Item catalogue, stock on hand and reorder levels across every location." },
-      { property: "og:title", content: "Inventory — Tekrem ERP" },
-      { property: "og:description", content: "Item catalogue, stock on hand and reorder levels across locations." },
+      { title: "Inventory — Tekrem" },
+      {
+        name: "description",
+        content: "Item catalogue, stock on hand and reorder levels across every location.",
+      },
+      { property: "og:title", content: "Inventory — Tekrem" },
+      {
+        property: "og:description",
+        content: "Item catalogue, stock on hand and reorder levels across locations.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -26,7 +32,11 @@ const fields: Field[] = [
   { name: "reorderLevel", label: "Reorder level", type: "number" },
   { name: "unitCost", label: "Unit cost", type: "number" },
   { name: "location", label: "Location / warehouse" },
-  { name: "supplierId", label: "Preferred supplier", ref: { resource: "suppliers", label: "name" } },
+  {
+    name: "supplierId",
+    label: "Preferred supplier",
+    ref: { resource: "suppliers", label: "name" },
+  },
 ];
 
 const columns: Column[] = [
@@ -41,7 +51,9 @@ const columns: Column[] = [
     render: (r) => (
       <span
         className={
-          Number(r.quantity) <= Number(r.reorderLevel) ? "font-mono text-xs text-destructive" : "font-mono text-xs"
+          Number(r.quantity) <= Number(r.reorderLevel)
+            ? "font-mono text-xs text-destructive"
+            : "font-mono text-xs"
         }
       >
         {Number(r.quantity)} {r.unit}

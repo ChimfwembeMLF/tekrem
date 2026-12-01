@@ -1,16 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Wallet, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DataPage, StatusBadge, refName, type Column, type Field } from "@/components/erp/data-page";
+import {
+  DataPage,
+  StatusBadge,
+  refName,
+  type Column,
+  type Field,
+} from "@/components/erp/data-page";
 import { docNumber, money, shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/finance/")({
   head: () => ({
     meta: [
-      { title: "Invoicing — Tekrem ERP" },
-      { name: "description", content: "Client invoices with line items, status tracking and payment reconciliation." },
-      { property: "og:title", content: "Invoicing — Tekrem ERP" },
-      { property: "og:description", content: "Invoices with line items, status tracking and payment reconciliation." },
+      { title: "Invoicing — Tekrem" },
+      {
+        name: "description",
+        content: "Client invoices with line items, status tracking and payment reconciliation.",
+      },
+      { property: "og:title", content: "Invoicing — Tekrem" },
+      {
+        property: "og:description",
+        content: "Invoices with line items, status tracking and payment reconciliation.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -34,13 +46,22 @@ const fields: Field[] = [
 ];
 
 const columns: Column[] = [
-  { key: "invoiceNumber", label: "Invoice", render: (r) => <span className="font-mono text-xs">{r.invoiceNumber}</span> },
+  {
+    key: "invoiceNumber",
+    label: "Invoice",
+    render: (r) => <span className="font-mono text-xs">{r.invoiceNumber}</span>,
+  },
   { key: "clientId", label: "Client", render: (r, l) => refName(l, "clients", r.clientId, "name") },
   { key: "status", label: "Status", render: (r) => <StatusBadge value={r.status} /> },
   { key: "issueDate", label: "Issued", render: (r) => shortDate(r.issueDate) },
   { key: "dueDate", label: "Due", render: (r) => shortDate(r.dueDate) },
   { key: "total", label: "Total", align: "right", render: (r) => money(r.total, r.currency) },
-  { key: "amountPaid", label: "Paid", align: "right", render: (r) => money(r.amountPaid, r.currency) },
+  {
+    key: "amountPaid",
+    label: "Paid",
+    align: "right",
+    render: (r) => money(r.amountPaid, r.currency),
+  },
   {
     key: "balance",
     label: "Balance",

@@ -7,8 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { StatusBadge } from "@/components/erp/data-page";
 import { LineItems } from "@/components/erp/line-items";
 import { createRecord, getRecord, useResourceList } from "@/features/records";
@@ -18,10 +31,16 @@ import { humanize, money, shortDate } from "@/lib/erp";
 export const Route = createFileRoute("/_authenticated/app/finance/invoices/$id")({
   head: () => ({
     meta: [
-      { title: "Invoice — Tekrem ERP" },
-      { name: "description", content: "Invoice line items, totals and reconciled client payments." },
-      { property: "og:title", content: "Invoice — Tekrem ERP" },
-      { property: "og:description", content: "Invoice line items, totals and reconciled client payments." },
+      { title: "Invoice — Tekrem" },
+      {
+        name: "description",
+        content: "Invoice line items, totals and reconciled client payments.",
+      },
+      { property: "og:title", content: "Invoice — Tekrem" },
+      {
+        property: "og:description",
+        content: "Invoice line items, totals and reconciled client payments.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -34,14 +53,23 @@ const METHODS = ["cash", "bank_transfer", "mobile_money", "card", "cheque", "oth
 function InvoiceDetail() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
-  const [pay, setPay] = useState<Record<string, any>>({ amount: "", method: "bank_transfer", reference: "" });
+  const [pay, setPay] = useState<Record<string, any>>({
+    amount: "",
+    method: "bank_transfer",
+    reference: "",
+  });
 
   const invoice = useQuery({
     queryKey: ["records", "invoices", id],
     queryFn: () => getRecord("invoices", id, { include: ["client"] }),
   });
 
-  const payments = useResourceList("payments", { invoiceId: id, sort: "paidAt", order: "DESC", take: 1000 });
+  const payments = useResourceList("payments", {
+    invoiceId: id,
+    sort: "paidAt",
+    order: "DESC",
+    take: 1000,
+  });
 
   const inv = invoice.data as any;
 
@@ -79,9 +107,12 @@ function InvoiceDetail() {
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">{inv?.invoiceNumber ?? "Invoice"}</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight">
+            {inv?.invoiceNumber ?? "Invoice"}
+          </h1>
           <p className="font-mono text-xs text-muted-foreground">
-            {inv?.client?.name ?? "No client"} · issued {shortDate(inv?.issueDate)} · due {shortDate(inv?.dueDate)}
+            {inv?.client?.name ?? "No client"} · issued {shortDate(inv?.issueDate)} · due{" "}
+            {shortDate(inv?.dueDate)}
           </p>
         </div>
         <StatusBadge value={inv?.status} />
@@ -123,7 +154,10 @@ function InvoiceDetail() {
                 ))}
                 {!payments.isLoading && paymentRows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell
+                      colSpan={4}
+                      className="py-8 text-center text-sm text-muted-foreground"
+                    >
                       No payments received yet.
                     </TableCell>
                   </TableRow>
@@ -163,7 +197,10 @@ function InvoiceDetail() {
               </div>
               <div className="space-y-1.5">
                 <Label>Reference</Label>
-                <Input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />
+                <Input
+                  value={pay.reference}
+                  onChange={(e) => setPay({ ...pay, reference: e.target.value })}
+                />
               </div>
               <div className="flex items-end">
                 <Button type="submit" className="w-full" disabled={addPayment.isPending}>
@@ -183,7 +220,10 @@ function InvoiceDetail() {
           <CardContent className="space-y-2 pt-6 text-sm">
             <Row label="Subtotal" value={money(inv?.subtotal, inv?.currency)} />
             <Row label="Discount" value={money(inv?.discount, inv?.currency)} />
-            <Row label={`Tax (${inv?.taxRate ?? 0}%)`} value={money(inv?.taxAmount, inv?.currency)} />
+            <Row
+              label={`Tax (${inv?.taxRate ?? 0}%)`}
+              value={money(inv?.taxAmount, inv?.currency)}
+            />
             <div className="border-t border-border pt-2">
               <Row label="Total" value={money(inv?.total, inv?.currency)} bold />
             </div>

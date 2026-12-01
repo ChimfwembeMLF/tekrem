@@ -15,6 +15,8 @@ const CREDENTIAL_PATHS = [
   "/auth/register",
   "/auth/verify-email",
   "/auth/resend-verification",
+  "/auth/forgot-password",
+  "/auth/reset-password",
   "/auth/google",
   REFRESH_PATH,
   "/auth/logout",

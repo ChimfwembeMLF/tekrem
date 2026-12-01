@@ -1,13 +1,14 @@
 # Tekrem Innovations Rebrand and Project Management Plan
 
 ## Goal
+
 Turn the current print-focused Tekrem Creative ERP into **Tekrem Innovation Solutions’ unified internal operating system**. Keep the existing creative, branding, and print workflows, but position them as service lines within a broader technology company.
 
 ## 1. Apply the Tekrem Innovations identity
 
 - Replace every placeholder “T” mark with the official Tekrem logo, stored locally in the app rather than loaded from the public website.
 - Replace the default browser icon with the official gradient Tekrem mark.
-- Rename customer-facing and internal product labels from “Tekrem Creative ERP” to **Tekrem ERP** or **Tekrem Innovation Solutions**, depending on context.
+- Rename customer-facing and internal product labels from “Tekrem Creative ERP” to **Tekrem** or **Tekrem Innovation Solutions**, depending on context.
 - Replace the charcoal-and-amber palette with the public brand system:
   - Tekrem navy as the primary structural color.
   - Pink-to-indigo brand gradient from the official mark as a restrained accent.
@@ -21,6 +22,7 @@ Turn the current print-focused Tekrem Creative ERP into **Tekrem Innovation Solu
 ## 2. Project management foundation
 
 ### Project types
+
 Every project will have a service type and a matching workflow template:
 
 - Software / web / mobile development
@@ -34,6 +36,7 @@ Every project will have a service type and a matching workflow template:
 - Hybrid / multi-service engagement
 
 ### Core project record
+
 Extend projects with:
 
 - Project type, delivery method, project manager, technical lead, account owner, and delivery team
@@ -91,18 +94,23 @@ Client
 ## 5. Delivery sequence
 
 ### Release A — Brand alignment
+
 Official logo, favicon, palette, typography, product naming, broad service copy, and consistent signed-in navigation.
 
 ### Release B — Project core
+
 Project types, project teams, phases, milestones, richer tasks, project overview, portfolio filters, and activity history.
 
 ### Release C — Planning and delivery
+
 Board, timeline, dependencies, comments, files, approvals, change requests, reusable templates, and project notifications.
 
 ### Release D — Resource and commercial control
+
 Time tracking, workload/capacity, project budgets, quotation-to-project handoff, invoice linkage, expenses, and profitability.
 
 ### Release E — IT service operations
+
 Support tickets, SLA policies, recurring maintenance, asset/service links, deployments, incidents, and client-facing project/support views.
 
 ## Technical details

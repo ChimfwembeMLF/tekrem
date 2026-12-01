@@ -10,7 +10,6 @@ import {
   IsUrl,
   Max,
   Min,
-  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -73,6 +72,11 @@ export class EnvironmentVariables {
   @IsBoolean()
   DB_SYNCHRONIZE = false;
 
+  /** Connect to the database over TLS. Off by default (internal Docker/Dokploy Postgres). */
+  @Transform(toBoolean)
+  @IsBoolean()
+  DB_SSL = false;
+
   @IsOptional()
   @IsString()
   DB_ENV?: string;
@@ -104,9 +108,15 @@ export class EnvironmentVariables {
   @IsUrl({ require_tld: false })
   APP_URL: string;
 
+  /** Preferred transactional email provider; when set, email is sent via Resend. */
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  MAIL_HOST: string;
+  RESEND_API_KEY?: string;
+
+  /** SMTP fallback (used only when RESEND_API_KEY is unset). */
+  @IsOptional()
+  @IsString()
+  MAIL_HOST?: string;
 
   @Type(() => Number)
   @IsInt()
@@ -126,6 +136,11 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   MAIL_FROM: string;
 
+  /** Absolute https URL of the logo shown in branded emails; a text wordmark is used if unset. */
+  @IsOptional()
+  @IsString()
+  MAIL_LOGO_URL?: string;
+
   /** Enables AI story drafting when set (contracts/ai-drafting.md). */
   @IsOptional()
   @IsString()
@@ -140,12 +155,13 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   GOOGLE_CLIENT_ID: string;
 
-  @ValidateIf((o) => o.NODE_ENV === Environment.Production)
+  /** CA certificate directory and file, used only when DB_SSL is on and a cert is pinned. */
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
   CERTIFICATE_PATH?: string;
 
-  @ValidateIf((o) => o.NODE_ENV === Environment.Production)
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
   CERTIFICATE_NAME?: string;

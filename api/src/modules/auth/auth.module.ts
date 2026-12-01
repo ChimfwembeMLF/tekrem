@@ -11,6 +11,7 @@ import { UserModule } from '../user/user.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { EmailVerificationEntity } from './entities/email-verification.entity';
+import { PasswordResetEntity } from './entities/password-reset.entity';
 import { GoogleIdTokenVerifier } from './google-id-token.verifier';
 import { SessionsModule } from './sessions.module';
 import { JwtStrategy } from './strategies/jwt-strategy';
@@ -20,7 +21,7 @@ import { JwtStrategy } from './strategies/jwt-strategy';
     UserModule,
     MailModule,
     SessionsModule,
-    TypeOrmModule.forFeature([EmailVerificationEntity]),
+    TypeOrmModule.forFeature([EmailVerificationEntity, PasswordResetEntity]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       inject: [ConfigService],

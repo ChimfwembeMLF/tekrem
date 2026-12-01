@@ -5,10 +5,16 @@ import { DataPage, type Column, type Field } from "@/components/erp/data-page";
 export const Route = createFileRoute("/_authenticated/app/suppliers")({
   head: () => ({
     meta: [
-      { title: "Suppliers — Tekrem ERP" },
-      { name: "description", content: "Manage print and material suppliers, contacts and sourcing categories." },
-      { property: "og:title", content: "Suppliers — Tekrem ERP" },
-      { property: "og:description", content: "Manage suppliers, contacts and sourcing categories." },
+      { title: "Suppliers — Tekrem" },
+      {
+        name: "description",
+        content: "Manage print and material suppliers, contacts and sourcing categories.",
+      },
+      { property: "og:title", content: "Suppliers — Tekrem" },
+      {
+        property: "og:description",
+        content: "Manage suppliers, contacts and sourcing categories.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

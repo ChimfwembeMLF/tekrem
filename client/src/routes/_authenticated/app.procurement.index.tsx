@@ -1,16 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShoppingCart, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DataPage, StatusBadge, refName, type Column, type Field } from "@/components/erp/data-page";
+import {
+  DataPage,
+  StatusBadge,
+  refName,
+  type Column,
+  type Field,
+} from "@/components/erp/data-page";
 import { docNumber, money, shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/procurement/")({
   head: () => ({
     meta: [
-      { title: "Procurement — Tekrem ERP" },
-      { name: "description", content: "Raise supplier purchase orders, approve, receive stock and track spend." },
-      { property: "og:title", content: "Procurement — Tekrem ERP" },
-      { property: "og:description", content: "Raise purchase orders, approve, receive stock and track spend." },
+      { title: "Procurement — Tekrem" },
+      {
+        name: "description",
+        content: "Raise supplier purchase orders, approve, receive stock and track spend.",
+      },
+      { property: "og:title", content: "Procurement — Tekrem" },
+      {
+        property: "og:description",
+        content: "Raise purchase orders, approve, receive stock and track spend.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -31,8 +43,16 @@ const fields: Field[] = [
 ];
 
 const columns: Column[] = [
-  { key: "poNumber", label: "PO", render: (r) => <span className="font-mono text-xs">{r.poNumber}</span> },
-  { key: "supplierId", label: "Supplier", render: (r, l) => refName(l, "suppliers", r.supplierId, "name") },
+  {
+    key: "poNumber",
+    label: "PO",
+    render: (r) => <span className="font-mono text-xs">{r.poNumber}</span>,
+  },
+  {
+    key: "supplierId",
+    label: "Supplier",
+    render: (r, l) => refName(l, "suppliers", r.supplierId, "name"),
+  },
   { key: "status", label: "Status", render: (r) => <StatusBadge value={r.status} /> },
   { key: "orderDate", label: "Ordered", render: (r) => shortDate(r.orderDate) },
   { key: "expectedDate", label: "Expected", render: (r) => shortDate(r.expectedDate) },
