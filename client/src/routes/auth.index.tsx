@@ -292,7 +292,15 @@ function AuthPage() {
       </div>
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        By continuing you agree to Tekrem's terms and privacy notice.
+        By continuing you agree to Tekrem's{" "}
+        <Link to="/terms" className="font-medium text-primary-glow hover:underline">
+          Terms of Service
+        </Link>{" "}
+        and{" "}
+        <Link to="/privacy" className="font-medium text-primary-glow hover:underline">
+          Privacy Policy
+        </Link>
+        .
       </p>
     </AuthShell>
   );

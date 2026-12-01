@@ -12,6 +12,7 @@ import {
   Users,
   MessageCircle,
   Play,
+  Sparkles,
 } from "lucide-react";
 import logo from "@/assets/tekrem-logo.png";
 
@@ -22,13 +23,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Tekrem Innovation Solutions delivers software, ERP, websites and apps, cloud, cybersecurity, managed IT support, branding and print from Lusaka, Zambia.",
+          "Tekrem Innovation Solutions builds software, websites and apps, cloud, cybersecurity, managed IT, branding and print from Lusaka, Zambia — minus the jargon.",
       },
       { property: "og:title", content: "Tekrem Innovation Solutions" },
       {
         property: "og:description",
         content:
-          "Software, ERP, cloud, cybersecurity, managed support, creative and print — one partner.",
+          "We turn half-baked ideas into shipped software, sharp brands and systems that just work.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -50,7 +51,7 @@ const services: Service[] = [
   {
     icon: Globe,
     title: "Web Development",
-    desc: "Custom websites and web applications tailored to your business needs, from simple brochure sites to complex enterprise platforms.",
+    desc: "Websites and web apps that load fast, look sharp, and don't fall over when everyone shows up at once.",
     cardBg: "from-blue-50 to-indigo-100",
     iconBg: "from-blue-500 to-blue-600",
     accent: "text-blue-600",
@@ -58,7 +59,7 @@ const services: Service[] = [
   {
     icon: Smartphone,
     title: "Mobile Apps",
-    desc: "Native and cross-platform mobile applications for iOS and Android that help you reach customers wherever they are.",
+    desc: "iOS and Android apps your customers will actually keep on the first page of their phone.",
     cardBg: "from-green-50 to-emerald-100",
     iconBg: "from-green-500 to-green-600",
     accent: "text-green-600",
@@ -66,7 +67,7 @@ const services: Service[] = [
   {
     icon: Zap,
     title: "AI Solutions",
-    desc: "Leverage the power of artificial intelligence to automate processes, enhance customer experiences, and gain competitive advantages.",
+    desc: "The genuinely useful kind of AI — automating the boring bits so your people can do the clever bits.",
     cardBg: "from-purple-50 to-violet-100",
     iconBg: "from-purple-500 to-purple-600",
     accent: "text-purple-600",
@@ -74,7 +75,7 @@ const services: Service[] = [
   {
     icon: Cloud,
     title: "Cloud Infrastructure",
-    desc: "Scalable cloud solutions that grow with your business, ensuring reliability, security, and optimal performance.",
+    desc: "Set-it-and-mostly-forget-it cloud that scales when you grow and naps quietly when you don't.",
     cardBg: "from-cyan-50 to-sky-100",
     iconBg: "from-cyan-500 to-cyan-600",
     accent: "text-cyan-600",
@@ -82,7 +83,7 @@ const services: Service[] = [
   {
     icon: BarChart3,
     title: "Data Analytics",
-    desc: "Turn your data into actionable insights with our analytics solutions, helping you make informed business decisions.",
+    desc: "Dashboards that answer the question you actually asked, instead of raising five new ones.",
     cardBg: "from-orange-50 to-red-100",
     iconBg: "from-orange-500 to-orange-600",
     accent: "text-orange-600",
@@ -90,7 +91,7 @@ const services: Service[] = [
   {
     icon: ShieldCheck,
     title: "Cybersecurity",
-    desc: "Protect your digital assets with comprehensive security solutions designed to keep your business safe from threats.",
+    desc: "The locks, alarms and good habits that keep the bad actors bored and your data boring to them.",
     cardBg: "from-red-50 to-pink-100",
     iconBg: "from-red-500 to-red-600",
     accent: "text-red-600",
@@ -100,41 +101,36 @@ const services: Service[] = [
 const whyChooseUs = [
   {
     icon: ShieldCheck,
-    title: "Proven Expertise",
-    desc: "Our team brings years of experience across various industries and technologies, ensuring high-quality solutions that exceed expectations.",
+    title: "We've seen some things",
+    desc: "Launches, late nights, weird bugs at 2am — we've shipped through all of it, so your project doesn't have to be our first rodeo.",
     iconBg: "from-blue-500 to-blue-600",
-    bar: "from-blue-500 to-blue-600",
-    barWidth: "w-5/6",
+    tag: "Been around the block",
     accent: "text-blue-600",
-    label: "10+ Years",
   },
   {
     icon: Zap,
-    title: "Innovative Solutions",
-    desc: "We stay at the forefront of technology trends to deliver cutting-edge solutions that give you a competitive edge.",
+    title: "Curious to a fault",
+    desc: "We play with the new stuff on weekends so you get the good ideas on weekdays — without being anyone's lab experiment.",
     iconBg: "from-purple-500 to-purple-600",
-    bar: "from-purple-500 to-purple-600",
-    barWidth: "w-full",
+    tag: "Happily nerdy",
     accent: "text-purple-600",
-    label: "Latest Tech",
   },
   {
     icon: Users,
-    title: "Client-Focused Approach",
-    desc: "We prioritize understanding your business needs and goals to deliver tailored solutions that drive real value.",
+    title: "We actually listen",
+    desc: "No buzzword bingo, no disappearing act after launch. We ask the awkward questions early and stick around after go-live.",
     iconBg: "from-green-500 to-green-600",
-    bar: "from-green-500 to-green-600",
-    barWidth: "w-[98%]",
+    tag: "Still replies to emails",
     accent: "text-green-600",
-    label: "98% Satisfaction",
   },
 ];
 
-const stats = [
-  { value: "24/7", label: "Support Available", color: "text-blue-600" },
-  { value: "99.9%", label: "Uptime Guarantee", color: "text-green-600" },
-  { value: "ISO", label: "Certified Security", color: "text-purple-600" },
-  { value: "100+", label: "Happy Clients", color: "text-orange-600" },
+// Playful promises — no made-up metrics, just things we'll actually stand behind.
+const promises = [
+  { value: "Hi 👋", label: "a real human replies" },
+  { value: "Lusaka", label: "born & built right here" },
+  { value: "No lock-in", label: "take your code and run" },
+  { value: "Plain talk", label: "zero buzzword bingo" },
 ];
 
 const navCls =
@@ -155,13 +151,13 @@ function Landing() {
           </Link>
           <nav className="hidden items-center gap-10 md:flex">
             <a href="#services" className={navCls}>
-              Services
+              What we make
             </a>
             <a href="#why" className={navCls}>
-              Why us
+              Why Tekrem
             </a>
             <a href="#contact" className={navCls}>
-              Contact
+              Say hello
             </a>
           </nav>
           <div className="flex items-center gap-2">
@@ -194,29 +190,34 @@ function Landing() {
 
         <div className="relative z-10 container mx-auto px-6 pb-16 pt-24">
           <div className="lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-7">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-sm font-medium text-white backdrop-blur">
+                <Sparkles className="h-4 w-4 text-yellow-300" />
+                Software studio · Lusaka, Zambia
+              </span>
+
               <h1 className="mt-6 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
-                <span className="block">Technology Solutions for</span>
-                <span className="block">Modern Businesses</span>
+                <span className="block">Wild ideas,</span>
+                <span className="block">actually shipped.</span>
               </h1>
 
-              <p className="mt-6 max-w-2xl text-xl tracking-tight text-white">
-                Tekrem Innovation Solutions provides technology solutions to help
-                businesses thrive in the digital age.
+              <p className="mt-6 max-w-2xl text-xl tracking-tight text-white/90">
+                We build the software, sites and systems that make your business
+                hum — minus the jargon, plus a little bit of fun.
               </p>
 
-              <div className="mt-8 grid grid-cols-2 gap-4 text-lg text-white">
-                <div className="flex items-center gap-1">
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-lg text-white">
+                <div className="flex items-center gap-2">
                   <Check className="h-4 text-green-400" />
-                  24/7 Support
+                  Real humans, real replies
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <Check className="h-4 text-green-400" />
-                  Secure &amp; Compliant
+                  Secure by habit
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <Check className="h-4 text-green-400" />
-                  Scalable Solutions
+                  Scales without the drama
                 </div>
               </div>
 
@@ -226,7 +227,7 @@ function Landing() {
                     size="lg"
                     className="h-14 gap-2 rounded-xl bg-brand-gradient px-8 text-base font-semibold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"
                   >
-                    Start free ERP trial
+                    Kick the tyres — free trial
                     <ArrowRight className="h-5 w-5" />
                   </Button>
                 </Link>
@@ -241,7 +242,7 @@ function Landing() {
                     className="h-14 gap-2 rounded-xl border-border bg-white px-8 text-base font-semibold text-foreground shadow-lg transition-all duration-300 hover:scale-105 hover:bg-muted hover:shadow-xl"
                   >
                     <MessageCircle className="h-5 w-5" />
-                    Talk to us
+                    Tell us your idea
                   </Button>
                 </a>
               </div>
@@ -308,14 +309,14 @@ function Landing() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-16 text-center">
             <h2 className="mb-4 text-base font-semibold uppercase tracking-wide text-primary-glow">
-              Our Services
+              What we make
             </h2>
             <p className="mb-6 font-display text-4xl font-bold text-foreground md:text-5xl">
-              Comprehensive Technology Solutions
+              A little bit of everything — done properly
             </p>
             <p className="mx-auto max-w-3xl text-xl text-muted-foreground">
-              From web development to AI solutions, we provide end-to-end
-              technology services
+              From a landing page to a whole ERP, we pick the simplest thing that
+              works and build it like it's ours.
             </p>
           </div>
 
@@ -323,11 +324,11 @@ function Landing() {
             {services.map((s) => (
               <div
                 key={s.title}
-                className={`group relative rounded-2xl border border-border/50 bg-gradient-to-br ${s.cardBg} p-8 transition-all duration-300 hover:shadow-2xl`}
+                className={`group relative rounded-2xl border border-border/50 bg-gradient-to-br ${s.cardBg} p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl`}
               >
                 <div className="relative">
                   <div
-                    className={`mb-6 flex h-16 w-16 items-center justify-center rounded-xl bg-gradient-to-br ${s.iconBg} transition-transform duration-300 group-hover:scale-110`}
+                    className={`mb-6 flex h-16 w-16 items-center justify-center rounded-xl bg-gradient-to-br ${s.iconBg} transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110`}
                   >
                     <s.icon className="h-8 w-8 text-white" />
                   </div>
@@ -338,7 +339,7 @@ function Landing() {
                   <div
                     className={`flex items-center font-semibold ${s.accent} transition-transform duration-300 group-hover:translate-x-2`}
                   >
-                    Learn More
+                    Tell me more
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </div>
                 </div>
@@ -352,7 +353,7 @@ function Landing() {
                 size="lg"
                 className="h-14 gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-8 text-base font-semibold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-blue-700 hover:to-purple-700 hover:shadow-xl"
               >
-                View All Services
+                Show me the whole toolbox
                 <ArrowRight className="h-5 w-5" />
               </Button>
             </a>
@@ -360,7 +361,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* Why Choose Us + stats */}
+      {/* Why Tekrem + playful promises */}
       <section
         id="why"
         className="relative overflow-hidden bg-gradient-to-br from-slate-50 to-white py-20"
@@ -371,14 +372,14 @@ function Landing() {
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-16 text-center">
             <h2 className="mb-4 text-base font-semibold uppercase tracking-wide text-primary-glow">
-              Why Choose Us
+              Why Tekrem
             </h2>
             <p className="mb-6 font-display text-4xl font-bold text-foreground md:text-5xl">
-              Your Trusted Technology Partner
+              We're the good kind of nerds
             </p>
             <p className="mx-auto max-w-3xl text-xl text-muted-foreground">
-              We combine technical expertise with business acumen to deliver
-              solutions that drive real results.
+              Equal parts craft and common sense. We sweat the details so you
+              don't have to learn what a "webhook" is.
             </p>
           </div>
 
@@ -386,10 +387,10 @@ function Landing() {
             {whyChooseUs.map((w) => (
               <div
                 key={w.title}
-                className="group relative rounded-2xl border border-border/50 bg-card p-8 shadow-lg transition-all duration-300 hover:shadow-2xl"
+                className="group relative rounded-2xl border border-border/50 bg-card p-8 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
               >
                 <div
-                  className={`mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br ${w.iconBg} shadow-lg transition-transform duration-300 group-hover:scale-110`}
+                  className={`mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br ${w.iconBg} shadow-lg transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110`}
                 >
                   <w.icon className="h-10 w-10 text-white" />
                 </div>
@@ -397,25 +398,23 @@ function Landing() {
                   {w.title}
                 </h3>
                 <p className="mb-6 leading-relaxed text-gray-600">{w.desc}</p>
-                <div className={`flex items-center font-medium ${w.accent}`}>
-                  <span className="mr-2">{w.label}</span>
-                  <div className="h-2 flex-1 rounded-full bg-gray-200">
-                    <div
-                      className={`h-2 rounded-full bg-gradient-to-r ${w.bar} ${w.barWidth}`}
-                    />
-                  </div>
-                </div>
+                <span
+                  className={`inline-flex items-center gap-2 rounded-full bg-gray-100 px-4 py-1.5 text-sm font-semibold ${w.accent}`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {w.tag}
+                </span>
               </div>
             ))}
           </div>
 
           <div className="mt-16 grid grid-cols-2 gap-8 md:grid-cols-4">
-            {stats.map((st) => (
-              <div key={st.label} className="text-center">
-                <div className={`mb-2 text-3xl font-bold ${st.color}`}>
-                  {st.value}
+            {promises.map((p) => (
+              <div key={p.label} className="text-center">
+                <div className="mb-2 font-display text-3xl font-bold text-foreground">
+                  {p.value}
                 </div>
-                <div className="text-muted-foreground">{st.label}</div>
+                <div className="text-muted-foreground">{p.label}</div>
               </div>
             ))}
           </div>
@@ -434,12 +433,11 @@ function Landing() {
         <div className="relative mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
             <h2 className="mb-6 font-display text-4xl font-bold text-white md:text-5xl">
-              Ready to Transform Your Business?
+              Got a half-baked idea? Perfect.
             </h2>
             <p className="mb-12 text-xl text-gray-300">
-              Join hundreds of satisfied clients who have transformed their
-              operations with our technology solutions. Get started with a free
-              consultation today.
+              Bring us the napkin sketch, the "wouldn't it be cool if…", the thing
+              you've been putting off. We'll figure out the rest together.
             </p>
 
             <div className="flex flex-col justify-center gap-6 sm:flex-row">
@@ -452,7 +450,7 @@ function Landing() {
                   size="lg"
                   className="h-14 gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 px-10 text-base font-semibold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-blue-600 hover:to-purple-700 hover:shadow-2xl"
                 >
-                  Start Your Project
+                  Start something with us
                   <ArrowRight className="h-5 w-5" />
                 </Button>
               </a>
@@ -468,16 +466,9 @@ function Landing() {
               </Link>
             </div>
 
-            <div className="mt-12 border-t border-white/20 pt-8">
-              <p className="mb-4 text-sm text-gray-300">
-                Trusted by leading organizations
-              </p>
-              <div className="flex items-center justify-center space-x-8 opacity-60">
-                <div className="font-semibold text-white">Enterprise Security</div>
-                <div className="font-semibold text-white">99.9% Uptime</div>
-                <div className="font-semibold text-white">24/7 Support</div>
-              </div>
-            </div>
+            <p className="mt-12 text-sm text-gray-400">
+              Made with too much coffee in Lusaka, Zambia ☕
+            </p>
           </div>
         </div>
       </section>
@@ -490,6 +481,14 @@ function Landing() {
             © {new Date().getFullYear()} Tekrem Innovation Solutions. All rights
             reserved.
           </span>
+          <nav className="flex items-center gap-6 text-sm text-white/60">
+            <Link to="/privacy" className="transition-colors hover:text-white">
+              Privacy
+            </Link>
+            <Link to="/terms" className="transition-colors hover:text-white">
+              Terms
+            </Link>
+          </nav>
           <span className="font-mono text-xs uppercase tracking-[0.2em] text-white/45">
             Lusaka · Zambia
           </span>
