@@ -1,26 +1,124 @@
 # =========================================================================
-# Tekrem — Dokploy Compose deployment
+# Tekrem — Dokploy Compose deployment (nginx-reverse-proxy architecture,
+# modelled on the mako stack).
 #
-# Three services behind Dokploy's Traefik, all under ONE domain (same-origin):
-#   - web : TanStack Start SSR server            Host(DOMAIN)
-#   - api : NestJS API                            Host(DOMAIN) && PathPrefix(/api)
-#   - db  : PostgreSQL (internal only)
-#
+# A single `nginx` entrypoint serves everything on ONE origin:
+#   /api/*  ->  api  (NestJS, prefix /api/v1, Swagger at /api/docs)
+#   /*      ->  web  (TanStack Start SSR server)
 # Same-origin is required: the client calls /api/v1 and the refresh cookie is
-# scoped to /api/v1/auth with SameSite=Lax, so the API must be reachable on the
-# same host as the web app under the /api path.
+# scoped to /api/v1/auth with SameSite=Lax.
 #
-# In Dokploy: create a "Compose" project pointing at this repo, then set the
-# variables from .env.example in the project's Environment settings.
+# ROUTING / TLS: do NOT add Traefik labels here. In Dokploy, open this stack ->
+# the `nginx` service -> Domains, add your domain with Container Port 80 and
+# enable HTTPS. Dokploy injects the Traefik labels and manages the certificate.
+# (Use a subdomain, e.g. erp.tekreminnovations.com — the apex is the marketing site.)
+#
+# Set the variables from .env.example in the Dokploy project's Environment tab.
 # =========================================================================
 
 name: tekrem
 
 services:
-  # Optional bundled Postgres. NOT started by default — this stack points at an
-  # external Dokploy-managed database (see DB_HOST in .env.example). To use this
-  # instead, enable its profile: `docker compose --profile bundled-db up`, and set
-  # DB_HOST=db.
+  # ---- Web: TanStack Start SSR server (internal only) --------------------
+  web:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        # VITE_* is baked in at build time; rebuild to change it.
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    networks:
+      - internal
+
+  # ---- API: NestJS (internal + dokploy-network to reach the database) ----
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      APP_VERSION: ${APP_VERSION:-1.0}
+      # --- Database (external Dokploy Postgres by default) ---
+      DB_TYPE: postgres
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE: ${DB_DATABASE}
+      DB_SSL: ${DB_SSL:-false}
+      DB_SYNCHRONIZE: "false"
+      # Run migrations on boot (with retry). Set false to run them only via the
+      # `migrate` profile below.
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      MIGRATION_MAX_ATTEMPTS: ${MIGRATION_MAX_ATTEMPTS:-15}
+      # --- Auth ---
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-900}
+      REFRESH_TTL_DAYS: ${REFRESH_TTL_DAYS:-30}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      # --- URLs / CORS (same host the browser uses) ---
+      APP_URL: ${APP_URL}
+      CORS_ORIGINS: ${APP_URL}
+      # --- Email (Resend preferred; SMTP fallback) ---
+      MAIL_FROM: ${MAIL_FROM}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_LOGO_URL: ${MAIL_LOGO_URL:-}
+      # --- AI (optional) ---
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
+    networks:
+      - internal
+      - dokploy-network
+
+  # ---- Nginx: the single public entrypoint (same-origin routing) ---------
+  nginx:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - web
+      - api
+    networks:
+      - internal
+      - dokploy-network
+    # Assign the domain to THIS service in the Dokploy UI (container port 80).
+
+  # ---- One-off migration runner (mako-style) -----------------------------
+  # Not started normally. Run explicitly:
+  #   docker compose --profile migrate run --rm migrate
+  migrate:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    profiles: ["migrate"]
+    environment:
+      NODE_ENV: production
+      DB_TYPE: postgres
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE: ${DB_DATABASE}
+      DB_SSL: ${DB_SSL:-false}
+    entrypoint:
+      ["node", "./node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
+    networks:
+      - internal
+      - dokploy-network
+
+  # ---- Optional bundled Postgres (off by default) ------------------------
+  # Enable with: docker compose --profile bundled-db up -d  (and set DB_HOST=db)
   db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -39,89 +137,8 @@ services:
     networks:
       - internal
 
-  api:
-    build:
-      context: ./api
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    environment:
-      NODE_ENV: production
-      PORT: "3000"
-      APP_VERSION: ${APP_VERSION:-1.0}
-      # --- Database ---
-      # Defaults to an external Dokploy-managed Postgres (set DB_HOST in the env).
-      # For the bundled `db` service instead, set DB_HOST=db and use its profile.
-      DB_TYPE: postgres
-      DB_HOST: ${DB_HOST:-db}
-      DB_PORT: ${DB_PORT:-5432}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_DATABASE: ${DB_DATABASE}
-      DB_SSL: ${DB_SSL:-false}
-      DB_SYNCHRONIZE: "false"
-      # --- Auth ---
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-900}
-      REFRESH_TTL_DAYS: ${REFRESH_TTL_DAYS:-30}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-      # --- URLs / CORS (same-origin: the web app's public URL) ---
-      APP_URL: ${APP_URL}
-      CORS_ORIGINS: ${APP_URL}
-      # --- Email (Resend preferred; SMTP fallback) ---
-      MAIL_FROM: ${MAIL_FROM}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      MAIL_HOST: ${MAIL_HOST:-}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      MAIL_LOGO_URL: ${MAIL_LOGO_URL:-}
-      # --- AI (optional) ---
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
-      # Retry migrations while the database finishes starting (see docker-entrypoint.sh).
-      MIGRATION_MAX_ATTEMPTS: ${MIGRATION_MAX_ATTEMPTS:-15}
-    # No depends_on: the default database is external (on dokploy-network). The API
-    # entrypoint retries migrations until the DB is reachable.
-    networks:
-      - internal
-      - dokploy-network
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=dokploy-network
-      - "traefik.http.routers.tekrem-api.rule=Host(`${DOMAIN}`) && PathPrefix(`/api`)"
-      - traefik.http.routers.tekrem-api.entrypoints=websecure
-      - traefik.http.routers.tekrem-api.tls.certresolver=letsencrypt
-      - traefik.http.routers.tekrem-api.priority=100
-      - traefik.http.services.tekrem-api.loadbalancer.server.port=3000
-
-  web:
-    build:
-      context: ./client
-      dockerfile: Dockerfile
-      args:
-        # VITE_* is baked in at build time; rebuild to change it.
-        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-    restart: unless-stopped
-    environment:
-      NODE_ENV: production
-      PORT: "3000"
-    depends_on:
-      - api
-    networks:
-      - dokploy-network
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=dokploy-network
-      - "traefik.http.routers.tekrem-web.rule=Host(`${DOMAIN}`)"
-      - traefik.http.routers.tekrem-web.entrypoints=websecure
-      - traefik.http.routers.tekrem-web.tls.certresolver=letsencrypt
-      - traefik.http.routers.tekrem-web.priority=1
-      - traefik.http.services.tekrem-web.loadbalancer.server.port=3000
-
 networks:
-  # Private network for API <-> DB traffic (not exposed).
   internal:
-  # Dokploy's shared Traefik network (created by Dokploy on the host).
   dokploy-network:
     external: true
 
