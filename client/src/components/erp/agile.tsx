@@ -10,7 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Sheet as Dialog,
+  SheetContent as DialogContent,
+  SheetHeader as DialogHeader,
+  SheetTitle as DialogTitle,
+} from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/erp/data-page";
 import { createRecord, deleteRecord, updateRecord, useLookup } from "@/features/records";

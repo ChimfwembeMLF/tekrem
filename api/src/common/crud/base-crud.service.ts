@@ -25,6 +25,7 @@ import {
   type ActionRules,
   type ResourcePolicy,
 } from './resource-policy';
+import { allocateDocumentNumber } from '../../modules/documents/allocate';
 
 export interface CrudResourceOptions<E> {
   entity: EntityTarget<E>;
@@ -33,6 +34,8 @@ export interface CrudResourceOptions<E> {
   searchColumns: readonly string[];
   includes?: Readonly<Record<string, IncludeSpec>>;
   defaultSort?: { column: string; order: SortOrder };
+  /** Auto-assign a sequential reference number on create when `field` is empty. */
+  documentNumber?: { type: string; field: string };
 }
 
 /**
@@ -171,6 +174,11 @@ export abstract class BaseCrudService<E extends Row> {
       Object.assign(data, { [ownerColumn]: access.userId });
     }
     return this.inTransaction(access, async (write) => {
+      const doc = this.options.documentNumber;
+      if (doc && !(data as Record<string, unknown>)[doc.field]) {
+        (data as Record<string, unknown>)[doc.field] =
+          await allocateDocumentNumber(write.manager, doc.type);
+      }
       await this.beforeCreate(data, write);
       const saved = await write.manager.save(this.repository.create(data as E));
       await this.afterCreate(saved, write);

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FolderKanban, ArrowRight } from "lucide-react";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
-import { money, shortDate, PRIORITIES, PROJECT_TYPES, docNumber, humanize } from "@/lib/erp";
+import { money, shortDate, PRIORITIES, PROJECT_TYPES, humanize } from "@/lib/erp";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 
@@ -83,45 +83,46 @@ function ProjectsPage() {
         </Button>
       )}
       fields={[
-        { name: "name", label: "Project name", required: true },
-        { name: "code", label: "Project code", required: true },
-        { name: "projectType", label: "Service type", type: "select", options: PROJECT_TYPES },
-        { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
+        { name: "name", label: "Project name", required: true, section: "Overview" },
+        { name: "projectType", label: "Service type", type: "select", options: PROJECT_TYPES, section: "Overview" },
+        { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" }, section: "Overview" },
         {
           name: "quoteId",
           label: "Source quote",
           ref: { resource: "quotes", label: "quoteNumber" },
+          section: "Overview",
         },
         {
           name: "status",
           label: "Status",
           type: "select",
           options: ["planning", "in_progress", "on_hold", "review", "completed", "cancelled"],
+          section: "Status",
         },
         {
           name: "health",
           label: "Health",
           type: "select",
           options: ["on_track", "at_risk", "off_track"],
+          section: "Status",
         },
-        { name: "priority", label: "Priority", type: "select", options: PRIORITIES },
-        { name: "startDate", label: "Start date", type: "date" },
-        { name: "dueDate", label: "Target date", type: "date" },
-        { name: "contractValue", label: "Contract value", type: "number" },
-        { name: "budget", label: "Internal cost budget", type: "number" },
-        { name: "plannedHours", label: "Planned hours", type: "number" },
-        { name: "progress", label: "Progress (%)", type: "number" },
-        { name: "repoUrl", label: "Repository link" },
-        { name: "stagingUrl", label: "Staging link" },
-        { name: "productionUrl", label: "Live link" },
-        { name: "description", label: "Description", type: "textarea", full: true },
+        { name: "priority", label: "Priority", type: "select", options: PRIORITIES, section: "Status" },
+        { name: "progress", label: "Progress (%)", type: "number", section: "Status" },
+        { name: "startDate", label: "Start date", type: "date", section: "Schedule" },
+        { name: "dueDate", label: "Target date", type: "date", section: "Schedule" },
+        { name: "plannedHours", label: "Planned hours", type: "number", section: "Schedule" },
+        { name: "contractValue", label: "Contract value", type: "number", section: "Commercials" },
+        { name: "budget", label: "Internal cost budget", type: "number", section: "Commercials" },
+        { name: "repoUrl", label: "Repository link", section: "Links" },
+        { name: "stagingUrl", label: "Staging link", section: "Links" },
+        { name: "productionUrl", label: "Live link", section: "Links" },
+        { name: "description", label: "Description", type: "textarea", full: true, section: "Description" },
       ]}
       defaults={() => ({
         status: "planning",
         priority: "medium",
         health: "on_track",
         projectType: "software",
-        code: docNumber("PRJ"),
         progress: 0,
       })}
     />

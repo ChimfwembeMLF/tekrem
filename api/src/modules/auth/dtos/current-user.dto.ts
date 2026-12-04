@@ -33,7 +33,10 @@ export class CurrentUserDto {
   @ApiProperty({ type: String, isArray: true, format: 'uuid' })
   portalClientIds: string[];
 
-  constructor(user: UserEntity, access: AccessContext) {
+  @ApiProperty()
+  googleLinked: boolean;
+
+  constructor(user: UserEntity, access: AccessContext, googleLinked = false) {
     this.id = user.id;
     this.email = user.email;
     this.fullName = user.fullName;
@@ -43,5 +46,6 @@ export class CurrentUserDto {
     this.isStaff = access.isStaff;
     this.isAdmin = access.isAdmin;
     this.portalClientIds = access.portalClientIds;
+    this.googleLinked = googleLinked;
   }
 }

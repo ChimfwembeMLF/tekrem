@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HrWorkspace } from "@/components/erp/hr-workspace";
-import { hrOverviewOptions } from "@/features/hr";
 
 export const Route = createFileRoute("/_authenticated/app/time")({
   head: () => ({
@@ -20,7 +19,6 @@ export const Route = createFileRoute("/_authenticated/app/time")({
     ],
   }),
   component: TimePage,
-  loader: ({ context }) => context.queryClient.ensureQueryData(hrOverviewOptions),
 });
 
 function TimePage() {

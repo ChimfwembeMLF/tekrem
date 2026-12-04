@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileText, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
-import { docNumber, money, shortDate } from "@/lib/erp";
+import { useOrganization } from "@/features/organization";
+import { money, shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/quotations/")({
   head: () => ({
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/app/quotations/")({
 });
 
 function QuotesPage() {
+  const { data: org } = useOrganization();
   return (
     <DataPage
       resource="quotes"
@@ -50,27 +52,45 @@ function QuotesPage() {
         </Button>
       )}
       fields={[
-        { name: "title", label: "Title", required: true },
-        { name: "quoteNumber", label: "Quote number", required: true },
-        { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
+        { name: "title", label: "Title", required: true, section: "Quotation" },
+        { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" }, section: "Quotation" },
         {
           name: "status",
           label: "Status",
           type: "select",
           options: ["draft", "sent", "accepted", "rejected", "expired"],
+          section: "Quotation",
         },
-        { name: "issueDate", label: "Issue date", type: "date" },
-        { name: "validUntil", label: "Valid until", type: "date" },
-        { name: "taxRate", label: "Tax rate (%)", type: "number" },
-        { name: "discount", label: "Discount", type: "number" },
-        { name: "notes", label: "Notes", type: "textarea", full: true },
+        { name: "issueDate", label: "Issue date", type: "date", section: "Dates" },
+        { name: "validUntil", label: "Valid until", type: "date", section: "Dates" },
+        { name: "taxRate", label: "Tax rate (%)", type: "number", section: "Pricing", hint: "Defaults from the organization VAT rate." },
+        { name: "discount", label: "Discount", type: "number", section: "Pricing" },
+        { name: "notes", label: "Notes", type: "textarea", full: true, section: "Notes" },
       ]}
-      defaults={() => ({
-        status: "draft",
-        quoteNumber: docNumber("QT"),
-        currency: "ZMW",
-        taxRate: 16,
-      })}
+      preview={(f) => (
+        <span className="text-muted-foreground">
+          The reference number is assigned automatically. VAT{" "}
+          <strong className="text-foreground">{Number(f.taxRate) || 0}%</strong>
+          {Number(f.discount) > 0 && (
+            <>
+              {" "}
+              and a discount of <strong className="text-foreground">{money(f.discount)}</strong>
+            </>
+          )}{" "}
+          will apply to the line items you add after saving.
+        </span>
+      )}
+      defaults={() => {
+        const validDays = org?.quoteValidityDays ?? 30;
+        const validUntil = new Date(Date.now() + validDays * 864e5).toISOString().slice(0, 10);
+        return {
+          status: "draft",
+          issueDate: new Date().toISOString().slice(0, 10),
+          validUntil,
+          currency: org?.currency ?? "ZMW",
+          taxRate: org ? Number(org.vatRate) : 16,
+        };
+      }}
     />
   );
 }

@@ -29,13 +29,31 @@ export class NotificationsService {
     if (recipients.length === 0) {
       return [];
     }
-    const rows = recipients.map((userId) =>
+    const category = payload.category ?? 'general';
+
+    // Respect each recipient's per-category preference (absent/true = receive, false = muted).
+    const prefRows = await write.manager.query<
+      { id: string; notification_prefs: Record<string, boolean> | null }[]
+    >(`SELECT id, notification_prefs FROM users WHERE id = ANY($1::uuid[])`, [
+      recipients,
+    ]);
+    const muted = new Set(
+      prefRows
+        .filter((row) => row.notification_prefs?.[category] === false)
+        .map((row) => row.id),
+    );
+    const allowed = recipients.filter((id) => !muted.has(id));
+    if (allowed.length === 0) {
+      return [];
+    }
+
+    const rows = allowed.map((userId) =>
       write.manager.create(NotificationEntity, {
         userId,
         title: payload.title,
         body: payload.body ?? null,
         link: payload.link ?? null,
-        category: payload.category ?? 'general',
+        category,
         read: false,
       }),
     );

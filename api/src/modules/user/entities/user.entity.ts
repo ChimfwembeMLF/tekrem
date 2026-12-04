@@ -46,6 +46,10 @@ export class UserEntity extends AbstractEntity {
   @Column({ type: 'timestamptz', nullable: true })
   lastSignInAt: Date | null;
 
+  /** Per-category in-app notification toggles, e.g. `{ finance: false }`. Absent = enabled. */
+  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
+  notificationPrefs: Record<string, boolean>;
+
   @OneToMany(() => UserRoleEntity, (userRole) => userRole.user)
   roles?: UserRoleEntity[];
 }

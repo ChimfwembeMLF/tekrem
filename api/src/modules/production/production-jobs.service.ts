@@ -37,6 +37,7 @@ export class ProductionJobsService extends BaseCrudService<ProductionJobEntity> 
       entity: ProductionJobEntity,
       policy: PRODUCTION_JOB_POLICY,
       searchColumns: ['jobNumber', 'title'],
+      documentNumber: { type: 'production_job', field: 'jobNumber' },
     });
   }
 

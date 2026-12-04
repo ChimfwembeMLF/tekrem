@@ -27,3 +27,18 @@ export function setUserStatus(
 ): Promise<UserProfile> {
   return apiClient.patch<UserProfile>(`/users/${id}/status`, { status });
 }
+
+export function getNotificationPrefs(): Promise<{ preferences: Record<string, boolean> }> {
+  return apiClient.get<{ preferences: Record<string, boolean> }>(
+    "/users/me/notification-preferences",
+  );
+}
+
+export function setNotificationPrefs(
+  preferences: Record<string, boolean>,
+): Promise<{ preferences: Record<string, boolean> }> {
+  return apiClient.patch<{ preferences: Record<string, boolean> }>(
+    "/users/me/notification-preferences",
+    { preferences },
+  );
+}

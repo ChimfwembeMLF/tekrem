@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Printer } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Printer, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { DataPage, refName } from "@/components/erp/data-page";
 import { shortDate } from "@/lib/erp";
 
@@ -58,17 +59,25 @@ function PrintingPage() {
           name: "productionJobId",
           label: "Production job",
           ref: { resource: "production-jobs", label: "jobNumber" },
+          section: "Run",
         },
-        { name: "machineId", label: "Machine", ref: { resource: "machines", label: "name" } },
-        { name: "sheetsPlanned", label: "Sheets planned", type: "number" },
-        { name: "sheetsPrinted", label: "Sheets printed", type: "number" },
-        { name: "wasteSheets", label: "Waste sheets", type: "number" },
-        { name: "startedAt", label: "Started", type: "date" },
-        { name: "endedAt", label: "Ended", type: "date" },
-        { name: "notes", label: "Notes", type: "textarea", full: true },
+        { name: "machineId", label: "Machine", ref: { resource: "machines", label: "name" }, section: "Run" },
+        { name: "sheetsPlanned", label: "Sheets planned", type: "number", section: "Sheets" },
+        { name: "sheetsPrinted", label: "Sheets printed", type: "number", section: "Sheets" },
+        { name: "wasteSheets", label: "Waste sheets", type: "number", section: "Sheets" },
+        { name: "startedAt", label: "Started", type: "date", section: "Timing" },
+        { name: "endedAt", label: "Ended", type: "date", section: "Timing" },
+        { name: "notes", label: "Notes", type: "textarea", full: true, section: "Notes" },
       ]}
       defaults={() => ({ sheetsPlanned: 0, sheetsPrinted: 0, wasteSheets: 0 })}
       emptyLabel="No print runs logged yet."
+      actions={(row) => (
+        <Button asChild size="icon" variant="ghost" className="h-8 w-8">
+          <Link to="/app/printing/$id" params={{ id: row.id }}>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </Button>
+      )}
     />
   );
 }

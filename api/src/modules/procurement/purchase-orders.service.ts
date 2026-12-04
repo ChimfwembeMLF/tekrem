@@ -43,6 +43,7 @@ export class PurchaseOrdersService extends BaseCrudService<SupplierPurchaseOrder
       entity: SupplierPurchaseOrderEntity,
       policy: PURCHASE_ORDER_POLICY,
       searchColumns: ['poNumber'],
+      documentNumber: { type: 'purchase_order', field: 'poNumber' },
       includes: {
         supplier: {
           foreignKey: 'supplierId',

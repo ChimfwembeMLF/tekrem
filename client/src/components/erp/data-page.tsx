@@ -20,7 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { humanize, toneFor } from "@/lib/erp";
 import { ApiError } from "@/lib/api-client";
@@ -45,6 +45,10 @@ export type Field = {
   ref?: { resource: ResourceKey; label: string };
   required?: boolean;
   full?: boolean;
+  /** Optional section heading to group this field under in the form. */
+  section?: string;
+  /** Optional helper text shown under the control. */
+  hint?: string;
 };
 
 export type Column = {
@@ -94,6 +98,8 @@ type Props = {
   actions?: (row: Row) => ReactNode;
   headerExtra?: ReactNode;
   emptyLabel?: string;
+  /** Live preview/computed summary rendered below the form fields from the current values. */
+  preview?: (form: Row) => ReactNode;
 };
 
 export function DataPage({
@@ -108,6 +114,7 @@ export function DataPage({
   actions,
   headerExtra,
   emptyLabel = "Nothing here yet.",
+  preview,
 }: Props) {
   const [q, setQ] = useState("");
   const archivable = isArchivable(resource);
@@ -237,6 +244,76 @@ export function DataPage({
 
   if (open) {
     const ready = loadedFor === formId;
+
+    const sectionOrder: string[] = [];
+    const sectionMap = new Map<string, Field[]>();
+    for (const f of fields) {
+      const key = f.section ?? "";
+      if (!sectionMap.has(key)) {
+        sectionMap.set(key, []);
+        sectionOrder.push(key);
+      }
+      sectionMap.get(key)!.push(f);
+    }
+    const formSections = sectionOrder.map((name) => ({ name, items: sectionMap.get(name)! }));
+
+    const renderField = (f: Field) => (
+      <div key={f.name} className={`space-y-1.5 ${f.full ? "sm:col-span-2" : ""}`}>
+        <Label
+          htmlFor={f.name}
+          className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+        >
+          {f.label}
+          {f.required && <span className="text-primary-glow"> *</span>}
+        </Label>
+        {f.ref ? (
+          <Combobox
+            id={f.name}
+            allowClear
+            options={(lookups[f.ref.resource] ?? []).map((o) => ({
+              value: o.id,
+              label: String(o[f.ref!.label] ?? o.id),
+            }))}
+            value={form[f.name] ?? ""}
+            onChange={(v) => setForm({ ...form, [f.name]: v })}
+          />
+        ) : f.type === "select" ? (
+          <Combobox
+            id={f.name}
+            allowClear={!f.required}
+            options={(f.options ?? []).map((o) => ({ value: o, label: humanize(o) }))}
+            value={form[f.name] ?? ""}
+            onChange={(v) => setForm({ ...form, [f.name]: v })}
+          />
+        ) : f.type === "textarea" ? (
+          <Textarea
+            id={f.name}
+            value={form[f.name] ?? ""}
+            onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+            rows={3}
+          />
+        ) : f.type === "switch" ? (
+          <div className="flex h-11 items-center">
+            <Switch
+              id={f.name}
+              checked={!!form[f.name]}
+              onCheckedChange={(v) => setForm({ ...form, [f.name]: v })}
+            />
+          </div>
+        ) : (
+          <Input
+            id={f.name}
+            type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "email" ? "email" : "text"}
+            step={f.type === "number" ? "any" : undefined}
+            required={f.required}
+            value={form[f.name] ?? ""}
+            onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+          />
+        )}
+        {f.hint && <p className="text-xs text-muted-foreground">{f.hint}</p>}
+      </div>
+    );
+
     return (
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
@@ -258,70 +335,30 @@ export function DataPage({
         <Card>
           <CardContent className="p-6 md:p-8">
           <form
-            className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 [&_input]:h-11 [&_input]:rounded-xl [&_button[role=combobox]]:h-11 [&_button[role=combobox]]:rounded-xl [&_textarea]:rounded-xl"
+            className="space-y-8 [&_input]:h-11 [&_input]:rounded-xl [&_textarea]:rounded-xl"
             onSubmit={onSubmit}
           >
-            {fields.map((f) => (
-              <div key={f.name} className={`space-y-1.5 ${f.full ? "sm:col-span-2" : ""}`}>
-                <Label htmlFor={f.name} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{f.label}{f.required && <span className="text-primary-glow"> *</span>}</Label>
-                {f.ref ? (
-                  <Select
-                    value={form[f.name] ?? ""}
-                    onValueChange={(v) => setForm({ ...form, [f.name]: v === "__none" ? "" : v })}
-                  >
-                    <SelectTrigger id={f.name}>
-                      <SelectValue placeholder="Select…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__none">None</SelectItem>
-                      {(lookups[f.ref.resource] ?? []).map((o) => (
-                        <SelectItem key={o.id} value={o.id}>
-                          {o[f.ref!.label]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : f.type === "select" ? (
-                  <Select value={form[f.name] ?? ""} onValueChange={(v) => setForm({ ...form, [f.name]: v })}>
-                    <SelectTrigger id={f.name}>
-                      <SelectValue placeholder="Select…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(f.options ?? []).map((o) => (
-                        <SelectItem key={o} value={o}>
-                          {humanize(o)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : f.type === "textarea" ? (
-                  <Textarea
-                    id={f.name}
-                    value={form[f.name] ?? ""}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
-                    rows={3}
-                  />
-                ) : f.type === "switch" ? (
-                  <div className="flex h-9 items-center">
-                    <Switch
-                      id={f.name}
-                      checked={!!form[f.name]}
-                      onCheckedChange={(v) => setForm({ ...form, [f.name]: v })}
-                    />
+            {formSections.map((sec) => (
+              <div key={sec.name || "_default"} className="space-y-5">
+                {sec.name && (
+                  <div className="flex items-center gap-3">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-primary-glow">
+                      {sec.name}
+                    </h3>
+                    <span className="h-px flex-1 bg-border" />
                   </div>
-                ) : (
-                  <Input
-                    id={f.name}
-                    type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "email" ? "email" : "text"}
-                    step={f.type === "number" ? "any" : undefined}
-                    required={f.required}
-                    value={form[f.name] ?? ""}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
-                  />
                 )}
+                <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+                  {sec.items.map(renderField)}
+                </div>
               </div>
             ))}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5 sm:col-span-2">
+            {preview && (
+              <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
+                {preview(form)}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
               <div>
                 {editing && (
                   <Button type="button" variant="outline" onClick={() => setDeleteId(editing.id)}>

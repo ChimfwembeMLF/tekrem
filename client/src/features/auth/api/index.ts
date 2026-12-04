@@ -52,3 +52,35 @@ export function logout(): Promise<void> {
 export function me(): Promise<CurrentUser> {
   return apiClient.get<CurrentUser>("/auth/me");
 }
+
+export interface SessionInfo {
+  id: string;
+  userAgent: string | null;
+  ip: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+}
+
+export function changePassword(input: {
+  currentPassword?: string;
+  newPassword: string;
+}): Promise<void> {
+  return apiClient.post<void>("/auth/change-password", input);
+}
+
+export function listSessions(): Promise<SessionInfo[]> {
+  return apiClient.get<SessionInfo[]>("/auth/sessions");
+}
+
+/** Revokes every session for the user, including the current device. */
+export function revokeAllSessions(): Promise<void> {
+  return apiClient.post<void>("/auth/sessions/revoke-all");
+}
+
+export function linkGoogle(idToken: string): Promise<void> {
+  return apiClient.post<void>("/auth/link-google", { idToken });
+}
+
+export function unlinkGoogle(): Promise<void> {
+  return apiClient.post<void>("/auth/unlink-google");
+}

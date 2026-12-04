@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Palette, ClipboardCheck } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Palette, ClipboardCheck, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
 import { shortDate } from "@/lib/erp";
@@ -57,23 +58,31 @@ function DesignPage() {
             { key: "dueDate", label: "Due", align: "right", render: (r) => shortDate(r.dueDate) },
           ]}
           fields={[
-            { name: "title", label: "Brief title", required: true },
+            { name: "title", label: "Brief title", required: true, section: "Brief" },
             {
               name: "status",
               label: "Status",
               type: "select",
               options: ["todo", "in_progress", "blocked", "review", "done"],
+              section: "Brief",
             },
-            { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" } },
-            { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
-            { name: "dimensions", label: "Dimensions" },
-            { name: "colourProfile", label: "Colour profile" },
-            { name: "dueDate", label: "Due date", type: "date" },
-            { name: "objective", label: "Objective", type: "textarea", full: true },
-            { name: "deliverables", label: "Deliverables", type: "textarea", full: true },
-            { name: "brandGuidelines", label: "Brand guidelines", type: "textarea", full: true },
+            { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" }, section: "Brief" },
+            { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" }, section: "Brief" },
+            { name: "dimensions", label: "Dimensions", section: "Specification" },
+            { name: "colourProfile", label: "Colour profile", section: "Specification" },
+            { name: "dueDate", label: "Due date", type: "date", section: "Specification" },
+            { name: "objective", label: "Objective", type: "textarea", full: true, section: "Content" },
+            { name: "deliverables", label: "Deliverables", type: "textarea", full: true, section: "Content" },
+            { name: "brandGuidelines", label: "Brand guidelines", type: "textarea", full: true, section: "Content" },
           ]}
           defaults={() => ({ status: "todo" })}
+          actions={(row) => (
+            <Button asChild size="icon" variant="ghost" className="h-8 w-8">
+              <Link to="/app/design/$id" params={{ id: row.id }}>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          )}
         />
       </TabsContent>
 

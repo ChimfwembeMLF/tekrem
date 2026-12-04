@@ -4,9 +4,10 @@ import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
 import { PriorityLevel, TicketStatus } from '../../../constants';
 
 export class CreateSupportTicketDto {
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Auto-assigned when omitted.' })
+  @IsOptional()
   @IsString()
-  ticketNumber: string;
+  ticketNumber?: string;
 
   @ApiProperty()
   @IsString()

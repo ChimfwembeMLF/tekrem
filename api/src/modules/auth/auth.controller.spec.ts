@@ -4,6 +4,9 @@ import type { Request, Response } from 'express';
 import type { AccessContext } from '../../common/access';
 import { AuthController, REFRESH_COOKIE } from './auth.controller';
 import type { AuthService, SignedIn } from './auth.service';
+import type { SessionsService } from './sessions.service';
+
+const sessions = {} as unknown as SessionsService;
 
 function config(env: string): ConfigService {
   const values: Record<string, unknown> = {
@@ -43,7 +46,7 @@ describe('AuthController (refresh cookie)', () => {
       login: jest.fn().mockResolvedValue(signedIn),
     } as unknown as AuthService;
     const res = response();
-    const body = await new AuthController(auth, config('production')).login(
+    const body = await new AuthController(auth, config('production'), sessions).login(
       { email: 'a@b.c', password: 'x' },
       request,
       res,
@@ -68,6 +71,7 @@ describe('AuthController (refresh cookie)', () => {
     await new AuthController(
       { login } as unknown as AuthService,
       config('test'),
+      sessions,
     ).login({ email: 'a@b.c', password: 'x' }, request, response());
     expect(login).toHaveBeenCalledWith(expect.anything(), {
       userAgent: 'jest',
@@ -85,7 +89,7 @@ describe('AuthController (refresh cookie)', () => {
       const auth = {
         login: jest.fn().mockResolvedValue(signedIn),
       } as unknown as AuthService;
-      await new AuthController(auth, config(env)).login(
+      await new AuthController(auth, config(env), sessions).login(
         { email: 'a', password: 'b' },
         request,
         res,
@@ -100,7 +104,7 @@ describe('AuthController (refresh cookie)', () => {
     } as unknown as AuthService;
     const res = response();
     await expect(
-      new AuthController(auth, config('test')).refresh(request, res),
+      new AuthController(auth, config('test'), sessions).refresh(request, res),
     ).rejects.toThrow('nope');
     expect(res.clearCookie).toHaveBeenCalledWith(
       REFRESH_COOKIE,
@@ -115,6 +119,7 @@ describe('AuthController (refresh cookie)', () => {
     await new AuthController(
       { logout } as unknown as AuthService,
       config('test'),
+      sessions,
     ).logout(user, res);
     expect(logout).toHaveBeenCalledWith(user);
     expect(res.clearCookie).toHaveBeenCalledWith(

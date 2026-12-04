@@ -21,8 +21,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { isPortalOnly, useSession, useSignOut } from "@/features/auth";
+import { isStaff, useSession, useSignOut } from "@/features/auth";
 import { useUnreadCount } from "@/features/notifications";
+import { useOrganization } from "@/features/organization";
+import { setDefaultCurrency } from "@/lib/erp";
+import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, LogOut, User as UserIcon, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -30,7 +33,9 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/app")({
   beforeLoad: ({ context }) => {
-    if (isPortalOnly(context.user)) throw redirect({ to: "/portal" });
+    // Only staff (any role other than customer) get the back-office app; everyone else —
+    // customers and brand-new self-registered accounts with no role yet — go to the portal.
+    if (!isStaff(context.user)) throw redirect({ to: "/portal" });
   },
   component: AppLayout,
 });
@@ -48,6 +53,12 @@ function AppLayout() {
   // Live updates arrive via the SSE stream (US5); for now poll the unread count periodically.
   const notifications = useUnreadCount();
   const unread = notifications.data?.count ?? 0;
+
+  // Drive the app-wide currency from organization settings.
+  const organization = useOrganization();
+  useEffect(() => {
+    setDefaultCurrency(organization.data?.currency);
+  }, [organization.data?.currency]);
 
   const handleSignOut = async () => {
     await qc.cancelQueries();

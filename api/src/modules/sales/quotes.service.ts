@@ -21,6 +21,7 @@ export class QuotesService extends BaseCrudService<QuoteEntity> {
       entity: QuoteEntity,
       policy: QUOTE_POLICY,
       searchColumns: ['quoteNumber', 'title'],
+      documentNumber: { type: 'quote', field: 'quoteNumber' },
       includes: {
         client: {
           foreignKey: 'clientId',

@@ -41,7 +41,8 @@ import {
   ResendVerificationDto,
   VerifyEmailDto,
 } from './dtos/token.dto';
-import type { SessionMeta } from './sessions.service';
+import { SessionsService, type SessionMeta } from './sessions.service';
+import { ChangePasswordDto } from './dtos/change-password.dto';
 
 /** The refresh token lives only in this HttpOnly cookie (research R3). */
 export const REFRESH_COOKIE = 'rt';
@@ -53,6 +54,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService,
+    private readonly sessions: SessionsService,
   ) {}
 
   @PublicRoute()
@@ -178,6 +180,65 @@ export class AuthController {
   @ApiOkResponse({ type: CurrentUserDto })
   me(@CurrentUser() user: AccessContext): Promise<CurrentUserDto> {
     return this.auth.me(user);
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiNoContentResponse()
+  async changePassword(
+    @CurrentUser() user: AccessContext,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<void> {
+    await this.auth.changePassword(
+      user.userId,
+      dto.currentPassword,
+      dto.newPassword,
+    );
+  }
+
+  @Get('sessions')
+  @ApiBearerAuth()
+  async listSessions(@CurrentUser() user: AccessContext) {
+    const rows = await this.sessions.listActive(user.userId);
+    return rows.map((s) => ({
+      id: s.id,
+      userAgent: s.userAgent,
+      ip: s.ip,
+      createdAt: s.createdAt,
+      lastUsedAt: s.updatedAt,
+    }));
+  }
+
+  @Post('link-google')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiNoContentResponse()
+  async linkGoogle(
+    @CurrentUser() user: AccessContext,
+    @Body() dto: GoogleLoginDto,
+  ): Promise<void> {
+    await this.auth.linkGoogle(user.userId, dto.idToken);
+  }
+
+  @Post('unlink-google')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiNoContentResponse()
+  async unlinkGoogle(@CurrentUser() user: AccessContext): Promise<void> {
+    await this.auth.unlinkGoogle(user.userId);
+  }
+
+  @Post('sessions/revoke-all')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiNoContentResponse()
+  async revokeAllSessions(
+    @CurrentUser() user: AccessContext,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.sessions.revokeAllForUser(user.userId);
+    res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
   }
 
   private issue(res: Response, signedIn: SignedIn): AuthResponseDto {

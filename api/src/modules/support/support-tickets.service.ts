@@ -41,6 +41,7 @@ export class SupportTicketsService extends BaseCrudService<SupportTicketEntity> 
       entity: SupportTicketEntity,
       policy: SUPPORT_TICKET_POLICY,
       searchColumns: ['ticketNumber', 'subject'],
+      documentNumber: { type: 'ticket', field: 'ticketNumber' },
       includes: {
         client: {
           foreignKey: 'clientId',

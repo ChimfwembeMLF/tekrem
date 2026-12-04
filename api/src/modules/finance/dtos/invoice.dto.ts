@@ -12,10 +12,11 @@ import { MoneyField } from '../../../common/dtos';
 import { InvoiceStatus } from '../../../constants';
 
 export class CreateInvoiceDto {
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Auto-assigned when omitted.' })
+  @IsOptional()
   @IsString()
   @MaxLength(255)
-  invoiceNumber: string;
+  invoiceNumber?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

@@ -38,6 +38,7 @@ export class ProjectsService extends BaseCrudService<ProjectEntity> {
       entity: ProjectEntity,
       policy: PROJECT_POLICY,
       searchColumns: ['code', 'name'],
+      documentNumber: { type: 'project', field: 'code' },
       includes: {
         client: {
           foreignKey: 'clientId',

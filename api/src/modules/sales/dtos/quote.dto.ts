@@ -12,10 +12,11 @@ import { MoneyField } from '../../../common/dtos';
 import { QuoteStatus } from '../../../constants';
 
 export class CreateQuoteDto {
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Auto-assigned when omitted.' })
+  @IsOptional()
   @IsString()
   @MaxLength(255)
-  quoteNumber: string;
+  quoteNumber?: string;
 
   @ApiProperty()
   @IsString()

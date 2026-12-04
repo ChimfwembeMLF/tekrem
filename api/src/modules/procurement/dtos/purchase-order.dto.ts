@@ -11,9 +11,10 @@ import { MoneyField } from '../../../common/dtos';
 import { PoStatus } from '../../../constants';
 
 export class CreatePurchaseOrderDto {
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Auto-assigned when omitted.' })
+  @IsOptional()
   @IsString()
-  poNumber: string;
+  poNumber?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

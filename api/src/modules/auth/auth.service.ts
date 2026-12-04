@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -236,6 +237,30 @@ export class AuthService {
     return this.signIn(user.id, meta);
   }
 
+  /**
+   * Changes the signed-in user's password. Google-only accounts (no existing hash) may set one
+   * without providing a current password.
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string | undefined,
+    newPassword: string,
+  ): Promise<void> {
+    const users = this.dataSource.getRepository(UserEntity);
+    const user = await users.findOne({
+      where: { id: userId },
+      select: { id: true, passwordHash: true },
+    });
+    if (!user) throw new UnauthorizedException();
+    if (
+      user.passwordHash &&
+      !(await validateHash(currentPassword, user.passwordHash))
+    ) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+    await users.update({ id: userId }, { passwordHash: generateHash(newPassword) });
+  }
+
   async loginWithGoogle(idToken: string, meta: SessionMeta): Promise<SignedIn> {
     const identity = await this.google.verify(idToken);
     if (!identity || !identity.emailVerified) {
@@ -298,7 +323,45 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException();
     }
-    return new CurrentUserDto(user, access);
+    const linked = await this.dataSource
+      .getRepository(UserEntity)
+      .findOne({ where: { id: access.userId }, select: { id: true, googleSub: true } });
+    return new CurrentUserDto(user, access, !!linked?.googleSub);
+  }
+
+  /** Links the signed-in account to a Google identity (from a GIS credential). */
+  async linkGoogle(userId: string, idToken: string): Promise<void> {
+    const identity = await this.google.verify(idToken);
+    if (!identity || !identity.emailVerified) {
+      throw new UnauthorizedException('Google sign-in failed');
+    }
+    const users = this.dataSource.getRepository(UserEntity);
+    const other = await users.findOne({
+      where: { googleSub: identity.sub },
+      select: { id: true },
+    });
+    if (other && other.id !== userId) {
+      throw new ConflictException(
+        'That Google account is already linked to another user',
+      );
+    }
+    await users.update({ id: userId }, { googleSub: identity.sub });
+  }
+
+  /** Unlinks Google; refused if the account has no password, to avoid a lockout. */
+  async unlinkGoogle(userId: string): Promise<void> {
+    const users = this.dataSource.getRepository(UserEntity);
+    const user = await users.findOne({
+      where: { id: userId },
+      select: { id: true, passwordHash: true },
+    });
+    if (!user) throw new UnauthorizedException();
+    if (!user.passwordHash) {
+      throw new BadRequestException(
+        'Set a password before unlinking Google, so you can still sign in',
+      );
+    }
+    await users.update({ id: userId }, { googleSub: null });
   }
 
   // ------------------------------------------------------------ internals

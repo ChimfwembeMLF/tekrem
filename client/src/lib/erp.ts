@@ -1,4 +1,14 @@
-export const money = (v: number | null | undefined, currency = "ZMW") =>
+/**
+ * App-wide default currency. Set once from the organization settings (see app shell) so every
+ * `money()` call that doesn't carry a per-record currency reflects the configured currency.
+ */
+let defaultCurrency = "ZMW";
+export const setDefaultCurrency = (code: string | null | undefined) => {
+  if (code) defaultCurrency = code;
+};
+export const getDefaultCurrency = () => defaultCurrency;
+
+export const money = (v: number | null | undefined, currency = defaultCurrency) =>
   `${currency} ${Number(v ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export const shortDate = (v: string | null | undefined) =>

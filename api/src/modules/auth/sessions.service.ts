@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'crypto';
-import { DataSource, IsNull, type EntityManager } from 'typeorm';
+import { DataSource, IsNull, MoreThan, type EntityManager } from 'typeorm';
 
 import { SessionEntity } from './entities/session.entity';
 
@@ -107,6 +107,14 @@ export class SessionsService {
       throw new UnauthorizedException();
     }
     return outcome;
+  }
+
+  /** A user's live sessions (not revoked, not expired), most recently used first. */
+  listActive(userId: string): Promise<SessionEntity[]> {
+    return this.dataSource.getRepository(SessionEntity).find({
+      where: { userId, revokedAt: IsNull(), expiresAt: MoreThan(new Date()) },
+      order: { updatedAt: 'DESC' },
+    });
   }
 
   async revoke(sessionId: string): Promise<void> {

@@ -11,9 +11,10 @@ import {
 import { JobStatus, PriorityLevel } from '../../../constants';
 
 export class CreateProductionJobDto {
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Auto-assigned when omitted.' })
+  @IsOptional()
   @IsString()
-  jobNumber: string;
+  jobNumber?: string;
 
   @ApiProperty()
   @IsString()

@@ -52,6 +52,19 @@ export class UserService {
     return this.existing(userId);
   }
 
+  async getNotificationPrefs(userId: string): Promise<Record<string, boolean>> {
+    const user = await this.users.findOneByOrFail({ id: userId });
+    return user.notificationPrefs ?? {};
+  }
+
+  async setNotificationPrefs(
+    userId: string,
+    prefs: Record<string, boolean>,
+  ): Promise<Record<string, boolean>> {
+    await this.users.update({ id: userId }, { notificationPrefs: prefs });
+    return prefs;
+  }
+
   /** A user's roles: their own, or anyone's for a super admin (former user_roles policies). */
   async getRoles(targetId: string, access: AccessContext): Promise<RolesDto> {
     const isSuperAdmin = access.roles.includes(AppRole.SUPER_ADMIN);

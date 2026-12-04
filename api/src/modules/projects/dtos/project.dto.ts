@@ -17,9 +17,10 @@ import {
 } from '../../../constants';
 
 export class CreateProjectDto {
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Auto-assigned when omitted.' })
+  @IsOptional()
   @IsString()
-  code: string;
+  code?: string;
 
   @ApiProperty()
   @IsString()

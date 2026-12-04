@@ -22,7 +22,7 @@ import {
   useResourceList,
 } from "@/features/records";
 import { ApiError } from "@/lib/api-client";
-import { money, shortDate, docNumber } from "@/lib/erp";
+import { money, shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/quotations/$id")({
   head: () => ({
@@ -58,7 +58,6 @@ function QuoteDetail() {
         return navigate({ to: "/app/projects/$id", params: { id: existing.data[0].id } });
       const created = await createRecord<{ id: string }>("projects", {
         name: q.title,
-        code: docNumber("PRJ"),
         clientId: q.clientId,
         quoteId: id,
         contractValue: q.total,

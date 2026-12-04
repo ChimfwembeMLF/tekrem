@@ -8,7 +8,8 @@ import {
   type Column,
   type Field,
 } from "@/components/erp/data-page";
-import { docNumber, money, shortDate } from "@/lib/erp";
+import { useOrganization } from "@/features/organization";
+import { money, shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/finance/")({
   head: () => ({
@@ -33,16 +34,15 @@ export const Route = createFileRoute("/_authenticated/app/finance/")({
 const STATUSES = ["draft", "sent", "partial", "paid", "overdue", "void"];
 
 const fields: Field[] = [
-  { name: "invoiceNumber", label: "Invoice number", required: true },
-  { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
-  { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" } },
-  { name: "status", label: "Status", type: "select", options: STATUSES },
-  { name: "issueDate", label: "Issue date", type: "date" },
-  { name: "dueDate", label: "Due date", type: "date" },
-  { name: "currency", label: "Currency" },
-  { name: "taxRate", label: "Tax rate (%)", type: "number" },
-  { name: "discount", label: "Discount", type: "number" },
-  { name: "notes", label: "Notes", type: "textarea", full: true },
+  { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" }, section: "Invoice" },
+  { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" }, section: "Invoice" },
+  { name: "status", label: "Status", type: "select", options: STATUSES, section: "Invoice" },
+  { name: "issueDate", label: "Issue date", type: "date", section: "Dates" },
+  { name: "dueDate", label: "Due date", type: "date", section: "Dates" },
+  { name: "currency", label: "Currency", section: "Pricing", hint: "Defaults from the organization currency." },
+  { name: "taxRate", label: "Tax rate (%)", type: "number", section: "Pricing" },
+  { name: "discount", label: "Discount", type: "number", section: "Pricing" },
+  { name: "notes", label: "Notes", type: "textarea", full: true, section: "Notes" },
 ];
 
 const columns: Column[] = [
@@ -71,6 +71,7 @@ const columns: Column[] = [
 ];
 
 function FinancePage() {
+  const { data: org } = useOrganization();
   return (
     <DataPage
       resource="invoices"
@@ -81,18 +82,24 @@ function FinancePage() {
       fields={fields}
       searchKeys={["invoiceNumber", "notes"]}
       defaults={() => ({
-        invoiceNumber: docNumber("INV"),
         status: "draft",
         issueDate: new Date().toISOString().slice(0, 10),
-        currency: "ZMW",
+        currency: org?.currency ?? "ZMW",
         subtotal: 0,
-        taxRate: 16,
+        taxRate: org ? Number(org.vatRate) : 16,
         taxAmount: 0,
         discount: 0,
         total: 0,
         amountPaid: 0,
       })}
       emptyLabel="No invoices yet."
+      preview={(f) => (
+        <span className="text-muted-foreground">
+          Invoice number is assigned automatically. Totals come from the line items you add; VAT{" "}
+          <strong className="text-foreground">{Number(f.taxRate) || 0}%</strong> in{" "}
+          <strong className="text-foreground">{f.currency || "ZMW"}</strong>.
+        </span>
+      )}
       actions={(row) => (
         <Button asChild size="icon" variant="ghost" className="h-8 w-8">
           <Link to="/app/finance/invoices/$id" params={{ id: row.id }}>

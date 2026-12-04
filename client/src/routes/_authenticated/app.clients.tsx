@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Users } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Users, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { DataPage, StatusBadge } from "@/components/erp/data-page";
 import { shortDate } from "@/lib/erp";
 
@@ -48,23 +49,32 @@ function ClientsPage() {
         { key: "createdAt", label: "Added", align: "right", render: (r) => shortDate(r.createdAt) },
       ]}
       fields={[
-        { name: "name", label: "Contact name", required: true },
-        { name: "company", label: "Company" },
-        { name: "email", label: "Email", type: "email" },
-        { name: "phone", label: "Phone" },
-        { name: "industry", label: "Industry" },
+        { name: "name", label: "Contact name", required: true, section: "Contact" },
+        { name: "company", label: "Company", section: "Contact" },
+        { name: "email", label: "Email", type: "email", section: "Contact" },
+        { name: "phone", label: "Phone", section: "Contact" },
+        { name: "industry", label: "Industry", section: "Business" },
         {
           name: "status",
           label: "Status",
           type: "select",
           options: ["prospect", "active", "inactive", "archived"],
+          section: "Business",
+          hint: "Prospects become active once they place work.",
         },
-        { name: "city", label: "City" },
-        { name: "country", label: "Country" },
-        { name: "address", label: "Address", type: "textarea", full: true },
-        { name: "notes", label: "Notes", type: "textarea", full: true },
+        { name: "city", label: "City", section: "Address" },
+        { name: "country", label: "Country", section: "Address" },
+        { name: "address", label: "Address", type: "textarea", full: true, section: "Address" },
+        { name: "notes", label: "Notes", type: "textarea", full: true, section: "Notes" },
       ]}
       defaults={() => ({ status: "prospect", country: "Zambia" })}
+      actions={(row) => (
+        <Button asChild size="icon" variant="ghost" className="h-8 w-8">
+          <Link to="/app/clients/$id" params={{ id: row.id }}>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </Button>
+      )}
     />
   );
 }

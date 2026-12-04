@@ -27,7 +27,7 @@ const setupOptions = queryOptions({
         order: "ASC",
         archived: "false",
         take: 1000,
-      }),
+      }).catch(() => ({ data: [] as { id: string; [k: string]: any }[] })),
       apiClient.get<Record<string, any>>("/payroll-settings").catch(() => null),
     ]);
     return { bands: bands.data, settings };

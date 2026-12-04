@@ -19,6 +19,10 @@ import { SupportModule } from './modules/support/support.module';
 import { ApprovalsModule } from './modules/approvals/approvals.module';
 import { HrModule } from './modules/hr/hr.module';
 import { PayrollModule } from './modules/payroll/payroll.module';
+import { OrganizationModule } from './modules/organization/organization.module';
+import { DocumentsModule } from './modules/documents/documents.module';
+import { HolidaysModule } from './modules/holidays/holidays.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AccessGuard, JwtAuthGuard } from './guards';
 import { AllExceptionsFilter } from './filters/http-exception.filter';
@@ -49,6 +53,10 @@ process.env.NODE_ENV ??= 'development';
     ApprovalsModule,
     HrModule,
     PayrollModule,
+    OrganizationModule,
+    DocumentsModule,
+    HolidaysModule,
+    IntegrationsModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

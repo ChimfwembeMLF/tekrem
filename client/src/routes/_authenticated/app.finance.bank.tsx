@@ -19,7 +19,9 @@ const bankOptions = queryOptions({
   queryKey: ["finance-bank"],
   queryFn: async () => {
     const [ledger, settings] = await Promise.all([
-      listRecords("finance-ledger", { sort: "createdAt", order: "DESC", take: 1000 }),
+      listRecords("finance-ledger", { sort: "createdAt", order: "DESC", take: 1000 }).catch(
+        () => ({ data: [] as any[] }),
+      ),
       apiClient.get<Record<string, any>>("/payroll-settings").catch(() => null),
     ]);
     return { entries: ledger.data as any[], settings: settings as any };

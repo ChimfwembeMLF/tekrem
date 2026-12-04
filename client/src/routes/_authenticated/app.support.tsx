@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { LifeBuoy } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { LifeBuoy, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
-import { PRIORITIES, docNumber } from "@/lib/erp";
+import { PRIORITIES } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/support")({
   head: () => ({
@@ -67,13 +68,13 @@ function SupportPage() {
         },
       ]}
       fields={[
-        { name: "subject", label: "Subject", required: true },
-        { name: "ticketNumber", label: "Ticket number", required: true },
-        { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
+        { name: "subject", label: "Subject", required: true, section: "Ticket" },
+        { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" }, section: "Ticket" },
         {
           name: "projectId",
           label: "Related project",
           ref: { resource: "projects", label: "name" },
+          section: "Ticket",
         },
         {
           name: "category",
@@ -89,17 +90,26 @@ function SupportPage() {
             "security",
             "other",
           ],
+          section: "Classification",
         },
-        { name: "priority", label: "Priority", type: "select", options: PRIORITIES },
+        { name: "priority", label: "Priority", type: "select", options: PRIORITIES, section: "Classification" },
         {
           name: "status",
           label: "Status",
           type: "select",
           options: ["open", "triaged", "in_progress", "waiting_client", "resolved", "closed"],
+          section: "Classification",
         },
-        { name: "description", label: "Description", type: "textarea", full: true },
+        { name: "description", label: "Description", type: "textarea", full: true, section: "Details" },
       ]}
-      defaults={() => ({ ticketNumber: docNumber("TKT"), status: "open", priority: "medium" })}
+      defaults={() => ({ status: "open", priority: "medium" })}
+      actions={(row) => (
+        <Button asChild size="icon" variant="ghost" className="h-8 w-8">
+          <Link to="/app/support/$id" params={{ id: row.id }}>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </Button>
+      )}
     />
   );
 }

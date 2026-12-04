@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CheckSquare } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CheckSquare, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
 import { shortDate, PRIORITIES } from "@/lib/erp";
 
@@ -44,21 +45,29 @@ function TasksPage() {
         { key: "loggedHours", label: "Logged", align: "right", render: (r) => r.loggedHours ?? 0 },
       ]}
       fields={[
-        { name: "title", label: "Task title", required: true },
-        { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" } },
+        { name: "title", label: "Task title", required: true, section: "Task" },
+        { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" }, section: "Task" },
         {
           name: "status",
           label: "Status",
           type: "select",
           options: ["todo", "in_progress", "blocked", "review", "done"],
+          section: "Task",
         },
-        { name: "priority", label: "Priority", type: "select", options: PRIORITIES },
-        { name: "dueDate", label: "Due date", type: "date" },
-        { name: "estimatedHours", label: "Estimated hours", type: "number" },
-        { name: "loggedHours", label: "Logged hours", type: "number" },
-        { name: "description", label: "Description", type: "textarea", full: true },
+        { name: "priority", label: "Priority", type: "select", options: PRIORITIES, section: "Task" },
+        { name: "dueDate", label: "Due date", type: "date", section: "Schedule" },
+        { name: "estimatedHours", label: "Estimated hours", type: "number", section: "Schedule" },
+        { name: "loggedHours", label: "Logged hours", type: "number", section: "Schedule" },
+        { name: "description", label: "Description", type: "textarea", full: true, section: "Details" },
       ]}
       defaults={() => ({ status: "todo", priority: "medium" })}
+      actions={(row) => (
+        <Button asChild size="icon" variant="ghost" className="h-8 w-8">
+          <Link to="/app/tasks/$id" params={{ id: row.id }}>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </Button>
+      )}
     />
   );
 }

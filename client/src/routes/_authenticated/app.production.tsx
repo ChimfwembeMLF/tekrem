@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Factory } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Factory, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
-import { docNumber, shortDate, PRIORITIES } from "@/lib/erp";
+import { shortDate, PRIORITIES } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/production")({
   head: () => ({
@@ -53,8 +54,7 @@ function ProductionPage() {
         },
       ]}
       fields={[
-        { name: "title", label: "Job title", required: true },
-        { name: "jobNumber", label: "Job number", required: true },
+        { name: "title", label: "Job title", required: true, section: "Job" },
         {
           name: "status",
           label: "Status",
@@ -68,24 +68,31 @@ function ProductionPage() {
             "completed",
             "cancelled",
           ],
+          section: "Job",
         },
-        { name: "priority", label: "Priority", type: "select", options: PRIORITIES },
-        { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
-        { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" } },
-        { name: "machineId", label: "Machine", ref: { resource: "machines", label: "name" } },
-        { name: "quantity", label: "Quantity", type: "number" },
-        { name: "substrate", label: "Substrate" },
-        { name: "finishing", label: "Finishing" },
-        { name: "scheduledStart", label: "Scheduled start", type: "date" },
-        { name: "scheduledEnd", label: "Scheduled end", type: "date" },
-        { name: "notes", label: "Notes", type: "textarea", full: true },
+        { name: "priority", label: "Priority", type: "select", options: PRIORITIES, section: "Job" },
+        { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" }, section: "Links" },
+        { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" }, section: "Links" },
+        { name: "machineId", label: "Machine", ref: { resource: "machines", label: "name" }, section: "Links" },
+        { name: "quantity", label: "Quantity", type: "number", section: "Specification" },
+        { name: "substrate", label: "Substrate", section: "Specification" },
+        { name: "finishing", label: "Finishing", section: "Specification" },
+        { name: "scheduledStart", label: "Scheduled start", type: "date", section: "Schedule" },
+        { name: "scheduledEnd", label: "Scheduled end", type: "date", section: "Schedule" },
+        { name: "notes", label: "Notes", type: "textarea", full: true, section: "Notes" },
       ]}
       defaults={() => ({
         status: "queued",
         priority: "medium",
-        jobNumber: docNumber("JOB"),
         quantity: 1,
       })}
+      actions={(row) => (
+        <Button asChild size="icon" variant="ghost" className="h-8 w-8">
+          <Link to="/app/production/$id" params={{ id: row.id }}>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </Button>
+      )}
     />
   );
 }

@@ -9,10 +9,11 @@ export function weekStart(value: string) {
 export function shiftDate(value: string, days: number) {
   const d = new Date(`${value}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return dateKey(d);
 }
-export function workdays(start: string, end: string) {
+export function workdays(start: string, end: string, holidays?: Set<string>) {
   let count = 0;
   for (let d = start; d <= end; d = shiftDate(d, 1)) {
-    const day = new Date(`${d}T12:00:00Z`).getUTCDay(); if (day !== 0 && day !== 6) count++;
+    const day = new Date(`${d}T12:00:00Z`).getUTCDay();
+    if (day !== 0 && day !== 6 && !holidays?.has(d)) count++;
   }
   return count;
 }

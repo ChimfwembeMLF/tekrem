@@ -8,7 +8,7 @@ import {
   type Column,
   type Field,
 } from "@/components/erp/data-page";
-import { docNumber, money, shortDate } from "@/lib/erp";
+import { money, shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/procurement/")({
   head: () => ({
@@ -33,13 +33,12 @@ export const Route = createFileRoute("/_authenticated/app/procurement/")({
 const STATUSES = ["draft", "sent", "partial", "received", "cancelled"];
 
 const fields: Field[] = [
-  { name: "poNumber", label: "PO number", required: true },
-  { name: "supplierId", label: "Supplier", ref: { resource: "suppliers", label: "name" } },
-  { name: "status", label: "Status", type: "select", options: STATUSES },
-  { name: "orderDate", label: "Order date", type: "date" },
-  { name: "expectedDate", label: "Expected date", type: "date" },
-  { name: "currency", label: "Currency" },
-  { name: "notes", label: "Notes", type: "textarea", full: true },
+  { name: "supplierId", label: "Supplier", ref: { resource: "suppliers", label: "name" }, section: "Order" },
+  { name: "status", label: "Status", type: "select", options: STATUSES, section: "Order" },
+  { name: "currency", label: "Currency", section: "Order" },
+  { name: "orderDate", label: "Order date", type: "date", section: "Dates" },
+  { name: "expectedDate", label: "Expected date", type: "date", section: "Dates" },
+  { name: "notes", label: "Notes", type: "textarea", full: true, section: "Notes" },
 ];
 
 const columns: Column[] = [
@@ -70,7 +69,6 @@ function ProcurementPage() {
       fields={fields}
       searchKeys={["poNumber", "notes"]}
       defaults={() => ({
-        poNumber: docNumber("PO"),
         status: "draft",
         orderDate: new Date().toISOString().slice(0, 10),
         currency: "ZMW",

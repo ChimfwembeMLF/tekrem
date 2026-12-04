@@ -32,6 +32,7 @@ export interface CurrentUser {
   isStaff: boolean;
   isAdmin: boolean;
   portalClientIds: string[];
+  googleLinked?: boolean;
 }
 
 /** Returned by verify-email, login, google and refresh. */

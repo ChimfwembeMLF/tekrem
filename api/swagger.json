@@ -286,6 +286,121 @@
         ]
       }
     },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "operationId": "AuthController_listSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/link-google": {
+      "post": {
+        "operationId": "AuthController_linkGoogle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/unlink-google": {
+      "post": {
+        "operationId": "AuthController_unlinkGoogle",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/sessions/revoke-all": {
+      "post": {
+        "operationId": "AuthController_revokeAllSessions",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/users": {
       "get": {
         "operationId": "UserController_list",
@@ -364,6 +479,52 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/me/notification-preferences": {
+      "get": {
+        "operationId": "UserController_getNotificationPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      },
+      "patch": {
+        "operationId": "UserController_setNotificationPreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPrefsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
           }
         },
         "security": [
@@ -6200,6 +6361,202 @@
           "salary-bands"
         ]
       }
+    },
+    "/api/v1/organization": {
+      "get": {
+        "operationId": "OrganizationController_get",
+        "parameters": [],
+        "responses": {
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "organization"
+        ]
+      },
+      "patch": {
+        "operationId": "OrganizationController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Requires admin access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "organization"
+        ]
+      }
+    },
+    "/api/v1/document-sequences": {
+      "get": {
+        "operationId": "DocumentsController_list",
+        "parameters": [],
+        "responses": {
+          "403": {
+            "description": "Requires admin access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "document-sequences"
+        ]
+      }
+    },
+    "/api/v1/document-sequences/{type}": {
+      "patch": {
+        "operationId": "DocumentsController_update",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSequenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Requires admin access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "document-sequences"
+        ]
+      }
+    },
+    "/api/v1/holidays": {
+      "get": {
+        "operationId": "HolidaysController_list",
+        "parameters": [],
+        "responses": {
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "holidays"
+        ]
+      },
+      "post": {
+        "operationId": "HolidaysController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHolidayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Requires admin access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "holidays"
+        ]
+      }
+    },
+    "/api/v1/holidays/{id}": {
+      "delete": {
+        "operationId": "HolidaysController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Requires admin access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "holidays"
+        ]
+      }
+    },
+    "/api/v1/integrations": {
+      "get": {
+        "operationId": "IntegrationsController_get",
+        "parameters": [],
+        "responses": {
+          "403": {
+            "description": "Requires admin access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "integrations"
+        ]
+      }
     }
   },
   "info": {
@@ -6328,6 +6685,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "googleLinked": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -6337,7 +6697,8 @@
           "roles",
           "isStaff",
           "isAdmin",
-          "portalClientIds"
+          "portalClientIds",
+          "googleLinked"
         ]
       },
       "AuthResponseDto": {
@@ -6434,6 +6795,20 @@
           "idToken"
         ]
       },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPassword"
+        ]
+      },
       "UpdateMeDto": {
         "type": "object",
         "properties": {
@@ -6516,6 +6891,21 @@
           "email",
           "fullName",
           "status"
+        ]
+      },
+      "NotificationPrefsDto": {
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Category → enabled. Unknown categories are ignored."
+          }
+        },
+        "required": [
+          "preferences"
         ]
       },
       "RolesDto": {
@@ -6799,7 +7189,8 @@
         "type": "object",
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "name": {
             "type": "string"
@@ -6893,7 +7284,6 @@
           }
         },
         "required": [
-          "code",
           "name"
         ]
       },
@@ -6901,7 +7291,8 @@
         "type": "object",
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "name": {
             "type": "string"
@@ -7512,7 +7903,8 @@
         "type": "object",
         "properties": {
           "quoteNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "title": {
             "type": "string"
@@ -7569,7 +7961,6 @@
           }
         },
         "required": [
-          "quoteNumber",
           "title"
         ]
       },
@@ -7577,7 +7968,8 @@
         "type": "object",
         "properties": {
           "quoteNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "title": {
             "type": "string"
@@ -7702,7 +8094,8 @@
         "type": "object",
         "properties": {
           "invoiceNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "clientId": {
             "type": "string",
@@ -7763,16 +8156,14 @@
           "notes": {
             "type": "string"
           }
-        },
-        "required": [
-          "invoiceNumber"
-        ]
+        }
       },
       "UpdateInvoiceDto": {
         "type": "object",
         "properties": {
           "invoiceNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "clientId": {
             "type": "string",
@@ -8266,7 +8657,8 @@
         "type": "object",
         "properties": {
           "poNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "supplierId": {
             "type": "string",
@@ -8298,16 +8690,14 @@
           "notes": {
             "type": "string"
           }
-        },
-        "required": [
-          "poNumber"
-        ]
+        }
       },
       "UpdatePurchaseOrderDto": {
         "type": "object",
         "properties": {
           "poNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "supplierId": {
             "type": "string",
@@ -8405,7 +8795,8 @@
         "type": "object",
         "properties": {
           "jobNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "title": {
             "type": "string"
@@ -8477,7 +8868,6 @@
           }
         },
         "required": [
-          "jobNumber",
           "title"
         ]
       },
@@ -8485,7 +8875,8 @@
         "type": "object",
         "properties": {
           "jobNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "title": {
             "type": "string"
@@ -8999,7 +9390,8 @@
         "type": "object",
         "properties": {
           "ticketNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "subject": {
             "type": "string"
@@ -9044,7 +9436,6 @@
           }
         },
         "required": [
-          "ticketNumber",
           "subject"
         ]
       },
@@ -9052,7 +9443,8 @@
         "type": "object",
         "properties": {
           "ticketNumber": {
-            "type": "string"
+            "type": "string",
+            "description": "Auto-assigned when omitted."
           },
           "subject": {
             "type": "string"
@@ -9466,6 +9858,98 @@
             "type": "string"
           }
         }
+      },
+      "UpdateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "tradingName": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          },
+          "addressLine": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "tpin": {
+            "type": "string"
+          },
+          "vatNumber": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "vatRate": {
+            "type": "number"
+          },
+          "pricesIncludeVat": {
+            "type": "boolean"
+          },
+          "paymentTermsDays": {
+            "type": "number"
+          },
+          "quoteValidityDays": {
+            "type": "number"
+          },
+          "invoiceFooter": {
+            "type": "string"
+          },
+          "fiscalYearStartMonth": {
+            "type": "number"
+          }
+        }
+      },
+      "UpdateSequenceDto": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": "string"
+          },
+          "padding": {
+            "type": "number"
+          },
+          "nextNumber": {
+            "type": "number"
+          },
+          "resetYearly": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateHolidayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-01-01"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "name"
+        ]
       }
     }
   }

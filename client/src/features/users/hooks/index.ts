@@ -2,7 +2,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AppRole } from "@/features/auth";
 
-import { getUserRoles, listUsers, setUserRoles, setUserStatus, updateMe } from "../api";
+import {
+  getNotificationPrefs,
+  getUserRoles,
+  listUsers,
+  setNotificationPrefs,
+  setUserRoles,
+  setUserStatus,
+  updateMe,
+} from "../api";
 import type { UpdateMeInput, UserStatus } from "../types";
 
 const usersKey = ["users"] as const;
@@ -35,6 +43,22 @@ export function useSetRoles() {
   return useMutation({
     mutationFn: ({ id, roles }: { id: string; roles: AppRole[] }) => setUserRoles(id, roles),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: usersKey }),
+  });
+}
+
+export function useNotificationPrefs() {
+  return useQuery({
+    queryKey: [...usersKey, "notification-prefs"],
+    queryFn: getNotificationPrefs,
+  });
+}
+
+export function useSetNotificationPrefs() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (preferences: Record<string, boolean>) => setNotificationPrefs(preferences),
+    onSuccess: (data) =>
+      queryClient.setQueryData([...usersKey, "notification-prefs"], data),
   });
 }
 

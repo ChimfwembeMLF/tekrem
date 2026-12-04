@@ -25,17 +25,18 @@ export const Route = createFileRoute("/_authenticated/app/inventory/")({
 });
 
 const fields: Field[] = [
-  { name: "sku", label: "SKU", required: true },
-  { name: "name", label: "Item name", required: true },
-  { name: "category", label: "Category" },
-  { name: "unit", label: "Unit of measure", required: true },
-  { name: "reorderLevel", label: "Reorder level", type: "number" },
-  { name: "unitCost", label: "Unit cost", type: "number" },
-  { name: "location", label: "Location / warehouse" },
+  { name: "sku", label: "SKU", required: true, section: "Item" },
+  { name: "name", label: "Item name", required: true, section: "Item" },
+  { name: "category", label: "Category", section: "Item" },
+  { name: "unit", label: "Unit of measure", required: true, section: "Item" },
+  { name: "reorderLevel", label: "Reorder level", type: "number", section: "Stock", hint: "Flag the item as low when quantity drops below this." },
+  { name: "unitCost", label: "Unit cost", type: "number", section: "Stock" },
+  { name: "location", label: "Location / warehouse", section: "Stock" },
   {
     name: "supplierId",
     label: "Preferred supplier",
     ref: { resource: "suppliers", label: "name" },
+    section: "Stock",
   },
 ];
 

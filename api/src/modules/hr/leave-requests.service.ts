@@ -102,9 +102,14 @@ export class LeaveRequestsService extends BaseCrudService<LeaveRequestEntity> {
       if (!LEAVE_TYPES.includes(input.leaveType)) {
         throw new BadRequestException('Invalid leave type');
       }
-      const days = workdays(input.startDate, input.endDate);
+      const holidayRows = await manager.query<{ date: string }[]>(
+        `SELECT to_char(date, 'YYYY-MM-DD') AS date FROM holidays WHERE date BETWEEN $1 AND $2`,
+        [input.startDate, input.endDate],
+      );
+      const holidays = new Set(holidayRows.map((row) => row.date));
+      const days = workdays(input.startDate, input.endDate, holidays);
       if (days === 0) {
-        throw new BadRequestException('Select at least one weekday');
+        throw new BadRequestException('Select at least one working day');
       }
       const overlap = await manager.query<{ id: string }[]>(
         `SELECT id FROM leave_requests

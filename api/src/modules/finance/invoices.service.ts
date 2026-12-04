@@ -35,6 +35,7 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
       entity: InvoiceEntity,
       policy: INVOICE_POLICY,
       searchColumns: ['invoiceNumber'],
+      documentNumber: { type: 'invoice', field: 'invoiceNumber' },
       includes: {
         client: {
           foreignKey: 'clientId',

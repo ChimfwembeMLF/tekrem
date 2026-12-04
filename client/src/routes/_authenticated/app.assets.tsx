@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { HardDrive, CalendarClock } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { HardDrive, CalendarClock, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { DataPage, refName } from "@/components/erp/data-page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { shortDate } from "@/lib/erp";
@@ -65,7 +66,7 @@ function AssetsPage() {
             },
           ]}
           fields={[
-            { name: "name", label: "Asset name", required: true },
+            { name: "name", label: "Asset name", required: true, section: "Asset" },
             {
               name: "assetType",
               label: "Type",
@@ -80,14 +81,22 @@ function AssetsPage() {
                 "cloud_service",
                 "other",
               ],
+              section: "Asset",
             },
-            { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" } },
-            { name: "serialNumber", label: "Serial / licence key" },
-            { name: "location", label: "Location" },
-            { name: "purchaseDate", label: "Purchase date", type: "date" },
-            { name: "warrantyUntil", label: "Warranty until", type: "date" },
-            { name: "notes", label: "Notes", type: "textarea", full: true },
+            { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" }, section: "Asset" },
+            { name: "serialNumber", label: "Serial / licence key", section: "Identification" },
+            { name: "location", label: "Location", section: "Identification" },
+            { name: "purchaseDate", label: "Purchase date", type: "date", section: "Warranty" },
+            { name: "warrantyUntil", label: "Warranty until", type: "date", section: "Warranty" },
+            { name: "notes", label: "Notes", type: "textarea", full: true, section: "Notes" },
           ]}
+          actions={(row) => (
+            <Button asChild size="icon" variant="ghost" className="h-8 w-8">
+              <Link to="/app/assets/$id" params={{ id: row.id }}>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          )}
         />
       </TabsContent>
       <TabsContent value="maint" className="mt-4">

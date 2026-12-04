@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Wrench, Monitor } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Wrench, Monitor, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
 import { shortDate } from "@/lib/erp";
@@ -54,22 +55,30 @@ function MachinesPage() {
             },
           ]}
           fields={[
-            { name: "name", label: "Machine name", required: true },
-            { name: "model", label: "Model" },
-            { name: "machineType", label: "Type" },
+            { name: "name", label: "Machine name", required: true, section: "Machine" },
+            { name: "model", label: "Model", section: "Machine" },
+            { name: "machineType", label: "Type", section: "Machine" },
             {
               name: "status",
               label: "Status",
               type: "select",
               options: ["idle", "running", "maintenance", "offline"],
+              section: "Machine",
             },
-            { name: "location", label: "Location" },
-            { name: "capacityPerHour", label: "Capacity / hour", type: "number" },
-            { name: "lastServiceDate", label: "Last service", type: "date" },
-            { name: "nextServiceDate", label: "Next service", type: "date" },
-            { name: "notes", label: "Notes", type: "textarea", full: true },
+            { name: "location", label: "Location", section: "Machine" },
+            { name: "capacityPerHour", label: "Capacity / hour", type: "number", section: "Service" },
+            { name: "lastServiceDate", label: "Last service", type: "date", section: "Service" },
+            { name: "nextServiceDate", label: "Next service", type: "date", section: "Service" },
+            { name: "notes", label: "Notes", type: "textarea", full: true, section: "Notes" },
           ]}
           defaults={() => ({ status: "idle" })}
+          actions={(row) => (
+            <Button asChild size="icon" variant="ghost" className="h-8 w-8">
+              <Link to="/app/machines/$id" params={{ id: row.id }}>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          )}
         />
       </TabsContent>
 
