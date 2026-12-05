@@ -44,8 +44,43 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/**
+ * Where to forward `/api` requests when this web server is the single entry point (no
+ * reverse proxy in front). Mirrors the dev Vite proxy (`/api` → API_PROXY_TARGET). When a
+ * reverse proxy such as the bundled nginx already routes `/api` to NestJS, `/api` never
+ * reaches this server and this stays dormant. Set it on the web container, e.g.
+ * API_UPSTREAM=http://api:3000 (Docker) or http://localhost:3000 (local).
+ */
+const API_UPSTREAM = (process.env.API_UPSTREAM ?? process.env.API_PROXY_TARGET ?? "").replace(
+  /\/+$/,
+  "",
+);
+
+async function proxyApi(request: Request): Promise<Response> {
+  const incoming = new URL(request.url);
+  const target = `${API_UPSTREAM}${incoming.pathname}${incoming.search}`;
+  const headers = new Headers(request.headers);
+  headers.set("host", new URL(API_UPSTREAM).host);
+  const method = request.method.toUpperCase();
+  const hasBody = method !== "GET" && method !== "HEAD";
+  try {
+    return await fetch(target, {
+      method,
+      headers,
+      body: hasBody ? await request.arrayBuffer() : undefined,
+      redirect: "manual",
+    });
+  } catch (error) {
+    console.error(`API proxy to ${API_UPSTREAM} failed`, error);
+    return Response.json({ error: "API upstream unreachable" }, { status: 502 });
+  }
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    if (API_UPSTREAM && new URL(request.url).pathname.startsWith("/api/")) {
+      return proxyApi(request);
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
