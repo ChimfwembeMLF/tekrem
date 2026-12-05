@@ -26,9 +26,16 @@ COPY . .
 ENV SERVER_PRESET=node-server
 ENV NITRO_PRESET=node-server
 
-# VITE_* values are inlined at build time. The API base URL is intentionally
-# left unset so the client talks to the same origin (/api/v1); the reverse
-# proxy routes /api -> the API service (see docker-compose.yml).
+# VITE_* values are inlined at build time, so they must be passed as build args
+# (Dokploy: set these as Build-time variables / build args, not runtime env).
+#
+# VITE_API_BASE_URL:
+#   - Leave empty for the same-origin setup (client talks to /api/v1; a reverse
+#     proxy routes /api -> the API service, see docker-compose.yml).
+#   - Set to the API's own domain when it has one, e.g.
+#     https://api.tekreminnovations.com/api/v1
+ARG VITE_API_BASE_URL=""
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 ARG VITE_GOOGLE_CLIENT_ID=""
 ENV VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
 

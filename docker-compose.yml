@@ -19,7 +19,7 @@
 name: tekrem
 
 services:
-  # ---- Web: TanStack Start SSR server (internal only) --------------------
+  # ---- Web: TanStack Start SSR server ------------------------------------
   web:
     build:
       context: ./client
@@ -27,12 +27,18 @@ services:
       args:
         # VITE_* is baked in at build time; rebuild to change it.
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        # Empty = same-origin (/api/v1) via nginx. For a separate API domain set
+        # VITE_API_BASE_URL=https://api.tekreminnovations.com/api/v1 in the Dokploy env.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: "3000"
+    # `dokploy-network` lets Traefik route this service's own domain to it (two-domain
+    # setup, container port 3000). Harmless when nginx fronts everything instead.
     networks:
       - internal
+      - dokploy-network
 
   # ---- API: NestJS (internal + dokploy-network to reach the database) ----
   api:
@@ -62,9 +68,12 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-900}
       REFRESH_TTL_DAYS: ${REFRESH_TTL_DAYS:-30}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-      # --- URLs / CORS (same host the browser uses) ---
+      # --- URLs / CORS ---
+      # APP_URL = the web domain. CORS_ORIGINS defaults to it; set CORS_ORIGINS
+      # explicitly (comma-separated) when the browser origin differs from APP_URL
+      # or you serve several (e.g. apex + www).
       APP_URL: ${APP_URL}
-      CORS_ORIGINS: ${APP_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS:-${APP_URL}}
       # --- Email (Resend preferred; SMTP fallback) ---
       MAIL_FROM: ${MAIL_FROM}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
@@ -80,7 +89,14 @@ services:
       - internal
       - dokploy-network
 
-  # ---- Nginx: the single public entrypoint (same-origin routing) ---------
+  # ---- Nginx: single public entrypoint (SAME-ORIGIN setup only) ----------
+  # Needed ONLY for the one-domain architecture: assign the domain to THIS
+  # service (container port 80) and leave VITE_API_BASE_URL empty.
+  #
+  # TWO-DOMAIN setup (api.tekreminnovations.com): you do NOT need nginx. Instead,
+  # in Dokploy assign a domain to `web` (port 3000) and another to `api` (port
+  # 3000), set VITE_API_BASE_URL + CORS_ORIGINS, and remove this service (or run
+  # `docker compose up web api`).
   nginx:
     image: nginx:stable-alpine
     restart: unless-stopped
@@ -92,7 +108,6 @@ services:
     networks:
       - internal
       - dokploy-network
-    # Assign the domain to THIS service in the Dokploy UI (container port 80).
 
   # ---- One-off migration runner (mako-style) -----------------------------
   # Not started normally. Run explicitly:
