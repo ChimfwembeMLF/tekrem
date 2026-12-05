@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
 import {
@@ -7,8 +7,11 @@ import {
   type WriteContext,
 } from '../../common/crud';
 import { AppRole } from '../../constants';
+import type { AccessContext } from '../../common/access';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ProjectEntity } from './entities/project.entity';
+import { ProjectPhaseEntity } from './entities/project-phase.entity';
+import { ProjectMilestoneEntity } from './entities/project-milestone.entity';
 
 /** projects: staff see all; a portal customer sees their own clients' projects (resources.md). */
 export const PROJECT_POLICY: ResourcePolicy = {
@@ -47,6 +50,34 @@ export class ProjectsService extends BaseCrudService<ProjectEntity> {
         },
       },
     });
+  }
+
+  /** Portal detail: a customer's project with its phases and milestones. */
+  async portalDetail(
+    access: AccessContext,
+    id: string,
+  ): Promise<{
+    project: ProjectEntity;
+    phases: ProjectPhaseEntity[];
+    milestones: ProjectMilestoneEntity[];
+  }> {
+    const project = await this.dataSource
+      .getRepository(ProjectEntity)
+      .findOne({ where: { id } });
+    if (
+      !project ||
+      !project.clientId ||
+      !access.portalClientIds.includes(project.clientId)
+    ) {
+      throw new NotFoundException('Project not found');
+    }
+    const phases = await this.dataSource
+      .getRepository(ProjectPhaseEntity)
+      .find({ where: { projectId: id }, order: { position: 'ASC' } });
+    const milestones = await this.dataSource
+      .getRepository(ProjectMilestoneEntity)
+      .find({ where: { projectId: id }, order: { dueDate: 'ASC' } });
+    return { project, phases, milestones };
   }
 
   // trg_notify_project_status

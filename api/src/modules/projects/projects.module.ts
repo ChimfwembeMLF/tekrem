@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { createCrudController } from '../../common/crud';
+import { ProjectsPortalController } from './projects-portal.controller';
 import { CreateProjectDto, UpdateProjectDto } from './dtos/project.dto';
 import {
   CreateProjectPhaseDto,
@@ -111,6 +112,7 @@ import {
       service: TaskCommentsService,
       createDto: CreateTaskCommentDto,
     }),
+    ProjectsPortalController,
   ],
   providers: [
     ProjectsService,

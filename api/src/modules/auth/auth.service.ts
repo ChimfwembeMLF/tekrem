@@ -7,11 +7,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { randomBytes } from 'crypto';
-import { DataSource, type EntityManager } from 'typeorm';
+import { DataSource, IsNull, type EntityManager } from 'typeorm';
 
 import { AccessContextFactory, type AccessContext } from '../../common/access';
 import { generateHash, validateHash } from '../../common/utils';
-import { AppRole, UserStatus } from '../../constants';
+import { AppRole, ClientStatus, UserStatus } from '../../constants';
+import { ClientEntity } from '../crm/entities/client.entity';
 import { MailService } from '../mail/mail.service';
 import { UserRoleEntity } from '../user/entities/user-role.entity';
 import { UserEntity } from '../user/entities/user.entity';
@@ -147,7 +148,7 @@ export class AuthService {
           emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
         },
       );
-      await this.bootstrapSuperAdmin(manager, user.id);
+      await this.provisionSelfRegistered(manager, user);
       return user.id;
     });
     return this.signIn(userId, meta);
@@ -275,6 +276,7 @@ export class AuthService {
       if (user?.status === UserStatus.DISABLED) {
         throw new UnauthorizedException('Google sign-in failed');
       }
+      const isNewAccount = !user;
       if (!user) {
         user = users.create({
           email,
@@ -286,7 +288,8 @@ export class AuthService {
       user.status = UserStatus.ACTIVE;
       user.emailVerifiedAt ??= new Date();
       const saved = await users.save(user);
-      await this.bootstrapSuperAdmin(manager, saved.id);
+      // Only provision brand-new Google accounts; an existing user signing in keeps their setup.
+      if (isNewAccount) await this.provisionSelfRegistered(manager, saved);
       return saved.id;
     });
     return this.signIn(userId, meta);
@@ -327,6 +330,35 @@ export class AuthService {
       .getRepository(UserEntity)
       .findOne({ where: { id: access.userId }, select: { id: true, googleSub: true } });
     return new CurrentUserDto(user, access, !!linked?.googleSub);
+  }
+
+  /** Self-service profile edit for the signed-in user; returns the refreshed `me` view. */
+  async updateProfile(
+    access: AccessContext,
+    patch: {
+      fullName?: string;
+      jobTitle?: string | null;
+      phone?: string | null;
+      avatarUrl?: string | null;
+    },
+  ): Promise<CurrentUserDto> {
+    const changes: Partial<UserEntity> = {};
+    if (patch.fullName !== undefined) {
+      const name = patch.fullName.trim();
+      if (name.length < 2) {
+        throw new BadRequestException('Name must be at least 2 characters');
+      }
+      changes.fullName = name;
+    }
+    if (patch.jobTitle !== undefined) changes.jobTitle = patch.jobTitle?.trim() || null;
+    if (patch.phone !== undefined) changes.phone = patch.phone?.trim() || null;
+    if (patch.avatarUrl !== undefined) changes.avatarUrl = patch.avatarUrl?.trim() || null;
+    if (Object.keys(changes).length > 0) {
+      await this.dataSource
+        .getRepository(UserEntity)
+        .update({ id: access.userId }, changes);
+    }
+    return this.me(access);
   }
 
   /** Links the signed-in account to a Google identity (from a GIS credential). */
@@ -385,17 +417,58 @@ export class AuthService {
     await this.mail.sendVerification(user.email, link.toString());
   }
 
-  /** The first account to become active while no super admin exists gets the role (FR-008). */
+  /** First active account while no super admin exists gets the role (FR-008). Returns whether granted. */
   private async bootstrapSuperAdmin(
     manager: EntityManager,
     userId: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     await lockSuperAdmins(manager);
     const roles = manager.getRepository(UserRoleEntity);
     if (await roles.exists({ where: { role: AppRole.SUPER_ADMIN } })) {
-      return;
+      return false;
     }
     await roles.save(roles.create({ userId, role: AppRole.SUPER_ADMIN }));
+    return true;
+  }
+
+  /**
+   * Provisions a freshly activated account. The very first user becomes super_admin; every other
+   * self-registration becomes a `customer` with a linked client record — linking an existing
+   * unclaimed client on the same email when one exists, otherwise creating one.
+   */
+  private async provisionSelfRegistered(
+    manager: EntityManager,
+    user: UserEntity,
+  ): Promise<void> {
+    if (await this.bootstrapSuperAdmin(manager, user.id)) {
+      return;
+    }
+    const roles = manager.getRepository(UserRoleEntity);
+    if (!(await roles.exists({ where: { userId: user.id } }))) {
+      await roles.save(
+        roles.create({ userId: user.id, role: AppRole.CUSTOMER }),
+      );
+    }
+    const clients = manager.getRepository(ClientEntity);
+    if (await clients.exists({ where: { portalUserId: user.id } })) {
+      return;
+    }
+    const existing = await clients.findOne({
+      where: { email: user.email, portalUserId: IsNull() },
+    });
+    if (existing) {
+      await clients.update({ id: existing.id }, { portalUserId: user.id });
+    } else {
+      await clients.save(
+        clients.create({
+          name: user.fullName,
+          email: user.email,
+          status: ClientStatus.ACTIVE,
+          portalUserId: user.id,
+          createdBy: user.id,
+        }),
+      );
+    }
   }
 
   private async signIn(userId: string, meta: SessionMeta): Promise<SignedIn> {

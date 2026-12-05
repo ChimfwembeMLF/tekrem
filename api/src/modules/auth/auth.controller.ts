@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -43,6 +44,7 @@ import {
 } from './dtos/token.dto';
 import { SessionsService, type SessionMeta } from './sessions.service';
 import { ChangePasswordDto } from './dtos/change-password.dto';
+import { UpdateProfileDto } from './dtos/update-profile.dto';
 
 /** The refresh token lives only in this HttpOnly cookie (research R3). */
 export const REFRESH_COOKIE = 'rt';
@@ -180,6 +182,16 @@ export class AuthController {
   @ApiOkResponse({ type: CurrentUserDto })
   me(@CurrentUser() user: AccessContext): Promise<CurrentUserDto> {
     return this.auth.me(user);
+  }
+
+  @Patch('me')
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: CurrentUserDto })
+  updateMe(
+    @CurrentUser() user: AccessContext,
+    @Body() dto: UpdateProfileDto,
+  ): Promise<CurrentUserDto> {
+    return this.auth.updateProfile(user, dto);
   }
 
   @Post('change-password')

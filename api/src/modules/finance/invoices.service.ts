@@ -1,11 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 
 import { BaseCrudService, type ResourcePolicy } from '../../common/crud';
 import { AppRole } from '../../constants';
+import type { AccessContext } from '../../common/access';
 import { NotificationsService } from '../notifications/notifications.service';
 import type { WriteContext } from '../../common/crud';
 import { InvoiceEntity } from './entities/invoice.entity';
+import { InvoiceItemEntity } from './entities/invoice-item.entity';
+import { PaymentEntity } from './entities/payment.entity';
 
 /** invoices: staff see all; a portal customer sees their own clients' invoices (resources.md). */
 export const INVOICE_POLICY: ResourcePolicy = {
@@ -50,6 +53,34 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
    * Ports `recalc_invoice_totals`: subtotal from the items, then tax and total from the
    * invoice's own rate and discount. Runs inside the caller's transaction.
    */
+  /** Portal detail: a customer's invoice with its line items and payment history. */
+  async portalDetail(
+    access: AccessContext,
+    id: string,
+  ): Promise<{
+    invoice: InvoiceEntity;
+    items: InvoiceItemEntity[];
+    payments: PaymentEntity[];
+  }> {
+    const invoice = await this.dataSource
+      .getRepository(InvoiceEntity)
+      .findOne({ where: { id } });
+    if (
+      !invoice ||
+      !invoice.clientId ||
+      !access.portalClientIds.includes(invoice.clientId)
+    ) {
+      throw new NotFoundException('Invoice not found');
+    }
+    const items = await this.dataSource
+      .getRepository(InvoiceItemEntity)
+      .find({ where: { invoiceId: id }, order: { position: 'ASC' } });
+    const payments = await this.dataSource
+      .getRepository(PaymentEntity)
+      .find({ where: { invoiceId: id }, order: { paidAt: 'DESC' } });
+    return { invoice, items, payments };
+  }
+
   async recalculateTotals(
     manager: EntityManager,
     invoiceId: string,

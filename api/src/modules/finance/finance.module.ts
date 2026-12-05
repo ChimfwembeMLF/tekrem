@@ -27,6 +27,7 @@ import {
 } from './finance-ledger.service';
 import { RemittancesService } from './remittances.service';
 import { RemittancesController } from './remittances.controller';
+import { InvoicesPortalController } from './invoices-portal.controller';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { RemittancesController } from './remittances.controller';
       service: FinanceLedgerService,
     }),
     RemittancesController,
+    InvoicesPortalController,
   ],
   providers: [
     InvoicesService,

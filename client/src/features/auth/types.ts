@@ -28,6 +28,7 @@ export interface CurrentUser {
   fullName: string;
   avatarUrl: string | null;
   jobTitle: string | null;
+  phone?: string | null;
   roles: AppRole[];
   isStaff: boolean;
   isAdmin: boolean;

@@ -53,6 +53,18 @@ export function me(): Promise<CurrentUser> {
   return apiClient.get<CurrentUser>("/auth/me");
 }
 
+export interface UpdateProfileInput {
+  fullName?: string;
+  jobTitle?: string | null;
+  phone?: string | null;
+  avatarUrl?: string | null;
+}
+
+/** Self-service profile edit for the signed-in user. Returns the refreshed `me` view. */
+export function updateProfile(input: UpdateProfileInput): Promise<CurrentUser> {
+  return apiClient.patch<CurrentUser>("/auth/me", input);
+}
+
 export interface SessionInfo {
   id: string;
   userAgent: string | null;

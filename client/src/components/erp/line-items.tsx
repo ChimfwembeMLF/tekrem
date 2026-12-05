@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Loader2 } from "lucide-react";
+import { Plus, Trash2, Loader2, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,9 +61,49 @@ export function LineItems({
   });
   const inventoryRows = (itemPicker ? inventory.data?.data : undefined) ?? [];
 
-  const { create, remove } = useResourceMutations(resource);
+  const { create, remove, update } = useResourceMutations(resource);
 
   const refreshAll = () => queryClient.invalidateQueries();
+
+  // In-row inline editing of an existing line item.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [edit, setEdit] = useState<Record<string, any>>({});
+
+  const startEdit = (it: any) => {
+    setEditingId(it.id);
+    setEdit({
+      description: it.description ?? "",
+      quantity: String(it.quantity ?? ""),
+      price: String(it[priceColumn] ?? ""),
+    });
+  };
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEdit({});
+  };
+  const editLineTotal = Number((Number(edit.quantity || 0) * Number(edit.price || 0)).toFixed(2));
+  const saveEdit = (id: string) => {
+    if (!edit.description?.trim()) return toast.error("Add a description");
+    update.mutate(
+      {
+        id,
+        body: {
+          description: edit.description,
+          quantity: Number(edit.quantity || 0),
+          [priceColumn]: Number(edit.price || 0),
+          lineTotal: editLineTotal,
+        },
+      },
+      {
+        onSuccess: () => {
+          cancelEdit();
+          refreshAll();
+          toast.success("Line item updated");
+        },
+        onError: (error) => toast.error(errorMessage(error, "Could not update line item")),
+      },
+    );
+  };
 
   const onAdd = () => {
     const quantity = Number(draft.quantity || 0);
@@ -116,26 +156,88 @@ export function LineItems({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((it: any) => (
-              <TableRow key={it.id}>
-                <TableCell>{it.description}</TableCell>
-                <TableCell className="text-right">{it.quantity}</TableCell>
-                <TableCell className="text-right">{money(it[priceColumn], currency)}</TableCell>
-                <TableCell className="text-right">{money(it.lineTotal, currency)}</TableCell>
-                {!readOnly && (
-                  <TableCell className="text-right">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-8 w-8 text-destructive"
-                      onClick={() => onRemove(it.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+            {rows.map((it: any) =>
+              editingId === it.id ? (
+                <TableRow key={it.id}>
+                  <TableCell>
+                    <Input
+                      value={edit.description ?? ""}
+                      onChange={(e) => setEdit({ ...edit, description: e.target.value })}
+                    />
                   </TableCell>
-                )}
-              </TableRow>
-            ))}
+                  <TableCell className="text-right">
+                    <Input
+                      className="ml-auto w-20 text-right"
+                      type="number"
+                      step="any"
+                      value={edit.quantity ?? ""}
+                      onChange={(e) => setEdit({ ...edit, quantity: e.target.value })}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Input
+                      className="ml-auto w-28 text-right"
+                      type="number"
+                      step="any"
+                      value={edit.price ?? ""}
+                      onChange={(e) => setEdit({ ...edit, price: e.target.value })}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right font-medium">
+                    {money(editLineTotal, currency)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8 text-emerald-500"
+                        disabled={update.isPending}
+                        onClick={() => saveEdit(it.id)}
+                      >
+                        {update.isPending ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8"
+                        onClick={cancelEdit}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                <TableRow
+                  key={it.id}
+                  className={!readOnly ? "cursor-pointer" : undefined}
+                  title={!readOnly ? "Double-tap to edit" : undefined}
+                  onDoubleClick={!readOnly ? () => startEdit(it) : undefined}
+                >
+                  <TableCell>{it.description}</TableCell>
+                  <TableCell className="text-right">{it.quantity}</TableCell>
+                  <TableCell className="text-right">{money(it[priceColumn], currency)}</TableCell>
+                  <TableCell className="text-right">{money(it.lineTotal, currency)}</TableCell>
+                  {!readOnly && (
+                    <TableCell className="text-right">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8 text-destructive"
+                        onClick={() => onRemove(it.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ),
+            )}
             {!items.isLoading && rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={readOnly ? 4 : 5} className="py-8 text-center text-sm text-muted-foreground">
@@ -147,29 +249,80 @@ export function LineItems({
         </Table>
 
         <div className="space-y-2 p-4 md:hidden">
-          {rows.map((it: any) => (
-            <div key={it.id} className="rounded-xl border border-border p-3">
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 text-sm">{it.description}</p>
-                {!readOnly && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 shrink-0 text-destructive"
-                    onClick={() => onRemove(it.id)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                )}
+          {rows.map((it: any) =>
+            editingId === it.id ? (
+              <div key={it.id} className="space-y-2 rounded-xl border border-primary/40 p-3">
+                <Input
+                  placeholder="Description"
+                  value={edit.description ?? ""}
+                  onChange={(e) => setEdit({ ...edit, description: e.target.value })}
+                />
+                <div className="flex gap-2">
+                  <Input
+                    className="w-24"
+                    type="number"
+                    step="any"
+                    placeholder="Qty"
+                    value={edit.quantity ?? ""}
+                    onChange={(e) => setEdit({ ...edit, quantity: e.target.value })}
+                  />
+                  <Input
+                    className="flex-1"
+                    type="number"
+                    step="any"
+                    placeholder="Price"
+                    value={edit.price ?? ""}
+                    onChange={(e) => setEdit({ ...edit, price: e.target.value })}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium">{money(editLineTotal, currency)}</span>
+                  <div className="flex gap-2">
+                    <Button size="sm" disabled={update.isPending} onClick={() => saveEdit(it.id)}>
+                      {update.isPending ? (
+                        <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Check className="mr-1 h-3.5 w-3.5" />
+                      )}
+                      Save
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={cancelEdit}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
               </div>
-              <div className="mt-1 flex justify-between text-xs text-muted-foreground">
-                <span>
-                  {it.quantity} × {money(it[priceColumn], currency)}
-                </span>
-                <span className="font-medium text-foreground">{money(it.lineTotal, currency)}</span>
+            ) : (
+              <div
+                key={it.id}
+                className="rounded-xl border border-border p-3"
+                title={!readOnly ? "Double-tap to edit" : undefined}
+                onDoubleClick={!readOnly ? () => startEdit(it) : undefined}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 text-sm">{it.description}</p>
+                  {!readOnly && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7 shrink-0 text-destructive"
+                      onClick={() => onRemove(it.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+                <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+                  <span>
+                    {it.quantity} × {money(it[priceColumn], currency)}
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {money(it.lineTotal, currency)}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            ),
+          )}
           {!items.isLoading && rows.length === 0 && (
             <p className="py-4 text-center text-sm text-muted-foreground">No line items yet.</p>
           )}

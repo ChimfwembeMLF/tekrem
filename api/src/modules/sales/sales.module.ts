@@ -8,6 +8,7 @@ import { QuoteEntity } from './entities/quote.entity';
 import { QuoteItemEntity } from './entities/quote-item.entity';
 import { QUOTE_POLICY, QuotesService } from './quotes.service';
 import { QUOTE_ITEM_POLICY, QuoteItemsService } from './quote-items.service';
+import { QuotesPortalController } from './quotes-portal.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([QuoteEntity, QuoteItemEntity])],
@@ -26,6 +27,7 @@ import { QUOTE_ITEM_POLICY, QuoteItemsService } from './quote-items.service';
       createDto: CreateQuoteItemDto,
       updateDto: UpdateQuoteItemDto,
     }),
+    QuotesPortalController,
   ],
   providers: [QuotesService, QuoteItemsService],
   exports: [QuotesService, QuoteItemsService],

@@ -21,6 +21,9 @@ export class CurrentUserDto {
   @ApiPropertyOptional({ nullable: true, type: String })
   jobTitle: string | null;
 
+  @ApiPropertyOptional({ nullable: true, type: String })
+  phone: string | null;
+
   @ApiProperty({ enum: AppRole, enumName: 'AppRole', isArray: true })
   roles: AppRole[];
 
@@ -42,6 +45,7 @@ export class CurrentUserDto {
     this.fullName = user.fullName;
     this.avatarUrl = user.avatarUrl;
     this.jobTitle = user.jobTitle;
+    this.phone = user.phone;
     this.roles = access.roles;
     this.isStaff = access.isStaff;
     this.isAdmin = access.isAdmin;
