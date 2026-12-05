@@ -1,19 +1,23 @@
 # =========================================================================
-# Tekrem — Dokploy Compose deployment (nginx-reverse-proxy architecture,
-# modelled on the mako stack).
+# Tekrem — Dokploy Compose deployment (two-domain architecture).
 #
-# A single `nginx` entrypoint serves everything on ONE origin:
-#   /api/*  ->  api  (NestJS, prefix /api/v1, Swagger at /api/docs)
-#   /*      ->  web  (TanStack Start SSR server)
-# Same-origin is required: the client calls /api/v1 and the refresh cookie is
-# scoped to /api/v1/auth with SameSite=Lax.
+# Each service gets its own domain; the browser talks to both directly:
+#   web  (TanStack Start SSR)  ->  https://tekreminnovations.com
+#   api  (NestJS, prefix /api/v1, Swagger at /api/docs)  ->  https://api.tekreminnovations.com
+# The web client calls the API cross-origin (set VITE_API_BASE_URL), and the API
+# allows the web origin via CORS_ORIGINS. web + api share the tekreminnovations.com
+# site, so the SameSite=Lax refresh cookie still works.
 #
-# ROUTING / TLS: do NOT add Traefik labels here. In Dokploy, open this stack ->
-# the `nginx` service -> Domains, add your domain with Container Port 80 and
-# enable HTTPS. Dokploy injects the Traefik labels and manages the certificate.
-# (Use a subdomain, e.g. erp.tekreminnovations.com — the apex is the marketing site.)
+# ROUTING / TLS: do NOT add Traefik labels here. In Dokploy, open this stack and
+# add a domain to EACH service:
+#   - `web` -> tekreminnovations.com      (Container Port 3000, HTTPS)
+#   - `api` -> api.tekreminnovations.com  (Container Port 3000, HTTPS)
+# Dokploy injects the Traefik labels and manages the certificates.
 #
 # Set the variables from .env.example in the Dokploy project's Environment tab.
+# Required for this layout: VITE_API_BASE_URL=https://api.tekreminnovations.com/api/v1,
+# APP_URL=https://tekreminnovations.com, CORS_ORIGINS=https://tekreminnovations.com[,...].
+# VITE_API_BASE_URL is baked in at BUILD time — rebuild the web service to change it.
 # =========================================================================
 
 name: tekrem
@@ -27,17 +31,14 @@ services:
       args:
         # VITE_* is baked in at build time; rebuild to change it.
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-        # Empty = same-origin (/api/v1) via nginx. For a separate API domain set
-        # VITE_API_BASE_URL=https://api.tekreminnovations.com/api/v1 in the Dokploy env.
+        # The API's own domain, e.g. https://api.tekreminnovations.com/api/v1
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: "3000"
-    # `dokploy-network` lets Traefik route this service's own domain to it (two-domain
-    # setup, container port 3000). Harmless when nginx fronts everything instead.
+    # dokploy-network lets Traefik route this service's domain to it (port 3000).
     networks:
-      - internal
       - dokploy-network
 
   # ---- API: NestJS (internal + dokploy-network to reach the database) ----
@@ -85,26 +86,6 @@ services:
       # --- AI (optional) ---
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
-    networks:
-      - internal
-      - dokploy-network
-
-  # ---- Nginx: single public entrypoint (SAME-ORIGIN setup only) ----------
-  # Needed ONLY for the one-domain architecture: assign the domain to THIS
-  # service (container port 80) and leave VITE_API_BASE_URL empty.
-  #
-  # TWO-DOMAIN setup (api.tekreminnovations.com): you do NOT need nginx. Instead,
-  # in Dokploy assign a domain to `web` (port 3000) and another to `api` (port
-  # 3000), set VITE_API_BASE_URL + CORS_ORIGINS, and remove this service (or run
-  # `docker compose up web api`).
-  nginx:
-    image: nginx:stable-alpine
-    restart: unless-stopped
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      - web
-      - api
     networks:
       - internal
       - dokploy-network
