@@ -5,6 +5,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -12,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
+import { SupportWidget } from "@/components/support/support-widget";
 import { sessionStore } from "@/features/auth";
 
 function NotFoundComponent() {
@@ -131,6 +133,10 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Clients only: shown on public pages and in the client portal (where it files tickets under
+  // the signed-in client). Never in the staff back-office (/app), nor on /embed (the widget itself).
+  const showSupport = !/^\/(app|embed)(\/|$)/.test(pathname);
 
   useEffect(() => {
     let previous = sessionStore.getSnapshot().status;
@@ -147,6 +153,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
+      {showSupport && <SupportWidget />}
       <Toaster richColors position="top-right" />
     </QueryClientProvider>
   );

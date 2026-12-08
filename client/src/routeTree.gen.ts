@@ -21,6 +21,7 @@ import { Route as AuthIndexRouteImport } from './routes/auth.index'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
 import { Route as AuthVerifyRouteImport } from './routes/auth.verify'
+import { Route as EmbedSupportRouteImport } from './routes/embed.support'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAssetsRouteImport } from './routes/_authenticated/app.assets'
 import { Route as AuthenticatedAppClientsRouteImport } from './routes/_authenticated/app.clients'
@@ -131,6 +132,11 @@ const AuthVerifyRoute = AuthVerifyRouteImport.update({
   id: '/verify',
   path: '/verify',
   getParentRoute: () => AuthRoute,
+} as any)
+const EmbedSupportRoute = EmbedSupportRouteImport.update({
+  id: '/embed/support',
+  path: '/embed/support',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
@@ -436,6 +442,7 @@ export interface FileRoutesByFullPath {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/embed/support': typeof EmbedSupportRoute
   '/auth/': typeof AuthIndexRoute
   '/app/assets': typeof AuthenticatedAppAssetsRouteWithChildren
   '/app/clients': typeof AuthenticatedAppClientsRouteWithChildren
@@ -497,6 +504,7 @@ export interface FileRoutesByTo {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/embed/support': typeof EmbedSupportRoute
   '/auth': typeof AuthIndexRoute
   '/app/assets': typeof AuthenticatedAppAssetsRouteWithChildren
   '/app/clients': typeof AuthenticatedAppClientsRouteWithChildren
@@ -563,6 +571,7 @@ export interface FileRoutesById {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify': typeof AuthVerifyRoute
+  '/embed/support': typeof EmbedSupportRoute
   '/auth/': typeof AuthIndexRoute
   '/_authenticated/app/assets': typeof AuthenticatedAppAssetsRouteWithChildren
   '/_authenticated/app/clients': typeof AuthenticatedAppClientsRouteWithChildren
@@ -629,6 +638,7 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/reset-password'
     | '/auth/verify'
+    | '/embed/support'
     | '/auth/'
     | '/app/assets'
     | '/app/clients'
@@ -690,6 +700,7 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/reset-password'
     | '/auth/verify'
+    | '/embed/support'
     | '/auth'
     | '/app/assets'
     | '/app/clients'
@@ -755,6 +766,7 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/reset-password'
     | '/auth/verify'
+    | '/embed/support'
     | '/auth/'
     | '/_authenticated/app/assets'
     | '/_authenticated/app/clients'
@@ -816,6 +828,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  EmbedSupportRoute: typeof EmbedSupportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -903,6 +916,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/verify'
       preLoaderRoute: typeof AuthVerifyRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/embed/support': {
+      id: '/embed/support'
+      path: '/embed/support'
+      fullPath: '/embed/support'
+      preLoaderRoute: typeof EmbedSupportRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app/': {
       id: '/_authenticated/app/'
@@ -1589,6 +1609,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  EmbedSupportRoute: EmbedSupportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

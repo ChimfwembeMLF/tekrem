@@ -5229,6 +5229,56 @@
         ]
       }
     },
+    "/api/v1/support/public": {
+      "post": {
+        "operationId": "SupportPublicController_submit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePublicTicketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Submit a support ticket anonymously (embed widget).",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/api/v1/support/public/status": {
+      "post": {
+        "operationId": "SupportPublicController_status",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupPublicTicketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Look up a ticket status by reference + email (embed widget).",
+        "tags": [
+          "support"
+        ]
+      }
+    },
     "/api/v1/support-tickets": {
       "get": {
         "operationId": "SupportTicketsController_list",
@@ -9580,6 +9630,59 @@
             "type": "string"
           }
         }
+      },
+      "CreatePublicTicketDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "subject"
+        ]
+      },
+      "LookupPublicTicketDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "TKT-2026-000123"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "email"
+        ]
       },
       "CreateSupportTicketDto": {
         "type": "object",

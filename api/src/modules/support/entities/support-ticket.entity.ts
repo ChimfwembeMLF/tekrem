@@ -24,6 +24,17 @@ export class SupportTicketEntity extends AbstractEntity {
   @Column({ type: 'text', nullable: true })
   category: string | null;
 
+  /** Submitter contact for anonymous/embedded tickets (no client account required). */
+  @Column({ type: 'text', nullable: true })
+  contactName: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  contactEmail: string | null;
+
+  /** Which system the ticket came from (e.g. the embed widget's data-source). */
+  @Column({ type: 'text', nullable: true })
+  source: string | null;
+
   @Column({ type: 'enum', enum: PriorityLevel, default: PriorityLevel.MEDIUM })
   priority: PriorityLevel;
 

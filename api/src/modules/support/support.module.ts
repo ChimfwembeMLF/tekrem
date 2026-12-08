@@ -11,10 +11,12 @@ import {
   SUPPORT_TICKET_POLICY,
   SupportTicketsService,
 } from './support-tickets.service';
+import { SupportPublicController } from './support-public.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([SupportTicketEntity])],
   controllers: [
+    SupportPublicController,
     createCrudController({
       path: 'support-tickets',
       policy: SUPPORT_TICKET_POLICY,
