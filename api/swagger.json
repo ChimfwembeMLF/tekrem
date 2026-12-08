@@ -5229,6 +5229,31 @@
         ]
       }
     },
+    "/api/v1/support/public/assist": {
+      "post": {
+        "operationId": "SupportPublicController_assist",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistSupportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Turn a free-text message into a draft ticket (AI, embed widget).",
+        "tags": [
+          "support"
+        ]
+      }
+    },
     "/api/v1/support/public": {
       "post": {
         "operationId": "SupportPublicController_submit",
@@ -9630,6 +9655,20 @@
             "type": "string"
           }
         }
+      },
+      "AssistSupportDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
       },
       "CreatePublicTicketDto": {
         "type": "object",

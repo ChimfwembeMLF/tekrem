@@ -3,7 +3,9 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { PublicRoute } from '../../decorators';
 import { AuthThrottlerGuard } from '../../guards';
+import { AiService } from '../ai/ai.service';
 import {
+  AssistSupportDto,
   CreatePublicTicketDto,
   LookupPublicTicketDto,
 } from './dtos/public-ticket.dto';
@@ -16,7 +18,19 @@ import { SupportTicketsService } from './support-tickets.service';
 @ApiTags('support')
 @Controller('support')
 export class SupportPublicController {
-  constructor(private readonly tickets: SupportTicketsService) {}
+  constructor(
+    private readonly tickets: SupportTicketsService,
+    private readonly ai: AiService,
+  ) {}
+
+  @Post('public/assist')
+  @PublicRoute()
+  @UseGuards(AuthThrottlerGuard)
+  @ApiOperation({ summary: 'Turn a free-text message into a draft ticket (AI, embed widget).' })
+  async assist(@Body() dto: AssistSupportDto) {
+    const draft = await this.ai.structureSupport(dto.text, dto.category);
+    return draft ? { ok: true as const, ...draft } : { ok: false as const };
+  }
 
   @Post('public')
   @PublicRoute()

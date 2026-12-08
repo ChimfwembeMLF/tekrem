@@ -54,6 +54,21 @@ export class CreatePublicTicketDto {
   source?: string;
 }
 
+/** Free-text support message to be structured into a draft ticket by AI. */
+export class AssistSupportDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(5)
+  @MaxLength(2000)
+  text: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  category?: string;
+}
+
 /** Anonymous status lookup: ticket reference + the email it was submitted with. */
 export class LookupPublicTicketDto {
   @ApiProperty({ example: 'TKT-2026-000123' })

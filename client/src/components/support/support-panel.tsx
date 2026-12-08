@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, CheckCircle2, Loader2, LifeBuoy, X } from "lucide-react";
+import { ArrowRight, ArrowLeft, CheckCircle2, Loader2, LifeBuoy, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,13 @@ interface TicketStatusResult {
 
 const DONE = new Set(["resolved", "closed"]);
 
+const INTENTS = [
+  { key: "billing", label: "Billing", priority: "high" },
+  { key: "technical", label: "A problem", priority: "high" },
+  { key: "service_request", label: "A change", priority: "medium" },
+  { key: "general", label: "Something else", priority: "low" },
+] as const;
+
 export interface SupportPanelProps {
   source?: string;
   category?: string;
@@ -34,30 +41,77 @@ export interface SupportPanelProps {
   onClose?: () => void;
 }
 
-/** The support request form + status lookup, shared by the /embed page and the floating widget. */
+/** Interactive support intake (chips + AI-structured box → review) + status lookup. */
 export function SupportPanel({ source, category, accent, title, onClose }: SupportPanelProps) {
   const qc = useQueryClient();
   const { user } = useSession();
-  // A signed-in portal client: file under their account instead of asking for name/email.
   const clientId = user?.portalClientIds?.[0] ?? null;
   const authed = Boolean(clientId);
 
   const [mode, setMode] = useState<"new" | "status">("new");
+  const [step, setStep] = useState<"compose" | "review" | "done">("compose");
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  // Compose
+  const [text, setText] = useState("");
+  const [intent, setIntent] = useState<string>("");
+  const [assisting, setAssisting] = useState(false);
+
+  // Review (editable draft)
   const [subject, setSubject] = useState("");
   const [priority, setPriority] = useState("medium");
   const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [aiUsed, setAiUsed] = useState(false);
+
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [ticket, setTicket] = useState<string | null>(null);
 
+  // Status lookup
   const [reference, setReference] = useState("");
   const [lookupEmail, setLookupEmail] = useState("");
   const [lookupState, setLookupState] = useState<"idle" | "checking" | "error">("idle");
   const [lookupError, setLookupError] = useState("");
   const [result, setResult] = useState<TicketStatusResult | null>(null);
+
+  const resolvedCategory = intent || category || "general";
+
+  const toReview = async () => {
+    if (text.trim().length < 5) return setError("Tell us a bit more so we can help.");
+    setError("");
+    setAssisting(true);
+    const fallback = () => {
+      setSubject(text.trim().replace(/\s+/g, " ").slice(0, 80));
+      setDescription(text.trim());
+      setPriority(INTENTS.find((i) => i.key === intent)?.priority ?? "medium");
+      setAiUsed(false);
+    };
+    try {
+      const r = await apiClient.post<{
+        ok: boolean;
+        subject?: string;
+        priority?: string;
+        description?: string;
+      }>("/support/public/assist", {
+        text: text.trim(),
+        category: resolvedCategory,
+      });
+      if (r.ok && r.subject) {
+        setSubject(r.subject);
+        setDescription(r.description || text.trim());
+        setPriority(r.priority || INTENTS.find((i) => i.key === intent)?.priority || "medium");
+        setAiUsed(true);
+      } else {
+        fallback();
+      }
+    } catch {
+      fallback();
+    } finally {
+      setAssisting(false);
+      setStep("review");
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,16 +121,15 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setError("Enter a valid email.");
     }
     setError("");
-    setStatus("sending");
+    setSending(true);
     try {
       let ref: string;
       if (authed) {
-        // Signed-in client: file under their account so it appears in their portal.
         const row = await createRecord<{ id: string; ticketNumber: string }>("support-tickets", {
           subject: subject.trim(),
           description: description.trim() || undefined,
           priority,
-          category: category || "general",
+          category: resolvedCategory,
           clientId,
         });
         ref = row.ticketNumber;
@@ -88,17 +141,28 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
           subject: subject.trim(),
           description: description.trim() || undefined,
           priority,
-          category: category || undefined,
+          category: resolvedCategory,
           source: source || undefined,
         });
         ref = res.ticketNumber;
       }
       setTicket(ref);
-      setStatus("done");
+      setStep("done");
     } catch (err) {
-      setStatus("error");
       setError(err instanceof ApiError ? err.message : "Could not send your request. Please try again.");
+    } finally {
+      setSending(false);
     }
+  };
+
+  const restart = () => {
+    setStep("compose");
+    setText("");
+    setIntent("");
+    setSubject("");
+    setDescription("");
+    setTicket(null);
+    setError("");
   };
 
   const lookup = async (e: React.FormEvent) => {
@@ -118,9 +182,7 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
       setLookupState("idle");
     } catch (err) {
       setLookupState("error");
-      setLookupError(
-        err instanceof ApiError ? err.message : "Could not check that request. Please try again.",
-      );
+      setLookupError(err instanceof ApiError ? err.message : "Could not check that request.");
     }
   };
 
@@ -135,7 +197,7 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
         </span>
         <div className="flex-1">
           <h2 className="font-display text-lg font-semibold leading-none">{title || "Get support"}</h2>
-          <p className="text-xs text-muted-foreground">We usually reply within one business day.</p>
+          <p className="text-xs text-muted-foreground">Tell us what you need — we'll shape the rest.</p>
         </div>
         {onClose && (
           <button
@@ -186,34 +248,18 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
           <form onSubmit={lookup} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="ref">Request reference</Label>
-              <Input
-                id="ref"
-                placeholder="TKT-2026-000123"
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
-              />
+              <Input id="ref" placeholder="TKT-2026-000123" value={reference} onChange={(e) => setReference(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="lemail">Email used</Label>
-              <Input
-                id="lemail"
-                type="email"
-                value={lookupEmail}
-                onChange={(e) => setLookupEmail(e.target.value)}
-              />
+              <Input id="lemail" type="email" value={lookupEmail} onChange={(e) => setLookupEmail(e.target.value)} />
             </div>
             {lookupError && <p className="text-sm text-destructive">{lookupError}</p>}
-            <Button
-              type="submit"
-              className="w-full text-white"
-              style={accent ? { background: accent } : undefined}
-              disabled={lookupState === "checking"}
-            >
+            <Button type="submit" className="w-full text-white" style={accent ? { background: accent } : undefined} disabled={lookupState === "checking"}>
               {lookupState === "checking" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Check status
             </Button>
           </form>
-
           {result && (
             <div className="rounded-xl border border-border p-4">
               <div className="flex items-center justify-between gap-2">
@@ -234,7 +280,7 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
             </div>
           )}
         </div>
-      ) : status === "done" ? (
+      ) : step === "done" ? (
         <div className="py-4 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
           <h3 className="mt-3 font-display text-lg font-semibold">Request received</h3>
@@ -245,15 +291,7 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
               : ` We've emailed ${email} and our team will follow up.`}
           </p>
           <div className="mt-4 flex justify-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setStatus("idle");
-                setSubject("");
-                setDescription("");
-                setTicket(null);
-              }}
-            >
+            <Button variant="outline" onClick={restart}>
               Submit another
             </Button>
             {authed && (
@@ -265,8 +303,13 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
             )}
           </div>
         </div>
-      ) : (
+      ) : step === "review" ? (
         <form onSubmit={submit} className="space-y-3">
+          {aiUsed && (
+            <p className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">
+              <Sparkles className="h-3.5 w-3.5" /> We drafted this from your message — edit anything before sending.
+            </p>
+          )}
           {!authed && (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -292,21 +335,73 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="desc">How can we help?</Label>
+            <Label htmlFor="desc">Details</Label>
             <Textarea id="desc" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
+          <div className="flex gap-2">
+            <Button type="button" variant="ghost" onClick={() => setStep("compose")}>
+              <ArrowLeft className="mr-1 h-4 w-4" /> Back
+            </Button>
+            <Button
+              type="submit"
+              className="flex-1 text-white"
+              style={accent ? { background: accent } : undefined}
+              disabled={sending}
+            >
+              {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Send request
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <div className="space-y-3">
+          <div>
+            <Label>What's this about?</Label>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {INTENTS.map((i) => {
+                const active = intent === i.key;
+                return (
+                  <button
+                    key={i.key}
+                    type="button"
+                    onClick={() => setIntent(active ? "" : i.key)}
+                    className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                      active
+                        ? "border-transparent text-white"
+                        : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }`}
+                    style={active ? { background: accent ?? "var(--primary, #6d28d9)" } : undefined}
+                  >
+                    {i.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="msg">Describe what you need</Label>
+            <Textarea
+              id="msg"
+              rows={5}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="e.g. Our invoice INV-204 looks wrong and it's holding up payment — can someone check it?"
+            />
+          </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
           <Button
-            type="submit"
+            type="button"
+            onClick={toReview}
             className="w-full text-white"
             style={accent ? { background: accent } : undefined}
-            disabled={status === "sending"}
+            disabled={assisting}
           >
-            {status === "sending" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Send request
+            {assisting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+            Continue
           </Button>
           <p className="text-center text-[11px] text-muted-foreground">Powered by Tekrem</p>
-        </form>
+        </div>
       )}
     </div>
   );

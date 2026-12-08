@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2, Copy, Check, LifeBuoy } from "lucide-react";
 import { useHolidays, useAddHoliday, useRemoveHoliday } from "@/features/holidays";
 import { authApi, GoogleSignInButton, useSession, useSignOut } from "@/features/auth";
 import {
@@ -151,7 +151,156 @@ function SettingsPage() {
 
       {/* Integrations (admin only) */}
       {isAdmin && <IntegrationsSettings />}
+
+      {/* Embeddable support widget (admin only) */}
+      {isAdmin && <SupportWidgetSettings />}
     </div>
+  );
+}
+
+function SupportWidgetSettings() {
+  const [source, setSource] = useState("");
+  const [color, setColor] = useState("#6d28d9");
+  const [title, setTitle] = useState("Get support");
+  const [category, setCategory] = useState("");
+  const [position, setPosition] = useState<"right" | "left">("right");
+  const [copied, setCopied] = useState(false);
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://tekreminnovations.com";
+
+  const attrs = [
+    `src="${origin}/embed/support.js"`,
+    source && `data-source="${source}"`,
+    `data-color="${color}"`,
+    title !== "Get support" && `data-title="${title}"`,
+    category && `data-category="${category}"`,
+    position === "left" && `data-position="left"`,
+    "async",
+  ].filter(Boolean);
+  const snippet = `<script ${attrs.join("\n        ")}></script>`;
+
+  const previewQs = new URLSearchParams();
+  if (source) previewQs.set("source", source);
+  if (color) previewQs.set("color", color);
+  if (title) previewQs.set("title", title);
+  if (category) previewQs.set("category", category);
+  const previewSrc = `${origin}/embed/support${previewQs.toString() ? `?${previewQs}` : ""}`;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      toast.success("Embed snippet copied");
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("Could not copy — select and copy manually");
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-display">
+          <LifeBuoy className="h-5 w-5" /> Support widget
+        </CardTitle>
+        <CardDescription>
+          Drop a floating support widget into any Tekrem system. It submits and tracks tickets here —
+          no setup on the other site.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="w-source">System name (source)</Label>
+            <Input
+              id="w-source"
+              placeholder="e.g. mako"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">Tags each ticket with where it came from.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="w-title">Panel title</Label>
+            <Input id="w-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="w-category">Default category (optional)</Label>
+            <Input
+              id="w-category"
+              placeholder="e.g. billing"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="w-color">Accent colour</Label>
+            <div className="flex items-center gap-2">
+              <input
+                id="w-color"
+                type="color"
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+                className="h-10 w-12 cursor-pointer rounded-md border border-border bg-transparent"
+              />
+              <Input value={color} onChange={(e) => setColor(e.target.value)} className="font-mono" />
+            </div>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Launcher position</Label>
+            <div className="flex gap-2">
+              {(["right", "left"] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPosition(p)}
+                  className={`rounded-full border px-4 py-1.5 text-sm capitalize transition-colors ${
+                    position === p
+                      ? "border-transparent bg-brand-gradient text-primary-foreground"
+                      : "border-border text-muted-foreground hover:bg-muted"
+                  }`}
+                >
+                  Bottom {p}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label>Embed snippet</Label>
+            <Button size="sm" variant="outline" onClick={copy}>
+              {copied ? <Check className="mr-1 h-4 w-4 text-emerald-500" /> : <Copy className="mr-1 h-4 w-4" />}
+              {copied ? "Copied" : "Copy"}
+            </Button>
+          </div>
+          <pre className="overflow-x-auto rounded-xl border border-border bg-muted/50 p-4 text-xs leading-relaxed">
+            <code>{snippet}</code>
+          </pre>
+          <p className="text-xs text-muted-foreground">
+            Paste before <code className="rounded bg-muted px-1">&lt;/body&gt;</code> on any page of the
+            other system. You can also link straight to{" "}
+            <a href={previewSrc} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+              the standalone support page
+            </a>
+            .
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Live preview</Label>
+          <div className="overflow-hidden rounded-xl border border-border">
+            <iframe
+              key={previewSrc}
+              src={previewSrc}
+              title="Support widget preview"
+              className="h-[560px] w-full bg-background"
+            />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
