@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   ArrowRight,
@@ -12,6 +13,14 @@ import {
   Users,
   MessageCircle,
   Sparkles,
+  CheckCircle2,
+  ChevronDown,
+  Compass,
+  PenTool,
+  Code2,
+  Bug,
+  Rocket,
+  Headset,
 } from "lucide-react";
 import logo from "@/assets/tekrem-logo.png";
 
@@ -111,15 +120,396 @@ const promises = [
   { value: "Plain talk", label: "zero buzzword bingo" },
 ];
 
+const faqs = [
+  {
+    q: "How does a project usually start?",
+    a: "A no-pressure chat. You tell us the idea (napkin sketch welcome), we ask the awkward questions, then come back with a simple plan, a timeline and a number — before you commit to anything.",
+  },
+  {
+    q: "What does it cost?",
+    a: "It depends on scope, but we quote in plain figures with no surprise line items. Small builds start lean; bigger systems are phased so you see value early and never pay for a big-bang you can't use.",
+  },
+  {
+    q: "Do you work with non-technical founders?",
+    a: "Most of our clients are. We translate the tech into plain language, make the trade-offs clear, and never make you feel silly for asking what a 'webhook' is.",
+  },
+  {
+    q: "Who owns the code?",
+    a: "You do. No lock-in, no hostage situations — the code, accounts and content are yours to take anywhere, any time.",
+  },
+  {
+    q: "What happens after launch?",
+    a: "We stick around. Support, fixes and the occasional 2am save are part of the deal — go-live is the start of the relationship, not the end.",
+  },
+  {
+    q: "Where are you based?",
+    a: "Lusaka, Zambia — and we work with clients across the region and beyond, remotely and in person.",
+  },
+];
+
 const navCls =
   "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
 
-// Subtle dotted-grid texture — the modern replacement for the old wave dividers.
+// Subtle dotted-grid texture.
 const dotGrid: React.CSSProperties = {
   backgroundImage:
     "radial-gradient(circle, rgba(13,58,105,0.07) 1px, transparent 1px)",
   backgroundSize: "26px 26px",
 };
+
+/** Fade + rise on scroll into view (degrades to shown if the observer never fires). */
+function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") return setShown(true);
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={`transition-all duration-700 ease-out motion-reduce:transition-none ${
+        shown ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
+
+const steps = [
+  {
+    icon: Compass,
+    title: "Discovery",
+    blurb: "We dig into the real problem, your users and what 'done' looks like — before a line of code.",
+    detail: "A short, sharp kick-off: goals, constraints and success metrics on one page, so everyone's building the same thing.",
+  },
+  {
+    icon: PenTool,
+    title: "Design",
+    blurb: "Wireframes and a clickable prototype you can poke at — no surprises at the end.",
+    detail: "You see and feel the product early. We iterate on the shape together while it's still cheap to change.",
+  },
+  {
+    icon: Code2,
+    title: "Build",
+    blurb: "We ship in small slices you can see every week — not one big reveal at the finish.",
+    detail: "Working software, demoed weekly. You steer as it takes shape, and nothing festers in the dark.",
+  },
+  {
+    icon: Bug,
+    title: "Test",
+    blurb: "We break it on purpose so your users don't have to find the sharp edges.",
+    detail: "Automated checks plus real-world testing across devices — performance, security and the awkward edge cases.",
+  },
+  {
+    icon: Rocket,
+    title: "Launch",
+    blurb: "Go-live with a calm checklist, not crossed fingers and a prayer.",
+    detail: "A planned release, rollback ready, monitoring on. The quiet kind of launch — the good kind.",
+  },
+  {
+    icon: Headset,
+    title: "Support",
+    blurb: "We stick around — fixes, tweaks and the occasional 2am save are part of the deal.",
+    detail: "Go-live is the start, not the end. Clear support, sensible SLAs, and a human who still replies.",
+  },
+];
+
+function ProcessSection() {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    const id = setInterval(() => setActive((i) => (i + 1) % steps.length), 3400);
+    return () => clearInterval(id);
+  }, [paused]);
+
+  const Current = steps[active].icon;
+  const fill = (active / (steps.length - 1)) * 100;
+
+  return (
+    <section id="process" className="border-t border-border bg-background py-24">
+      <div className="mx-auto max-w-6xl px-6">
+        <Reveal>
+          <SectionHeader
+            label="How we work"
+            title="From napkin to launch — no mystery"
+            desc="A simple, repeatable rhythm. You always know what's happening now and what's next."
+          />
+        </Reveal>
+
+        <Reveal delay={80}>
+          <div
+            className="mt-14"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+          >
+            {/* Stepper */}
+            <div className="relative">
+              {/* track + fill (desktop) */}
+              <div className="absolute left-0 right-0 top-6 hidden h-1 rounded-full bg-border md:block">
+                <div
+                  className="h-full rounded-full bg-brand-gradient transition-[width] duration-500 ease-out"
+                  style={{ width: `${fill}%` }}
+                />
+              </div>
+
+              <ol className="relative grid grid-cols-2 gap-6 sm:grid-cols-3 md:flex md:justify-between">
+                {steps.map((s, i) => {
+                  const done = i <= active;
+                  const isActive = i === active;
+                  return (
+                    <li key={s.title} className="flex flex-col items-center md:w-0 md:flex-1">
+                      <button
+                        type="button"
+                        onClick={() => setActive(i)}
+                        aria-pressed={isActive}
+                        className="flex flex-col items-center gap-2 focus:outline-none"
+                      >
+                        <span
+                          className={`grid h-12 w-12 place-items-center rounded-2xl border transition-all duration-300 ${
+                            done
+                              ? "border-transparent bg-brand-gradient text-white shadow-glow"
+                              : "border-border bg-card text-muted-foreground"
+                          } ${isActive ? "scale-110" : ""}`}
+                        >
+                          <s.icon className="h-5 w-5" />
+                        </span>
+                        <span
+                          className={`text-xs font-semibold transition-colors ${
+                            isActive ? "text-foreground" : "text-muted-foreground"
+                          }`}
+                        >
+                          {s.title}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+
+            {/* Active stage detail */}
+            <div className="mt-10 grid items-center gap-8 rounded-3xl border border-border bg-card p-8 shadow-elegant md:grid-cols-2 md:p-10">
+              <div key={active} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
+                  Step {active + 1} of {steps.length}
+                </span>
+                <h3 className="mt-4 font-display text-3xl font-bold tracking-tight">
+                  {steps[active].title}
+                </h3>
+                <p className="mt-3 text-lg text-muted-foreground">{steps[active].blurb}</p>
+                <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+                  {steps[active].detail}
+                </p>
+              </div>
+
+              {/* Animated visual */}
+              <div className="relative flex items-center justify-center">
+                <div className="pointer-events-none absolute h-48 w-48 rounded-full bg-primary/15 blur-3xl" />
+                <div
+                  key={active}
+                  className="relative grid h-36 w-36 place-items-center rounded-[2rem] bg-brand-gradient text-white shadow-glow animate-in zoom-in-75 fade-in duration-500"
+                >
+                  <Current className="h-16 w-16" />
+                  <span className="absolute inset-0 rounded-[2rem] ring-1 ring-white/20" />
+                </div>
+              </div>
+            </div>
+
+            {/* Progress dots / play hint */}
+            <div className="mt-6 flex items-center justify-center gap-2">
+              {steps.map((s, i) => (
+                <button
+                  key={s.title}
+                  type="button"
+                  aria-label={`Go to ${s.title}`}
+                  onClick={() => setActive(i)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    i === active ? "w-8 bg-brand-gradient" : "w-2 bg-border hover:bg-muted-foreground/40"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function SectionHeader({
+  label,
+  title,
+  desc,
+}: {
+  label: string;
+  title: ReactNode;
+  desc?: string;
+}) {
+  return (
+    <div className="mx-auto max-w-2xl text-center">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary-glow">
+        {label}
+      </p>
+      <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+        {title}
+      </h2>
+      {desc && <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{desc}</p>}
+    </div>
+  );
+}
+
+function Hero() {
+  const words = ["software", "websites", "brands", "systems"];
+  const [wi, setWi] = useState(0);
+  const [animate, setAnimate] = useState(true);
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setAnimate(false);
+    }
+    const id = setInterval(() => setWi((i) => (i + 1) % words.length), 2600);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <section className="relative overflow-hidden border-b border-border bg-background">
+      <div className="pointer-events-none absolute inset-0 opacity-60" style={dotGrid} />
+      <div className="relative mx-auto max-w-6xl px-6 pb-20 pt-20 lg:pt-28">
+        <Reveal>
+          <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            <span className="h-px w-10 bg-foreground/30" />
+            Software studio — Lusaka, Zambia
+          </div>
+        </Reveal>
+
+        <Reveal delay={60}>
+          <h1 className="mt-8 max-w-5xl font-display text-6xl font-extrabold leading-[0.92] tracking-tight sm:text-7xl lg:text-[5.5rem]">
+            We build the{" "}
+            <span className="relative inline-block whitespace-nowrap">
+              <span
+                key={wi}
+                className={`inline-block bg-brand-gradient bg-clip-text text-transparent ${
+                  animate ? "animate-in fade-in slide-in-from-bottom-2 duration-500" : ""
+                }`}
+              >
+                {words[wi]}
+              </span>
+              <span className="absolute -bottom-1 left-0 h-[6px] w-full rounded-full bg-brand-gradient opacity-80" />
+            </span>{" "}
+            that make your business hum.
+          </h1>
+        </Reveal>
+
+        <Reveal delay={130}>
+          <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
+            Minus the jargon, plus a little bit of fun. From a landing page to a whole ERP —
+            picked simple and built like it's ours.
+          </p>
+        </Reveal>
+
+        <Reveal delay={200}>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <Link to="/auth">
+              <Button
+                size="lg"
+                className="group h-13 gap-2 rounded-xl bg-brand-gradient px-7 text-base font-semibold text-white shadow-glow"
+              >
+                Kick the tyres — free trial
+                <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+              </Button>
+            </Link>
+            <a href="https://tekreminnovations.com" target="_blank" rel="noreferrer">
+              <Button
+                size="lg"
+                variant="outline"
+                className="h-13 gap-2 rounded-xl border-border bg-card px-7 text-base font-semibold"
+              >
+                <MessageCircle className="h-5 w-5" />
+                Tell us your idea
+              </Button>
+            </a>
+          </div>
+        </Reveal>
+
+        <Reveal delay={260}>
+          <ul className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+            {["No lock-in", "Plain language", "Humans who reply"].map((t) => (
+              <li key={t} className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary-glow" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+
+      </div>
+    </section>
+  );
+}
+
+function ServicesList() {
+  return (
+    <section id="services" className="border-t border-border bg-background py-24">
+      <div className="mx-auto max-w-6xl px-6">
+        <Reveal>
+          <div className="max-w-2xl">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary-glow">
+              What we make
+            </p>
+            <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+              A little bit of everything — done properly
+            </h2>
+          </div>
+        </Reveal>
+
+        <div className="mt-12 border-t border-border">
+          {services.map((s, i) => (
+            <Reveal key={s.title} delay={(i % 2) * 70}>
+              <div className="group grid grid-cols-[2.5rem_1fr] items-start gap-5 border-b border-border py-7 transition-colors hover:bg-card/60 sm:grid-cols-[4rem_1fr_auto] sm:items-center sm:gap-6">
+                <span className="font-display text-2xl font-bold tabular-nums text-muted-foreground/40 transition-colors group-hover:text-primary-glow sm:text-3xl">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  <h3 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight sm:text-[1.75rem]">
+                    <s.icon className="h-5 w-5 text-primary-glow" />
+                    {s.title}
+                  </h3>
+                  <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+                    {s.desc}
+                  </p>
+                </div>
+                <ArrowUpRight className="col-start-2 hidden h-6 w-6 text-muted-foreground transition-all duration-300 group-hover:translate-x-1 group-hover:text-foreground sm:col-auto sm:block" />
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function Landing() {
   return (
@@ -134,8 +524,14 @@ function Landing() {
             <a href="#services" className={navCls}>
               What we make
             </a>
+            <a href="#process" className={navCls}>
+              How we work
+            </a>
             <a href="#why" className={navCls}>
               Why Tekrem
+            </a>
+            <a href="#faq" className={navCls}>
+              FAQ
             </a>
             <a href="#contact" className={navCls}>
               Say hello
@@ -157,247 +553,98 @@ function Landing() {
       </header>
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-hero">
-        <div className="pointer-events-none absolute inset-0" style={dotGrid} />
-        {/* aurora blobs */}
-        <div className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-secondary/30 blur-3xl" />
-        <div className="pointer-events-none absolute -right-20 top-10 h-112 w-112 rounded-full bg-primary/15 blur-3xl" />
-
-        <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-6 pb-24 pt-20 lg:grid-cols-12 lg:pb-32 lg:pt-28">
-          {/* Copy */}
-          <div className="lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-4 py-1.5 text-sm font-medium text-foreground shadow-elegant backdrop-blur">
-              <Sparkles className="h-4 w-4 text-primary-glow" />
-              Software studio · Lusaka, Zambia
-            </span>
-
-            <h1 className="mt-6 font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-              Wild ideas,
-              <br />
-              <span className="text-gradient-brand">actually shipped.</span>
-            </h1>
-
-            <p className="mt-6 max-w-xl text-lg text-muted-foreground sm:text-xl">
-              We build the software, sites and systems that make your business
-              hum — minus the jargon, plus a little bit of fun.
-            </p>
-
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link to="/auth">
-                <Button
-                  size="lg"
-                  className="h-13 gap-2 rounded-full bg-brand-gradient px-7 text-base font-semibold text-white shadow-glow transition-transform duration-300 hover:scale-[1.03]"
-                >
-                  Kick the tyres — free trial
-                  <ArrowRight className="h-5 w-5" />
-                </Button>
-              </Link>
-              <a href="https://tekreminnovations.com" target="_blank" rel="noreferrer">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="h-13 gap-2 rounded-full border-border bg-card px-7 text-base font-semibold shadow-elegant transition-transform duration-300 hover:scale-[1.03]"
-                >
-                  <MessageCircle className="h-5 w-5" />
-                  Tell us your idea
-                </Button>
-              </a>
-            </div>
-
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary-glow" />
-                No lock-in
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
-                Plain language
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                Humans who reply
-              </span>
-            </div>
-          </div>
-
-          {/* Faux product window */}
-          <div className="relative lg:col-span-6">
-            <div className="relative rounded-2xl border border-border bg-card shadow-glow">
-              {/* window chrome */}
-              <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-                <span className="h-3 w-3 rounded-full bg-destructive/70" />
-                <span className="h-3 w-3 rounded-full bg-warning/80" />
-                <span className="h-3 w-3 rounded-full bg-success/80" />
-                <span className="ml-3 rounded-md bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-                  tekrem · workspace
-                </span>
-              </div>
-              {/* body */}
-              <div className="flex">
-                <div className="hidden w-16 flex-col items-center gap-4 border-r border-border bg-primary py-5 sm:flex">
-                  <img src={logo} alt="" className="h-6 w-auto brightness-0 invert" />
-                  <span className="h-8 w-8 rounded-lg bg-white/20" />
-                  <span className="h-8 w-8 rounded-lg bg-white/10" />
-                  <span className="h-8 w-8 rounded-lg bg-white/10" />
-                </div>
-                <div className="flex-1 space-y-4 p-5">
-                  <div className="flex items-center justify-between">
-                    <div className="h-3 w-24 rounded-full bg-foreground/80" />
-                    <div className="h-7 w-20 rounded-full bg-brand-gradient" />
-                  </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    {["bg-primary/10", "bg-secondary/25", "bg-primary-glow/10"].map(
-                      (c, i) => (
-                        <div key={i} className={`rounded-xl ${c} p-3`}>
-                          <div className="h-2 w-10 rounded-full bg-foreground/20" />
-                          <div className="mt-3 h-4 w-14 rounded-full bg-foreground/60" />
-                        </div>
-                      ),
-                    )}
-                  </div>
-                  {/* bar chart */}
-                  <div className="rounded-xl border border-border p-4">
-                    <div className="h-2 w-16 rounded-full bg-foreground/20" />
-                    <div className="mt-4 flex h-24 items-end gap-2">
-                      {[40, 65, 50, 80, 60, 95, 72].map((h, i) => (
-                        <div
-                          key={i}
-                          className="flex-1 rounded-t-md bg-brand-gradient"
-                          style={{ height: `${h}%`, opacity: 0.55 + i * 0.06 }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* floating accent chip */}
-            <div className="absolute -bottom-5 -left-5 hidden items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow-elegant sm:flex">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-success/15 text-success">
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <div className="text-left">
-                <div className="text-xs font-semibold">Shipped on Friday</div>
-                <div className="text-[11px] text-muted-foreground">not "soon™"</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Hero />
 
       {/* Services */}
-      <section id="services" className="border-t border-border bg-background py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="mb-14 max-w-2xl">
-            <span className="text-sm font-semibold uppercase tracking-wider text-primary-glow">
-              What we make
-            </span>
-            <h2 className="mt-3 font-display text-4xl font-bold tracking-tight md:text-5xl">
-              A little bit of everything — done properly
-            </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              From a landing page to a whole ERP, we pick the simplest thing that
-              works and build it like it's ours.
-            </p>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((s) => (
-              <div
-                key={s.title}
-                className="group relative overflow-hidden rounded-2xl border border-border bg-card p-7 shadow-elegant transition-all duration-300 hover:-translate-y-1 hover:shadow-glow"
-              >
-                <div
-                  className={`mb-5 grid h-12 w-12 place-items-center rounded-xl transition-colors duration-300 group-hover:bg-brand-gradient group-hover:text-white ${
-                    s.tint === "blue"
-                      ? "bg-primary/10 text-primary"
-                      : "bg-secondary/25 text-secondary-foreground"
-                  }`}
-                >
-                  <s.icon className="h-6 w-6" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold">{s.title}</h3>
-                <p className="text-[15px] leading-relaxed text-muted-foreground">
-                  {s.desc}
-                </p>
-                <div className="mt-5 flex items-center gap-1 text-sm font-semibold text-primary-glow opacity-0 transition-all duration-300 group-hover:translate-x-1 group-hover:opacity-100">
-                  Tell me more
-                  <ArrowUpRight className="h-4 w-4" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ServicesList />
+      {/* How we work — animated process */}
+      <ProcessSection />
 
       {/* Why Tekrem */}
-      <section
-        id="why"
-        className="relative overflow-hidden border-t border-border bg-muted/40 py-24"
-      >
+      <section id="why" className="relative overflow-hidden border-t border-border bg-muted/40 py-24">
         <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 rounded-full bg-secondary/20 blur-3xl" />
         <div className="relative mx-auto max-w-6xl px-6">
-          <div className="mb-14 max-w-2xl">
-            <span className="text-sm font-semibold uppercase tracking-wider text-primary-glow">
-              Why Tekrem
-            </span>
-            <h2 className="mt-3 font-display text-4xl font-bold tracking-tight md:text-5xl">
-              We're the good kind of nerds
-            </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Equal parts craft and common sense. We sweat the details so you
-              never have to learn what a "webhook" is.
-            </p>
-          </div>
+          <Reveal>
+            <SectionHeader
+              label="Why Tekrem"
+              title="We're the good kind of nerds"
+              desc="Equal parts craft and common sense. We sweat the details so you never have to learn what a 'webhook' is."
+            />
+          </Reveal>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            {why.map((w) => (
-              <div
-                key={w.title}
-                className="group rounded-2xl border border-border bg-card p-7 shadow-elegant transition-all duration-300 hover:-translate-y-1 hover:shadow-glow"
-              >
-                <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-brand-gradient text-white shadow-glow">
-                  <w.icon className="h-7 w-7" />
+          <div className="mt-14 grid gap-5 md:grid-cols-3">
+            {why.map((w, i) => (
+              <Reveal key={w.title} delay={i * 90}>
+                <div className="group relative h-full overflow-hidden rounded-2xl border border-border bg-card p-8 transition-colors duration-300 hover:border-primary-glow/60">
+                  <span className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-brand-gradient transition-transform duration-300 group-hover:scale-x-100" />
+                  <w.icon className="h-8 w-8 text-primary-glow" />
+                  <h3 className="mt-5 text-xl font-semibold">{w.title}</h3>
+                  <p className="mb-5 mt-2 text-[15px] leading-relaxed text-muted-foreground">{w.desc}</p>
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary-glow">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {w.tag}
+                  </span>
                 </div>
-                <h3 className="mb-2 text-xl font-semibold">{w.title}</h3>
-                <p className="mb-5 text-[15px] leading-relaxed text-muted-foreground">
-                  {w.desc}
-                </p>
-                <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-accent-foreground">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {w.tag}
-                </span>
-              </div>
+              </Reveal>
             ))}
           </div>
 
-          {/* promises strip */}
-          <div className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-4">
-            {promises.map((p) => (
-              <div key={p.label} className="bg-card p-6 text-center">
-                <div className="font-display text-2xl font-bold text-foreground">
-                  {p.value}
+          <Reveal delay={120}>
+            <div className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-4">
+              {promises.map((p) => (
+                <div key={p.label} className="bg-card p-6 text-center">
+                  <div className="font-display text-2xl font-bold text-foreground">{p.value}</div>
+                  <div className="mt-1 text-sm text-muted-foreground">{p.label}</div>
                 </div>
-                <div className="mt-1 text-sm text-muted-foreground">{p.label}</div>
-              </div>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="border-t border-border bg-background py-24">
+        <div className="mx-auto max-w-3xl px-6">
+          <Reveal>
+            <SectionHeader
+              label="Good questions"
+              title="The things people usually ask"
+              desc="Can't find it here? There's a support button in the corner — a real human answers."
+            />
+          </Reveal>
+
+          <div className="mt-12 space-y-3">
+            {faqs.map((f, i) => (
+              <Reveal key={f.q} delay={(i % 3) * 70}>
+                <details className="group rounded-2xl border border-border bg-card px-6 shadow-elegant open:shadow-glow">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180" />
+                  </summary>
+                  <p className="pb-6 text-[15px] leading-relaxed text-muted-foreground">{f.a}</p>
+                </details>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section id="contact" className="bg-background px-6 py-24">
-        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-primary px-6 py-20 text-center shadow-glow">
-          <div className="pointer-events-none absolute inset-0" style={dotGrid} />
-          <div className="pointer-events-none absolute -left-16 -top-16 h-72 w-72 rounded-full bg-secondary/40 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -right-10 h-80 w-80 rounded-full bg-primary-glow/30 blur-3xl" />
+      {/* Closing CTA — dark, mako-style */}
+      <section id="contact" className="bg-background px-6 pb-24">
+        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-foreground px-6 py-20 text-center text-background shadow-glow">
+          <div className="pointer-events-none absolute inset-0 opacity-50" style={dotGrid} />
+          <div className="pointer-events-none absolute -left-16 -top-16 h-72 w-72 rounded-full bg-primary/30 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -right-10 h-80 w-80 rounded-full bg-secondary/30 blur-3xl" />
 
           <div className="relative mx-auto max-w-2xl">
-            <h2 className="font-display text-4xl font-bold tracking-tight text-white md:text-5xl">
-              Got a half-baked idea? Perfect.
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary-glow">
+              Say hello
+            </p>
+            <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+              Got a half-baked idea?{" "}
+              <span className="text-gradient-brand">Perfect.</span>
             </h2>
-            <p className="mt-5 text-lg text-white/75">
+            <p className="mt-5 text-lg text-background/70">
               Bring us the napkin sketch, the "wouldn't it be cool if…", the thing
               you've been putting off. We'll figure out the rest together.
             </p>
@@ -406,24 +653,24 @@ function Landing() {
               <a href="https://tekreminnovations.com" target="_blank" rel="noreferrer">
                 <Button
                   size="lg"
-                  className="h-13 gap-2 rounded-full bg-white px-8 text-base font-semibold text-primary transition-transform duration-300 hover:scale-[1.03] hover:bg-white"
+                  className="group h-13 gap-2 rounded-xl bg-brand-gradient px-8 text-base font-semibold text-white shadow-glow"
                 >
                   Start something with us
-                  <ArrowRight className="h-5 w-5" />
+                  <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
                 </Button>
               </a>
               <Link to="/auth">
                 <Button
                   size="lg"
                   variant="outline"
-                  className="h-13 gap-2 rounded-full border-white/25 bg-white/10 px-8 text-base font-semibold text-white backdrop-blur transition-colors hover:bg-white/20 hover:text-white"
+                  className="h-13 gap-2 rounded-xl border-white/25 bg-white/10 px-8 text-base font-semibold text-white backdrop-blur transition-colors hover:bg-white/20 hover:text-white"
                 >
                   Staff sign in
                 </Button>
               </Link>
             </div>
 
-            <p className="mt-10 text-sm text-white/55">
+            <p className="mt-10 text-sm text-background/55">
               Made with too much coffee in Lusaka, Zambia ☕
             </p>
           </div>

@@ -10,8 +10,10 @@ import { AppRole, PriorityLevel, TicketStatus } from '../../constants';
 import { allocateDocumentNumber } from '../documents/allocate';
 import { ClientEntity } from '../crm/entities/client.entity';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MailService } from '../mail/mail.service';
 import { SupportTicketEntity } from './entities/support-ticket.entity';
 import type { CreatePublicTicketDto } from './dtos/public-ticket.dto';
+import type { EntityManager } from 'typeorm';
 
 /**
  * support-tickets: staff see all; a portal customer sees and raises tickets only for their own
@@ -39,6 +41,7 @@ export class SupportTicketsService extends BaseCrudService<SupportTicketEntity> 
   constructor(
     dataSource: DataSource,
     private readonly notifications: NotificationsService,
+    private readonly mail: MailService,
   ) {
     super(dataSource, {
       entity: SupportTicketEntity,
@@ -107,10 +110,32 @@ export class SupportTicketsService extends BaseCrudService<SupportTicketEntity> 
           category: 'support',
         },
       );
+      postCommit.push(() =>
+        this.mail.sendTicketReceived(dto.email.trim(), {
+          ticketNumber: row.ticketNumber,
+          subject: row.subject,
+          name: dto.name.trim(),
+        }),
+      );
       return row;
     });
     for (const cb of postCommit) await cb();
     return { ticketNumber: saved.ticketNumber, status: saved.status };
+  }
+
+  /** Email to notify the customer: the ticket's own contact, else the linked client's email. */
+  private async recipientEmail(
+    manager: EntityManager,
+    ticket: SupportTicketEntity,
+  ): Promise<string | null> {
+    if (ticket.contactEmail) return ticket.contactEmail;
+    if (ticket.clientId) {
+      const client = await manager
+        .getRepository(ClientEntity)
+        .findOne({ where: { id: ticket.clientId }, select: { email: true } });
+      return client?.email ?? null;
+    }
+    return null;
   }
 
   /**
@@ -200,6 +225,20 @@ export class SupportTicketsService extends BaseCrudService<SupportTicketEntity> 
       },
     );
     await this.notifyAssignee(created, write);
+
+    // Confirm receipt to a customer who raised the ticket themselves (portal self-service).
+    if (!write.access.isStaff) {
+      const email = await this.recipientEmail(write.manager, created);
+      if (email) {
+        write.afterCommit(() =>
+          this.mail.sendTicketReceived(email, {
+            ticketNumber: created.ticketNumber,
+            subject: created.subject,
+            name: created.contactName,
+          }),
+        );
+      }
+    }
   }
 
   protected async afterUpdate(
@@ -209,6 +248,18 @@ export class SupportTicketsService extends BaseCrudService<SupportTicketEntity> 
   ): Promise<void> {
     if (after.assigneeId && before.assigneeId !== after.assigneeId) {
       await this.notifyAssignee(after, write);
+    }
+    // Tell the customer when their request is resolved/closed.
+    if (!RESOLVED.has(before.status) && RESOLVED.has(after.status)) {
+      const email = await this.recipientEmail(write.manager, after);
+      if (email) {
+        write.afterCommit(() =>
+          this.mail.sendTicketResolved(email, {
+            ticketNumber: after.ticketNumber,
+            subject: after.subject,
+          }),
+        );
+      }
     }
   }
 

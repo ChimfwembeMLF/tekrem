@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { createCrudController } from '../../common/crud';
 import { AiModule } from '../ai/ai.module';
+import { MailModule } from '../mail/mail.module';
 import {
   CreateSupportTicketDto,
   UpdateSupportTicketDto,
@@ -15,7 +16,7 @@ import {
 import { SupportPublicController } from './support-public.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([SupportTicketEntity]), AiModule],
+  imports: [TypeOrmModule.forFeature([SupportTicketEntity]), AiModule, MailModule],
   controllers: [
     SupportPublicController,
     createCrudController({

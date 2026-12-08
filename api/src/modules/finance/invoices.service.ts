@@ -2,9 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 
 import { BaseCrudService, type ResourcePolicy } from '../../common/crud';
-import { AppRole } from '../../constants';
+import { AppRole, InvoiceStatus } from '../../constants';
 import type { AccessContext } from '../../common/access';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MailService } from '../mail/mail.service';
 import type { WriteContext } from '../../common/crud';
 import { InvoiceEntity } from './entities/invoice.entity';
 import { InvoiceItemEntity } from './entities/invoice-item.entity';
@@ -33,6 +34,7 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
   constructor(
     dataSource: DataSource,
     private readonly notifications: NotificationsService,
+    private readonly mail: MailService,
   ) {
     super(dataSource, {
       entity: InvoiceEntity,
@@ -53,6 +55,42 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
    * Ports `recalc_invoice_totals`: subtotal from the items, then tax and total from the
    * invoice's own rate and discount. Runs inside the caller's transaction.
    */
+  // Email the client when an invoice is issued to them (status set to "sent").
+  protected async afterUpdate(
+    before: InvoiceEntity,
+    after: InvoiceEntity,
+    write: WriteContext,
+  ): Promise<void> {
+    if (
+      before.status !== after.status &&
+      after.status === InvoiceStatus.SENT &&
+      after.clientId
+    ) {
+      const email = await this.clientEmail(write.manager, after.clientId);
+      if (email) {
+        const due = after.dueDate ? String(after.dueDate).slice(0, 10) : null;
+        write.afterCommit(() =>
+          this.mail.sendInvoiceIssued(email, {
+            invoiceNumber: after.invoiceNumber,
+            amount: `${after.currency} ${after.total}`,
+            dueDate: due,
+          }),
+        );
+      }
+    }
+  }
+
+  private async clientEmail(
+    manager: EntityManager,
+    clientId: string,
+  ): Promise<string | null> {
+    const rows = await manager.query<{ email: string | null }[]>(
+      `SELECT email FROM clients WHERE id = $1`,
+      [clientId],
+    );
+    return rows[0]?.email ?? null;
+  }
+
   /** Portal detail: a customer's invoice with its line items and payment history. */
   async portalDetail(
     access: AccessContext,
@@ -132,9 +170,10 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
         total: string;
         amount_paid: string;
         status: string;
+        client_id: string | null;
       }[]
     >(
-      `SELECT invoice_number, currency, total, amount_paid, status FROM invoices WHERE id = $1`,
+      `SELECT invoice_number, currency, total, amount_paid, status, client_id FROM invoices WHERE id = $1`,
       [invoiceId],
     );
     if (after && after.status !== before[0].status) {
@@ -147,6 +186,18 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
         link: `/app/finance/invoices/${invoiceId}`,
         category: 'finance',
       });
+      // Receipt to the client once the invoice is fully paid.
+      if (after.status === InvoiceStatus.PAID && after.client_id) {
+        const email = await this.clientEmail(write.manager, after.client_id);
+        if (email) {
+          write.afterCommit(() =>
+            this.mail.sendInvoicePaid(email, {
+              invoiceNumber: after.invoice_number,
+              amount: `${after.currency} ${after.total}`,
+            }),
+          );
+        }
+      }
     }
   }
 }

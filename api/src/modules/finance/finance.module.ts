@@ -28,6 +28,7 @@ import {
 import { RemittancesService } from './remittances.service';
 import { RemittancesController } from './remittances.controller';
 import { InvoicesPortalController } from './invoices-portal.controller';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { InvoicesPortalController } from './invoices-portal.controller';
       ExpenseEntity,
       FinanceLedgerEntryEntity,
     ]),
+    MailModule,
   ],
   controllers: [
     createCrudController({
