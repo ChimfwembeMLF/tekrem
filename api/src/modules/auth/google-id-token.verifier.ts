@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { google, type Auth } from 'googleapis';
+
+import { IntegrationSettingsService } from '../integration-settings/integration-settings.service';
 
 export interface GoogleIdentity {
   sub: string;
@@ -10,23 +11,31 @@ export interface GoogleIdentity {
   picture: string | null;
 }
 
-/** Verifies Google Identity Services ID tokens issued for this app's client ID. */
+/**
+ * Verifies Google Identity Services ID tokens issued for this app's client ID. The client ID is
+ * resolved at verify time (admin DB setting first, env fallback), so it can be changed in-app.
+ */
 @Injectable()
 export class GoogleIdTokenVerifier {
-  private readonly client: Auth.OAuth2Client;
-  private readonly audience: string;
+  private cached?: { audience: string; client: Auth.OAuth2Client };
 
-  constructor(config: ConfigService) {
-    this.audience = config.getOrThrow<string>('GOOGLE_CLIENT_ID');
-    this.client = new google.auth.OAuth2(this.audience);
+  constructor(private readonly settings: IntegrationSettingsService) {}
+
+  private clientFor(audience: string): Auth.OAuth2Client {
+    if (this.cached?.audience !== audience) {
+      this.cached = { audience, client: new google.auth.OAuth2(audience) };
+    }
+    return this.cached.client;
   }
 
   /** The identity in a valid token, or null when the token is invalid or for another app. */
   async verify(idToken: string): Promise<GoogleIdentity | null> {
+    const audience = await this.settings.resolve('google.clientId');
+    if (!audience) return null;
     try {
-      const ticket = await this.client.verifyIdToken({
+      const ticket = await this.clientFor(audience).verifyIdToken({
         idToken,
-        audience: this.audience,
+        audience,
       });
       const payload = ticket.getPayload();
       if (!payload?.sub || !payload.email) {

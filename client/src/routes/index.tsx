@@ -190,6 +190,136 @@ function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }
   );
 }
 
+function MockDiscovery() {
+  return (
+    <div className="w-full space-y-3">
+      <div className="flex items-center gap-2">
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/15 text-primary">
+          <Compass className="h-4 w-4" />
+        </span>
+        <div className="h-2.5 w-28 rounded-full bg-foreground/70" />
+      </div>
+      {[92, 70, 82].map((w, i) => (
+        <div key={i} className="h-2 rounded-full bg-muted" style={{ width: `${w}%` }} />
+      ))}
+      <div className="flex flex-wrap gap-1.5 pt-1">
+        {["Goals", "Users", "Scope"].map((t) => (
+          <span key={t} className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground">
+            {t}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MockDesign() {
+  return (
+    <div className="w-full overflow-hidden rounded-xl border border-border">
+      <div className="flex items-center gap-1 border-b border-border bg-muted/60 px-2 py-1.5">
+        <span className="h-1.5 w-1.5 rounded-full bg-foreground/30" />
+        <span className="h-1.5 w-1.5 rounded-full bg-foreground/20" />
+        <span className="h-1.5 w-1.5 rounded-full bg-foreground/20" />
+      </div>
+      <div className="space-y-2 p-3">
+        <div className="h-3 w-1/2 rounded bg-foreground/20" />
+        <div className="grid grid-cols-3 gap-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-10 rounded-lg bg-muted" />
+          ))}
+        </div>
+        <div className="h-6 w-20 rounded-lg bg-brand-gradient" />
+      </div>
+    </div>
+  );
+}
+
+function MockBuild() {
+  const lines: Array<[number, string]> = [
+    [42, "bg-primary/60"],
+    [66, "bg-secondary/70"],
+    [54, "bg-primary-glow/60"],
+    [74, "bg-primary/60"],
+  ];
+  return (
+    <div className="w-full rounded-xl border border-border bg-foreground/[0.03] p-3">
+      <div className="mb-2 flex gap-1">
+        <span className="h-2 w-2 rounded-full bg-destructive/60" />
+        <span className="h-2 w-2 rounded-full bg-warning/70" />
+        <span className="h-2 w-2 rounded-full bg-success/70" />
+      </div>
+      {lines.map(([w, c], i) => (
+        <div key={i} className="mb-1.5 flex items-center gap-2">
+          <span className="w-3 text-right font-mono text-[9px] text-muted-foreground">{i + 1}</span>
+          <span className={`h-2 rounded ${c}`} style={{ width: `${w}%` }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MockTest() {
+  return (
+    <div className="w-full space-y-2">
+      {["Unit tests", "Accessibility", "Load & speed"].map((t) => (
+        <div key={t} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+          <span className="text-xs text-muted-foreground">{t}</span>
+        </div>
+      ))}
+      <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
+        <Bug className="h-4 w-4 shrink-0 text-destructive" />
+        <span className="text-xs text-muted-foreground">1 issue — squashed</span>
+      </div>
+    </div>
+  );
+}
+
+function MockLaunch() {
+  return (
+    <div className="flex w-full flex-col items-center gap-4">
+      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-gradient text-white shadow-glow">
+        <Rocket className="h-8 w-8" />
+      </div>
+      <div className="flex items-center gap-1.5">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className="h-2 w-2 rounded-full bg-primary" />
+        ))}
+        <span className="h-2 w-2 rounded-full bg-success" />
+      </div>
+      <div className="h-2 w-40 overflow-hidden rounded-full bg-muted">
+        <div className="h-full w-full bg-brand-gradient" />
+      </div>
+    </div>
+  );
+}
+
+function MockSupport() {
+  return (
+    <div className="w-full space-y-2">
+      <div className="max-w-[72%] rounded-2xl rounded-bl-sm bg-muted px-3 py-2 text-xs text-muted-foreground">
+        Quick question about the dashboard…
+      </div>
+      <div className="ml-auto max-w-[72%] rounded-2xl rounded-br-sm bg-brand-gradient px-3 py-2 text-xs text-white">
+        On it — fixed in 10 minutes 🎉
+      </div>
+      <div className="flex items-center gap-2 pt-1">
+        <Headset className="h-4 w-4 text-primary-glow" />
+        <span className="text-[11px] text-muted-foreground">Tekrem support · online</span>
+      </div>
+    </div>
+  );
+}
+
+const STAGE_MOCKS: Record<string, ReactNode> = {
+  Discovery: <MockDiscovery />,
+  Design: <MockDesign />,
+  Build: <MockBuild />,
+  Test: <MockTest />,
+  Launch: <MockLaunch />,
+  Support: <MockSupport />,
+};
+
 const steps = [
   {
     icon: Compass,
@@ -243,7 +373,6 @@ function ProcessSection() {
     return () => clearInterval(id);
   }, [paused]);
 
-  const Current = steps[active].icon;
   const fill = (active / (steps.length - 1)) * 100;
 
   return (
@@ -323,15 +452,14 @@ function ProcessSection() {
                 </p>
               </div>
 
-              {/* Animated visual */}
-              <div className="relative flex items-center justify-center">
-                <div className="pointer-events-none absolute h-48 w-48 rounded-full bg-primary/15 blur-3xl" />
+              {/* Illustrative mock of the active stage */}
+              <div className="relative">
+                <div className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-primary/10 blur-2xl" />
                 <div
                   key={active}
-                  className="relative grid h-36 w-36 place-items-center rounded-[2rem] bg-brand-gradient text-white shadow-glow animate-in zoom-in-75 fade-in duration-500"
+                  className="relative flex min-h-[220px] items-center justify-center rounded-2xl border border-border bg-background p-6 shadow-elegant animate-in fade-in zoom-in-95 duration-500"
                 >
-                  <Current className="h-16 w-16" />
-                  <span className="absolute inset-0 rounded-[2rem] ring-1 ring-white/20" />
+                  {STAGE_MOCKS[steps[active].title]}
                 </div>
               </div>
             </div>

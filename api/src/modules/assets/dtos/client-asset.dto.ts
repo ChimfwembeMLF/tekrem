@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { IsDateString, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from 'class-validator';
 
 export class CreateClientAssetDto {
   @ApiProperty()
@@ -10,6 +16,15 @@ export class CreateClientAssetDto {
   @IsOptional()
   @IsUUID()
   clientId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Tekrem-owned (internal) asset. Leave the client blank when true.',
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  internal?: boolean;
 
   @ApiPropertyOptional()
   @IsOptional()

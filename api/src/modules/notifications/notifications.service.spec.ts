@@ -41,7 +41,9 @@ describe('NotificationsService (former notify_user / notify_roles)', () => {
   let service: NotificationsService;
   beforeEach(() => {
     bus = new NotificationBus();
-    service = new NotificationsService(bus);
+    const mail = { sendNotification: async () => {} } as unknown as import('../mail/mail.service').MailService;
+    const sms = { send: async () => ({}) } as unknown as import('../sms/sms.service').SmsService;
+    service = new NotificationsService(bus, mail, sms);
   });
 
   it('inserts one unread notification per user inside the caller transaction', async () => {

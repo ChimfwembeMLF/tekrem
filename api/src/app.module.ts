@@ -3,6 +3,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserModule } from './modules/user/user.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -23,6 +24,9 @@ import { OrganizationModule } from './modules/organization/organization.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { HolidaysModule } from './modules/holidays/holidays.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
+import { SmsModule } from './modules/sms/sms.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { IntegrationSettingsModule } from './modules/integration-settings/integration-settings.module';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AccessGuard, JwtAuthGuard } from './guards';
 import { AllExceptionsFilter } from './filters/http-exception.filter';
@@ -38,6 +42,10 @@ process.env.NODE_ENV ??= 'development';
       envFilePath: [`.env.${process.env.NODE_ENV}`, '.env'],
       validate,
     }),
+    ScheduleModule.forRoot(),
+    IntegrationSettingsModule,
+    SmsModule,
+    DashboardModule,
     AuthModule,
     NotificationsModule,
     UserModule,

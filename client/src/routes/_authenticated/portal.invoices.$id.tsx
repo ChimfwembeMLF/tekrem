@@ -1,13 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/erp/data-page";
-import {
-  PortalBack,
-  PortalLineItemsCard,
-  PortalLoader,
-} from "@/components/erp/portal-kit";
-import { invoiceBalance, portalInvoiceDetailQuery } from "@/features/portal";
+import { PortalBack, PortalLineItemsCard, PortalLoader } from "@/components/erp/portal-kit";
+import { invoiceBalance, portalClientQuery, portalInvoiceDetailQuery } from "@/features/portal";
+import { printTekremDocument } from "@/lib/documents";
 import { humanize, money, shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/portal/invoices/$id")({
@@ -17,6 +16,34 @@ export const Route = createFileRoute("/_authenticated/portal/invoices/$id")({
 function PortalInvoiceDetail() {
   const { id } = Route.useParams();
   const detail = useQuery(portalInvoiceDetailQuery(id));
+  const clientQuery = useQuery(portalClientQuery);
+
+  const downloadPdf = () => {
+    if (!detail.data) return;
+    const { invoice: inv, items } = detail.data;
+    const client = clientQuery.data?.data?.[0];
+    printTekremDocument({
+      kind: "invoice",
+      number: inv.invoiceNumber,
+      date: inv.issueDate,
+      dueDate: inv.dueDate,
+      clientName: client?.name ?? null,
+      clientAddress: client?.address ?? null,
+      items: items.map((it) => ({
+        quantity: it.quantity,
+        description: it.description,
+        unitPrice: Number(it.unitPrice ?? 0),
+        amount: Number(it.lineTotal ?? 0),
+      })),
+      subtotal: Number(inv.subtotal ?? 0),
+      taxRate: Number(inv.taxRate ?? 0),
+      taxAmount: Number(inv.taxAmount ?? 0),
+      discount: Number(inv.discount ?? 0),
+      total: Number(inv.total ?? 0),
+      currency: inv.currency ?? undefined,
+      notes: inv.notes,
+    });
+  };
 
   if (detail.isLoading) return <PortalLoader />;
   if (detail.isError || !detail.data) {
@@ -47,7 +74,12 @@ function PortalInvoiceDetail() {
             Issued {shortDate(inv.issueDate)} · Due {shortDate(inv.dueDate)}
           </p>
         </div>
-        <StatusBadge value={inv.status} />
+        <div className="flex items-center gap-2">
+          <StatusBadge value={inv.status} />
+          <Button size="sm" variant="outline" onClick={downloadPdf}>
+            <Download className="mr-1 h-4 w-4" /> Download
+          </Button>
+        </div>
       </div>
 
       <PortalLineItemsCard items={items} currency={cur} />
@@ -93,7 +125,9 @@ function PortalInvoiceDetail() {
                   {pmt.reference ? ` · ${pmt.reference}` : ""}
                 </p>
               </div>
-              <span className="shrink-0 text-xs text-muted-foreground">{shortDate(pmt.paidAt)}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {shortDate(pmt.paidAt)}
+              </span>
             </div>
           ))}
         </CardContent>

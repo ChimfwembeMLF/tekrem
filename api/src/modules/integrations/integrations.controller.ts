@@ -1,37 +1,55 @@
-import { Controller, Get } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
-import { Access } from '../../decorators';
+import type { AccessContext } from '../../common/access';
+import { Access, CurrentUser, PublicRoute } from '../../decorators';
+import { IntegrationSettingsService } from '../integration-settings/integration-settings.service';
+import { UpdateIntegrationsDto } from './dtos/update-integrations.dto';
 
 /**
- * Read-only status of platform integrations configured via API environment variables
- * (ops-managed). Never returns secrets — only whether each is configured and non-secret hints.
+ * Admin-configurable integration settings (SMS, email, AI, Google). Values resolve DB-first with
+ * an env fallback; secret values are never returned — only whether each is set and from where.
  */
 @ApiTags('integrations')
-@ApiBearerAuth()
 @Controller('integrations')
 export class IntegrationsController {
-  constructor(private readonly config: ConfigService) {}
+  constructor(private readonly settings: IntegrationSettingsService) {}
 
   @Get()
+  @ApiBearerAuth()
   @Access('admin')
-  get() {
-    const resend = !!this.config.get<string>('RESEND_API_KEY');
-    const mailHost = this.config.get<string>('MAIL_HOST');
+  @ApiOkResponse({
+    description: 'Status of every integration setting (no secret values).',
+  })
+  list() {
+    return this.settings.listStatus();
+  }
+
+  @Patch()
+  @ApiBearerAuth()
+  @Access('admin')
+  @ApiOkResponse({
+    description: 'The refreshed settings status after applying the patch.',
+  })
+  async update(
+    @Body() dto: UpdateIntegrationsDto,
+    @CurrentUser() user: AccessContext,
+  ) {
+    await this.settings.update(dto.settings, user.userId);
+    return this.settings.listStatus();
+  }
+
+  /** Non-secret config the browser needs before sign-in (e.g. the Google client ID). */
+  @Get('public-config')
+  @PublicRoute()
+  @ApiOkResponse({
+    schema: {
+      properties: { googleClientId: { type: 'string', nullable: true } },
+    },
+  })
+  async publicConfig() {
     return {
-      email: {
-        configured: resend || !!mailHost,
-        provider: resend ? 'Resend' : mailHost ? 'SMTP' : null,
-        from: this.config.get<string>('MAIL_FROM') ?? null,
-      },
-      google: {
-        configured: !!this.config.get<string>('GOOGLE_CLIENT_ID'),
-      },
-      ai: {
-        configured: !!this.config.get<string>('ANTHROPIC_API_KEY'),
-        model: this.config.get<string>('AI_MODEL') ?? null,
-      },
+      googleClientId: (await this.settings.resolve('google.clientId')) ?? null,
     };
   }
 }

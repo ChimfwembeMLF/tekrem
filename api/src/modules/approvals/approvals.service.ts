@@ -55,6 +55,7 @@ export class ApprovalsService extends BaseCrudService<ApprovalEntity> {
       body: `Version ${created.version} is awaiting review.`,
       link: '/app/design',
       category: 'approval',
+      email: true,
     });
   }
 
@@ -79,6 +80,7 @@ export class ApprovalsService extends BaseCrudService<ApprovalEntity> {
       body: after.title,
       link: '/app/design',
       category: 'approval',
+      email: true,
     });
   }
 }

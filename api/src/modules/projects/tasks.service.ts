@@ -56,6 +56,7 @@ export class TasksService extends BaseCrudService<TaskEntity> {
       body: task.title,
       link: task.projectId ? `/app/projects/${task.projectId}` : '/app/tasks',
       category: 'project',
+      email: true,
     });
   }
 

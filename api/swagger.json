@@ -15,6 +15,159 @@
         ]
       }
     },
+    "/api/v1/sms/send": {
+      "post": {
+        "operationId": "SmsController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendSmsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "sent": {
+                      "type": "number"
+                    },
+                    "failed": {
+                      "type": "number"
+                    },
+                    "duplicates": {
+                      "type": "number"
+                    },
+                    "messageIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires admin access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "sms"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/request": {
+      "post": {
+        "operationId": "OtpController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "expiresInSeconds": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "otp"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "operationId": "OtpController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "verified": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "otp"
+        ]
+      }
+    },
+    "/api/v1/dashboard/overview": {
+      "get": {
+        "operationId": "DashboardController_getOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "KPIs, revenue series, production queue and recent activity."
+          },
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "operationId": "AuthController_register",
@@ -184,6 +337,131 @@
             "description": ""
           }
         },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login/2fa": {
+      "post": {
+        "operationId": "AuthController_verifyTwoFactor",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyTwoFactorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/2fa/request-setup": {
+      "post": {
+        "operationId": "AuthController_requestTwoFactorSetup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "phoneHint": {
+                      "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/2fa/enable": {
+      "post": {
+        "operationId": "AuthController_enableTwoFactor",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/2fa/disable": {
+      "post": {
+        "operationId": "AuthController_disableTwoFactor",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "auth"
         ]
@@ -3325,6 +3603,39 @@
         "responses": {
           "200": {
             "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
+    "/api/v1/invoices/overdue-sweep": {
+      "post": {
+        "operationId": "InvoicesAdminController_overdueSweep",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "flagged": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires admin access"
           }
         },
         "security": [
@@ -6779,9 +7090,12 @@
     },
     "/api/v1/integrations": {
       "get": {
-        "operationId": "IntegrationsController_get",
+        "operationId": "IntegrationsController_list",
         "parameters": [],
         "responses": {
+          "200": {
+            "description": "Status of every integration setting (no secret values)."
+          },
           "403": {
             "description": "Requires admin access"
           }
@@ -6791,6 +7105,62 @@
             "bearer": []
           }
         ],
+        "tags": [
+          "integrations"
+        ]
+      },
+      "patch": {
+        "operationId": "IntegrationsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIntegrationsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The refreshed settings status after applying the patch."
+          },
+          "403": {
+            "description": "Requires admin access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/public-config": {
+      "get": {
+        "operationId": "IntegrationsController_publicConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "googleClientId": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "tags": [
           "integrations"
         ]
@@ -6814,6 +7184,94 @@
       }
     },
     "schemas": {
+      "SendSmsDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "description": "Recipient phone numbers. Local (0977…) or international (260977…) accepted.",
+            "example": [
+              "0977123456",
+              "260961234567"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string",
+            "example": "Hello from Tekrem",
+            "maxLength": 160
+          },
+          "messageType": {
+            "type": "string",
+            "enum": [
+              "SMS",
+              "OTP"
+            ],
+            "default": "SMS"
+          },
+          "deduplicate": {
+            "type": "boolean",
+            "description": "Collapse duplicate recipients (routes via the bulk endpoint).",
+            "default": false
+          },
+          "scheduleAt": {
+            "type": "string",
+            "description": "Future ISO-8601 timestamp to schedule the send.",
+            "example": "2026-12-25T08:30:00Z"
+          }
+        },
+        "required": [
+          "to",
+          "message"
+        ]
+      },
+      "RequestOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "0977123456"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "phone_verification",
+              "login_2fa"
+            ],
+            "default": "phone_verification"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "VerifyOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "0977123456"
+          },
+          "code": {
+            "type": "string",
+            "example": "482913"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "phone_verification",
+              "login_2fa"
+            ],
+            "default": "phone_verification"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
       "RegisterDto": {
         "type": "object",
         "properties": {
@@ -6930,6 +7388,10 @@
           },
           "googleLinked": {
             "type": "boolean"
+          },
+          "twoFactorEnabled": {
+            "type": "boolean",
+            "description": "SMS two-factor is enabled for password sign-in."
           }
         },
         "required": [
@@ -6940,7 +7402,8 @@
           "isStaff",
           "isAdmin",
           "portalClientIds",
-          "googleLinked"
+          "googleLinked",
+          "twoFactorEnabled"
         ]
       },
       "AuthResponseDto": {
@@ -7023,6 +7486,34 @@
         "required": [
           "email",
           "password"
+        ]
+      },
+      "VerifyTwoFactorDto": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "example": "482913"
+          }
+        },
+        "required": [
+          "challengeToken",
+          "code"
+        ]
+      },
+      "TwoFactorCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "482913"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "GoogleLoginDto": {
@@ -9603,6 +10094,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "internal": {
+            "type": "boolean",
+            "description": "Tekrem-owned (internal) asset. Leave the client blank when true.",
+            "default": false
+          },
           "assetType": {
             "type": "string"
           },
@@ -9635,6 +10131,11 @@
           "clientId": {
             "type": "string",
             "format": "uuid"
+          },
+          "internal": {
+            "type": "boolean",
+            "description": "Tekrem-owned (internal) asset. Leave the client blank when true.",
+            "default": false
           },
           "assetType": {
             "type": "string"
@@ -10286,6 +10787,25 @@
         "required": [
           "date",
           "name"
+        ]
+      },
+      "UpdateIntegrationsDto": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "example": {
+              "sms.senderId": "Tekrem",
+              "sms.apiKey": "trx_live_…"
+            }
+          }
+        },
+        "required": [
+          "settings"
         ]
       }
     }

@@ -9,9 +9,10 @@ import { AppRole, UserStatus } from '../../constants';
 import type { MailService } from '../mail/mail.service';
 import type { UserEntity } from '../user/entities/user.entity';
 import type { UserService } from '../user/user.service';
-import { AuthService } from './auth.service';
+import { AuthService, isTwoFactorChallenge } from './auth.service';
 import type { GoogleIdTokenVerifier } from './google-id-token.verifier';
 import type { SessionsService } from './sessions.service';
+import type { OtpService } from '../sms/otp.service';
 
 const access: AccessContext = {
   userId: 'u1',
@@ -36,6 +37,8 @@ function service(overrides: {
   loginUser?: (UserEntity & { passwordHash: string | null }) | null;
   findOne?: UserEntity | null;
   google?: GoogleIdTokenVerifier['verify'];
+  otp?: Partial<OtpService>;
+  jwt?: Partial<JwtService>;
 }) {
   const queryBuilder = {
     addSelect: () => queryBuilder,
@@ -43,7 +46,10 @@ function service(overrides: {
     getOne: async () => overrides.loginUser ?? null,
   };
   const dataSource = {
-    getRepository: () => ({ createQueryBuilder: () => queryBuilder }),
+    getRepository: () => ({
+      createQueryBuilder: () => queryBuilder,
+      findOne: async () => null,
+    }),
   } as unknown as DataSource;
   const userService = {
     findOne: jest.fn().mockResolvedValue(overrides.findOne ?? null),
@@ -55,11 +61,12 @@ function service(overrides: {
     dataSource,
     userService,
     {} as SessionsService,
-    {} as JwtService,
+    (overrides.jwt ?? {}) as JwtService,
     {} as ConfigService,
     {} as MailService,
     google,
     {} as AccessContextFactory,
+    (overrides.otp ?? {}) as OtpService,
   );
 }
 
@@ -78,6 +85,7 @@ describe('AuthService', () => {
         isStaff: true,
         isAdmin: false,
         portalClientIds: [],
+        googleLinked: false,
       });
     });
 
@@ -99,6 +107,36 @@ describe('AuthService', () => {
       ).rejects.toThrow('Invalid credentials');
       expect(compare).toHaveBeenCalledTimes(1);
       expect(compare.mock.calls[0][1]).toMatch(/^\$2[aby]\$/);
+    });
+
+    it('returns an SMS 2FA challenge when the account has two-factor enabled', async () => {
+      const password = 'Rightpass1!';
+      const user = {
+        ...profile,
+        status: UserStatus.ACTIVE,
+        passwordHash: utils.generateHash(password),
+        twoFactorEnabled: true,
+        phone: '0977123456',
+      } as UserEntity & { passwordHash: string };
+      const otp = {
+        request: jest
+          .fn()
+          .mockResolvedValue({ phone: '260977123456', expiresInSeconds: 300 }),
+      };
+      const jwt = { signAsync: jest.fn().mockResolvedValue('challenge.jwt') };
+
+      const result = await service({ loginUser: user, otp, jwt }).login(
+        { email: user.email, password },
+        meta,
+      );
+
+      expect(isTwoFactorChallenge(result)).toBe(true);
+      if (isTwoFactorChallenge(result)) {
+        expect(result.challengeToken).toBe('challenge.jwt');
+        expect(result.phoneHint).toBe('******3456');
+        expect(result.expiresInSeconds).toBe(300);
+      }
+      expect(otp.request).toHaveBeenCalledWith('0977123456', 'login_2fa');
     });
 
     it.each([

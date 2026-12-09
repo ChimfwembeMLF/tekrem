@@ -6,6 +6,7 @@ import { AppRole, InvoiceStatus } from '../../constants';
 import type { AccessContext } from '../../common/access';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MailService } from '../mail/mail.service';
+import { SmsService } from '../sms/sms.service';
 import type { WriteContext } from '../../common/crud';
 import { InvoiceEntity } from './entities/invoice.entity';
 import { InvoiceItemEntity } from './entities/invoice-item.entity';
@@ -35,6 +36,7 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
     dataSource: DataSource,
     private readonly notifications: NotificationsService,
     private readonly mail: MailService,
+    private readonly sms: SmsService,
   ) {
     super(dataSource, {
       entity: InvoiceEntity,
@@ -66,9 +68,12 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
       after.status === InvoiceStatus.SENT &&
       after.clientId
     ) {
-      const email = await this.clientEmail(write.manager, after.clientId);
+      const { email, phone } = await this.clientContact(
+        write.manager,
+        after.clientId,
+      );
+      const due = after.dueDate ? String(after.dueDate).slice(0, 10) : null;
       if (email) {
-        const due = after.dueDate ? String(after.dueDate).slice(0, 10) : null;
         write.afterCommit(() =>
           this.mail.sendInvoiceIssued(email, {
             invoiceNumber: after.invoiceNumber,
@@ -77,18 +82,105 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
           }),
         );
       }
+      if (phone) {
+        const dueText = due ? `, due ${due}` : '';
+        write.afterCommit(() => {
+          void this.sms.send(
+            phone,
+            `Tekrem: Invoice ${after.invoiceNumber} for ${after.currency} ${after.total} is ready${dueText}. See your portal.`,
+          );
+        });
+      }
     }
   }
 
-  private async clientEmail(
+  /**
+   * Flags invoices whose due date has passed as `overdue` and notifies finance + emails the
+   * client — once, on the transition (already-overdue invoices are skipped, so no daily spam).
+   * Safe to run on a schedule or on demand.
+   */
+  async runOverdueSweep(): Promise<{ flagged: number }> {
+    const postCommit: Array<() => void | Promise<void>> = [];
+    const flagged = await this.dataSource.transaction(async (manager) => {
+      const rows = await manager.query<
+        {
+          id: string;
+          invoice_number: string;
+          currency: string;
+          total: string;
+          amount_paid: string;
+          due_date: string;
+          client_id: string | null;
+        }[]
+      >(
+        `UPDATE invoices SET status = 'overdue'
+           WHERE status IN ('sent', 'partial')
+             AND due_date IS NOT NULL
+             AND due_date < current_date
+         RETURNING id, invoice_number, currency, total, amount_paid, due_date, client_id`,
+      );
+      if (rows.length === 0) return 0;
+
+      const write: WriteContext = {
+        manager,
+        access: {
+          userId: '',
+          sessionId: '',
+          roles: [],
+          isStaff: false,
+          isAdmin: false,
+          portalClientIds: [],
+        },
+        afterCommit: (cb) => postCommit.push(cb),
+      };
+      for (const r of rows) {
+        const balance = (Number(r.total) - Number(r.amount_paid)).toFixed(2);
+        const due = String(r.due_date).slice(0, 10);
+        await this.notifications.notifyRoles(write, INVOICE_STATUS_ROLES, {
+          title: `Invoice ${r.invoice_number} is overdue`,
+          body: `Balance ${r.currency} ${balance} · was due ${due}`,
+          link: `/app/finance/invoices/${r.id}`,
+          category: 'finance',
+        });
+        if (r.client_id) {
+          const { email, phone } = await this.clientContact(
+            manager,
+            r.client_id,
+          );
+          if (email) {
+            postCommit.push(() =>
+              this.mail.sendInvoiceOverdue(email, {
+                invoiceNumber: r.invoice_number,
+                amount: `${r.currency} ${r.total}`,
+                dueDate: due,
+                balance: `${r.currency} ${balance}`,
+              }),
+            );
+          }
+          if (phone) {
+            postCommit.push(() => {
+              void this.sms.send(
+                phone,
+                `Tekrem: Invoice ${r.invoice_number} is overdue. Balance ${r.currency} ${balance}, was due ${due}. Please settle.`,
+              );
+            });
+          }
+        }
+      }
+      return rows.length;
+    });
+    for (const cb of postCommit) await cb();
+    return { flagged };
+  }
+
+  private async clientContact(
     manager: EntityManager,
     clientId: string,
-  ): Promise<string | null> {
-    const rows = await manager.query<{ email: string | null }[]>(
-      `SELECT email FROM clients WHERE id = $1`,
-      [clientId],
-    );
-    return rows[0]?.email ?? null;
+  ): Promise<{ email: string | null; phone: string | null }> {
+    const rows = await manager.query<
+      { email: string | null; phone: string | null }[]
+    >(`SELECT email, phone FROM clients WHERE id = $1`, [clientId]);
+    return { email: rows[0]?.email ?? null, phone: rows[0]?.phone ?? null };
   }
 
   /** Portal detail: a customer's invoice with its line items and payment history. */
@@ -188,7 +280,10 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
       });
       // Receipt to the client once the invoice is fully paid.
       if (after.status === InvoiceStatus.PAID && after.client_id) {
-        const email = await this.clientEmail(write.manager, after.client_id);
+        const { email, phone } = await this.clientContact(
+          write.manager,
+          after.client_id,
+        );
         if (email) {
           write.afterCommit(() =>
             this.mail.sendInvoicePaid(email, {
@@ -196,6 +291,14 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
               amount: `${after.currency} ${after.total}`,
             }),
           );
+        }
+        if (phone) {
+          write.afterCommit(() => {
+            void this.sms.send(
+              phone,
+              `Tekrem: Payment received for invoice ${after.invoice_number} (${after.currency} ${after.total}). Thank you!`,
+            );
+          });
         }
       }
     }

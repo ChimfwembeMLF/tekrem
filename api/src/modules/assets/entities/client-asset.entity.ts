@@ -8,6 +8,10 @@ export class ClientAssetEntity extends AbstractEntity {
   @Column({ type: 'uuid', nullable: true })
   clientId: string | null;
 
+  /** True for Tekrem-owned (internal) assets; such rows have no `clientId`. */
+  @Column({ type: 'boolean', default: false })
+  internal: boolean;
+
   @Column({ type: 'text' })
   name: string;
 

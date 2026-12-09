@@ -28,6 +28,8 @@ import {
 import { RemittancesService } from './remittances.service';
 import { RemittancesController } from './remittances.controller';
 import { InvoicesPortalController } from './invoices-portal.controller';
+import { InvoicesAdminController } from './invoices-admin.controller';
+import { OverdueInvoiceScheduler } from './invoice-scheduler.service';
 import { MailModule } from '../mail/mail.module';
 
 @Module({
@@ -77,6 +79,7 @@ import { MailModule } from '../mail/mail.module';
     }),
     RemittancesController,
     InvoicesPortalController,
+    InvoicesAdminController,
   ],
   providers: [
     InvoicesService,
@@ -85,6 +88,7 @@ import { MailModule } from '../mail/mail.module';
     ExpensesService,
     FinanceLedgerService,
     RemittancesService,
+    OverdueInvoiceScheduler,
   ],
   exports: [
     InvoicesService,

@@ -1,15 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { HardDrive, CalendarClock, ArrowUpRight } from "lucide-react";
+import { useState } from "react";
+import { HardDrive, CalendarClock, ArrowUpRight, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataPage, refName } from "@/components/erp/data-page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/assets")({
   head: () => ({
     meta: [
       { title: "Assets & maintenance — Tekrem" },
-      { name: "description", content: "Client equipment, warranties and recurring maintenance." },
+      {
+        name: "description",
+        content: "Client and Tekrem-owned equipment, warranties and recurring maintenance.",
+      },
     ],
   }),
   component: AssetsPage,
@@ -17,20 +22,46 @@ export const Route = createFileRoute("/_authenticated/app/assets")({
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+type Scope = "all" | "client" | "tekrem";
+
 function AssetsPage() {
+  const [scope, setScope] = useState<Scope>("all");
+
   return (
     <Tabs defaultValue="assets">
       <TabsList>
-        <TabsTrigger value="assets">Client assets</TabsTrigger>
+        <TabsTrigger value="assets">Assets</TabsTrigger>
         <TabsTrigger value="maint">Maintenance schedule</TabsTrigger>
       </TabsList>
       <TabsContent value="assets" className="mt-4">
         <DataPage
           resource="client-assets"
-          title="Client assets"
-          description="Servers, laptops, network gear and licences you look after."
+          title="Assets"
+          description="Equipment, warranties and licences — your clients' and Tekrem's own."
           icon={HardDrive}
           searchKeys={["name", "serialNumber", "assetType", "location"]}
+          filter={(r) => (scope === "all" ? true : scope === "tekrem" ? !!r.internal : !r.internal)}
+          defaults={() => ({ internal: scope === "tekrem" })}
+          headerExtra={
+            <ToggleGroup
+              type="single"
+              size="sm"
+              variant="outline"
+              value={scope}
+              onValueChange={(v) => v && setScope(v as Scope)}
+              className="shrink-0"
+            >
+              <ToggleGroupItem value="all" className="px-3 text-xs">
+                All
+              </ToggleGroupItem>
+              <ToggleGroupItem value="client" className="px-3 text-xs">
+                Client
+              </ToggleGroupItem>
+              <ToggleGroupItem value="tekrem" className="px-3 text-xs">
+                Tekrem
+              </ToggleGroupItem>
+            </ToggleGroup>
+          }
           columns={[
             {
               key: "name",
@@ -43,9 +74,17 @@ function AssetsPage() {
               render: (r) => <span className="capitalize">{r.assetType ?? "—"}</span>,
             },
             {
-              key: "clientId",
-              label: "Client",
-              render: (r, l) => refName(l, "clients", r.clientId, "name"),
+              key: "owner",
+              label: "Owner",
+              render: (r, l) =>
+                r.internal ? (
+                  <span className="inline-flex items-center gap-1 font-medium text-primary">
+                    <Building2 className="h-3.5 w-3.5" />
+                    Tekrem
+                  </span>
+                ) : (
+                  refName(l, "clients", r.clientId, "name")
+                ),
             },
             {
               key: "serialNumber",
@@ -83,7 +122,20 @@ function AssetsPage() {
               ],
               section: "Asset",
             },
-            { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" }, section: "Asset" },
+            {
+              name: "internal",
+              label: "Tekrem-owned (internal)",
+              type: "switch",
+              hint: "Turn on for Tekrem's own equipment; leave the client blank.",
+              section: "Asset",
+            },
+            {
+              name: "clientId",
+              label: "Client",
+              ref: { resource: "clients", label: "name" },
+              hint: "Only for client-owned assets.",
+              section: "Asset",
+            },
             { name: "serialNumber", label: "Serial / licence key", section: "Identification" },
             { name: "location", label: "Location", section: "Identification" },
             { name: "purchaseDate", label: "Purchase date", type: "date", section: "Warranty" },

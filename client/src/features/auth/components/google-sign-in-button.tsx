@@ -1,9 +1,12 @@
 /**
  * Google Identity Services sign-in button. Loads the GIS script once, renders the
  * official button, and forwards the returned credential (ID token) to POST /auth/google.
- * Renders nothing when `VITE_GOOGLE_CLIENT_ID` is unset.
+ * Prefers the admin-configured client ID from GET /integrations/public-config, falling back
+ * to `VITE_GOOGLE_CLIENT_ID`. Renders nothing when neither is set.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { apiClient } from "@/lib/api-client";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 
@@ -53,10 +56,27 @@ export function GoogleSignInButton({
   onCredential: (idToken: string) => void;
   disabled?: boolean;
 }) {
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+  const envClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+  const [clientId, setClientId] = useState<string | undefined>(envClientId);
   const containerRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onCredential);
   callbackRef.current = onCredential;
+
+  // Resolve the admin-configured client ID; keep the env value as a fallback.
+  useEffect(() => {
+    let cancelled = false;
+    apiClient
+      .get<{ googleClientId: string | null }>("/integrations/public-config")
+      .then((cfg) => {
+        if (!cancelled && cfg.googleClientId) setClientId(cfg.googleClientId);
+      })
+      .catch(() => {
+        // Leave the env fallback in place.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!clientId || !containerRef.current) return;

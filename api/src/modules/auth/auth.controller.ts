@@ -25,7 +25,11 @@ import type { CookieOptions, Request, Response } from 'express';
 import type { AccessContext } from '../../common/access';
 import { CurrentUser, PublicRoute } from '../../decorators';
 import { AuthThrottlerGuard } from '../../guards';
-import { AuthService, type SignedIn } from './auth.service';
+import {
+  AuthService,
+  isTwoFactorChallenge,
+  type SignedIn,
+} from './auth.service';
 import {
   AuthResponseDto,
   RegistrationAcceptedDto,
@@ -33,9 +37,11 @@ import {
 import { CurrentUserDto } from './dtos/current-user.dto';
 import { LoginDto } from './dtos/login.dto';
 import {
-  ForgotPasswordDto,
-  ResetPasswordDto,
-} from './dtos/password-reset.dto';
+  TwoFactorChallengeDto,
+  TwoFactorCodeDto,
+  VerifyTwoFactorDto,
+} from './dtos/two-factor.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dtos/password-reset.dto';
 import { RegisterDto } from './dtos/register.dto';
 import {
   GoogleLoginDto,
@@ -118,13 +124,81 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AuthResponseDto })
+  @ApiOkResponse({
+    type: TwoFactorChallengeDto,
+    description:
+      'Returned instead when the account has SMS two-factor enabled.',
+  })
   @ApiTooManyRequestsResponse()
   async login(
     @Body() dto: LoginDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthResponseDto | TwoFactorChallengeDto> {
+    const result = await this.auth.login(dto, this.meta(req));
+    // 2FA accounts get a challenge, not a session — no refresh cookie is set yet.
+    if (isTwoFactorChallenge(result)) {
+      return result;
+    }
+    return this.issue(res, result);
+  }
+
+  @PublicRoute()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('login/2fa')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: AuthResponseDto })
+  @ApiTooManyRequestsResponse()
+  async verifyTwoFactor(
+    @Body() dto: VerifyTwoFactorDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponseDto> {
-    return this.issue(res, await this.auth.login(dto, this.meta(req)));
+    return this.issue(
+      res,
+      await this.auth.verifyLoginTwoFactor(
+        dto.challengeToken,
+        dto.code,
+        this.meta(req),
+      ),
+    );
+  }
+
+  @Post('2fa/request-setup')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOkResponse({
+    schema: {
+      properties: {
+        phoneHint: { type: 'string' },
+        expiresInSeconds: { type: 'number' },
+      },
+    },
+  })
+  requestTwoFactorSetup(@CurrentUser() user: AccessContext) {
+    return this.auth.requestTwoFactorSetup(user.userId);
+  }
+
+  @Post('2fa/enable')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiNoContentResponse()
+  async enableTwoFactor(
+    @CurrentUser() user: AccessContext,
+    @Body() dto: TwoFactorCodeDto,
+  ): Promise<void> {
+    await this.auth.enableTwoFactor(user.userId, dto.code);
+  }
+
+  @Post('2fa/disable')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiNoContentResponse()
+  async disableTwoFactor(
+    @CurrentUser() user: AccessContext,
+    @Body() dto: TwoFactorCodeDto,
+  ): Promise<void> {
+    await this.auth.disableTwoFactor(user.userId, dto.code);
   }
 
   @PublicRoute()

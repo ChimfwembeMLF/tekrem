@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 
 import { PriorityLevel } from '../../constants';
+import { IntegrationSettingsService } from '../integration-settings/integration-settings.service';
 
 export interface StructuredSupport {
   subject: string;
@@ -11,23 +11,19 @@ export interface StructuredSupport {
 }
 
 /**
- * Thin wrapper over the Anthropic API. `enabled` is false when no key is configured, so callers
- * can fall back gracefully instead of failing.
+ * Thin wrapper over the Anthropic API. Config (key + model) is resolved at call time via
+ * {@link IntegrationSettingsService} (admin DB settings first, env fallback); when no key is set
+ * calls return null so callers fall back gracefully instead of failing.
  */
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  private readonly client: Anthropic | null;
-  private readonly model: string;
 
-  constructor(config: ConfigService) {
-    const apiKey = config.get<string>('ANTHROPIC_API_KEY');
-    this.client = apiKey ? new Anthropic({ apiKey }) : null;
-    this.model = config.get<string>('AI_MODEL') ?? 'claude-opus-5-5';
-  }
+  constructor(private readonly settings: IntegrationSettingsService) {}
 
-  get enabled(): boolean {
-    return this.client !== null;
+  /** True when an Anthropic key is configured (DB or env). */
+  async isEnabled(): Promise<boolean> {
+    return !!(await this.settings.resolve('ai.apiKey'));
   }
 
   /** Turn a free-text support message into a structured ticket. Returns null on any failure. */
@@ -35,10 +31,14 @@ export class AiService {
     text: string,
     category?: string,
   ): Promise<StructuredSupport | null> {
-    if (!this.client) return null;
+    const apiKey = await this.settings.resolve('ai.apiKey');
+    if (!apiKey) return null;
+    const model =
+      (await this.settings.resolve('ai.model')) || 'claude-opus-5-5';
+    const client = new Anthropic({ apiKey });
     try {
-      const response = await this.client.messages.create({
-        model: this.model,
+      const response = await client.messages.create({
+        model,
         max_tokens: 600,
         system:
           'You turn a customer support message into a concise structured ticket for an IT & ' +

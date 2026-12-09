@@ -1,46 +1,28 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createTransport, type Transporter } from 'nodemailer';
+import { createTransport } from 'nodemailer';
 import { Resend } from 'resend';
 
+import { IntegrationSettingsService } from '../integration-settings/integration-settings.service';
 import { renderBrandedEmail } from './email-template';
 
 /**
- * Transactional email for account flows. Uses Resend when `RESEND_API_KEY` is set, otherwise
- * falls back to SMTP (`MAIL_*`), and otherwise just logs the message in development so the flow
- * is never blocked. Every message is wrapped in the branded Tekrem template. Delivery failures
- * are swallowed so they can't be used to probe which email addresses have accounts.
+ * Transactional email for account flows. Provider config (Resend key, SMTP, From, logo) is
+ * resolved at send time via {@link IntegrationSettingsService} (admin DB settings first, env
+ * fallback): Resend is preferred, then SMTP, otherwise the message is just logged so the flow is
+ * never blocked. Every message is wrapped in the branded Tekrem template. Delivery failures are
+ * swallowed so they can't be used to probe which email addresses have accounts.
  */
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
-  private readonly from: string;
-  private readonly logoUrl?: string;
   private readonly appUrl: string;
-  private readonly resend?: Resend;
-  private readonly transporter?: Transporter;
 
-  constructor(config: ConfigService) {
-    this.from = config.getOrThrow<string>('MAIL_FROM');
-    this.logoUrl = config.get<string>('MAIL_LOGO_URL') || undefined;
+  constructor(
+    config: ConfigService,
+    private readonly settings: IntegrationSettingsService,
+  ) {
     this.appUrl = (config.get<string>('APP_URL') ?? '').replace(/\/+$/, '');
-
-    const resendKey = config.get<string>('RESEND_API_KEY');
-    const host = config.get<string>('MAIL_HOST');
-    if (resendKey) {
-      this.resend = new Resend(resendKey);
-    } else if (host) {
-      const port = config.getOrThrow<number>('MAIL_PORT');
-      const user = config.get<string>('MAIL_USERNAME');
-      this.transporter = createTransport({
-        host,
-        port,
-        secure: port === 465,
-        auth: user
-          ? { user, pass: config.get<string>('MAIL_PASSWORD') ?? '' }
-          : undefined,
-      });
-    }
   }
 
   async sendVerification(to: string, link: string): Promise<void> {
@@ -117,6 +99,33 @@ export class MailService {
     );
   }
 
+  async sendInvoiceOverdue(
+    to: string,
+    p: {
+      invoiceNumber: string;
+      amount: string;
+      dueDate: string;
+      balance: string;
+    },
+  ): Promise<void> {
+    const url = this.appUrl ? `${this.appUrl}/portal/invoices` : undefined;
+    await this.send(
+      to,
+      `Reminder: invoice ${p.invoiceNumber} is overdue`,
+      `Invoice ${p.invoiceNumber} (${p.amount}) was due ${p.dueDate} and has an outstanding ` +
+        `balance of ${p.balance}.` +
+        (url ? `\n\nView or pay it: ${url}` : ''),
+      {
+        heading: `Invoice ${p.invoiceNumber} is overdue`,
+        paragraphs: [
+          `A friendly reminder that invoice ${p.invoiceNumber} (${p.amount}) was due ${p.dueDate}.`,
+          `There's an outstanding balance of ${p.balance}. If you've already paid, thank you — please ignore this.`,
+        ],
+        cta: url ? { label: 'View invoice', url } : undefined,
+      },
+    );
+  }
+
   async sendInvoicePaid(
     to: string,
     p: { invoiceNumber: string; amount: string },
@@ -179,17 +188,52 @@ export class MailService {
     );
   }
 
+  // ------------------------------------------------------- generic notification
+
+  /** Email mirror of an in-app notification. `link` may be an app path or an absolute URL. */
+  async sendNotification(
+    to: string,
+    p: { title: string; body?: string | null; link?: string | null },
+  ): Promise<void> {
+    const url = p.link
+      ? p.link.startsWith('http')
+        ? p.link
+        : this.appUrl
+        ? `${this.appUrl}${p.link}`
+        : undefined
+      : undefined;
+    await this.send(
+      to,
+      p.title,
+      `${p.title}${p.body ? `\n\n${p.body}` : ''}${url ? `\n\n${url}` : ''}`,
+      {
+        heading: p.title,
+        paragraphs: p.body
+          ? [p.body]
+          : ['You have a new update in Tekrem ERP.'],
+        cta: url ? { label: 'Open in Tekrem', url } : undefined,
+      },
+    );
+  }
+
   private async send(
     to: string,
     subject: string,
     text: string,
     branded: Parameters<typeof renderBrandedEmail>[0],
   ): Promise<void> {
-    const html = renderBrandedEmail({ ...branded, logoUrl: this.logoUrl });
+    const [from, logoUrl, resendKey, smtpHost] = await Promise.all([
+      this.settings.resolve('email.from'),
+      this.settings.resolve('email.logoUrl'),
+      this.settings.resolve('email.resendApiKey'),
+      this.settings.resolve('email.smtpHost'),
+    ]);
+    const html = renderBrandedEmail({ ...branded, logoUrl });
     try {
-      if (this.resend) {
-        const { error } = await this.resend.emails.send({
-          from: this.from,
+      if (resendKey) {
+        const resend = new Resend(resendKey);
+        const { error } = await resend.emails.send({
+          from: from ?? '',
           to,
           subject,
           text,
@@ -200,9 +244,21 @@ export class MailService {
         }
         return;
       }
-      if (this.transporter) {
-        await this.transporter.sendMail({
-          from: this.from,
+      if (smtpHost) {
+        const [portRaw, user, pass] = await Promise.all([
+          this.settings.resolve('email.smtpPort'),
+          this.settings.resolve('email.smtpUser'),
+          this.settings.resolve('email.smtpPass'),
+        ]);
+        const port = Number(portRaw) || 587;
+        const transporter = createTransport({
+          host: smtpHost,
+          port,
+          secure: port === 465,
+          auth: user ? { user, pass: pass ?? '' } : undefined,
+        });
+        await transporter.sendMail({
+          from: from ?? '',
           to,
           subject,
           text,

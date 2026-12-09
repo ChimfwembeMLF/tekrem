@@ -50,6 +50,10 @@ export class UserEntity extends AbstractEntity {
   @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
   notificationPrefs: Record<string, boolean>;
 
+  /** When true, password sign-in additionally requires an SMS OTP. Requires `phone` to be set. */
+  @Column({ type: 'boolean', default: false })
+  twoFactorEnabled: boolean;
+
   @OneToMany(() => UserRoleEntity, (userRole) => userRole.user)
   roles?: UserRoleEntity[];
 }

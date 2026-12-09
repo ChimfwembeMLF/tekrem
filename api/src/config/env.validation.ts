@@ -85,6 +85,11 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   JWT_SECRET: string;
 
+  /** Key used to encrypt integration secrets stored in the DB; derived from JWT_SECRET if unset. */
+  @IsOptional()
+  @IsString()
+  SETTINGS_ENCRYPTION_KEY?: string;
+
   /** Access-token lifetime in seconds (research R3). */
   @Type(() => Number)
   @IsInt()
@@ -140,6 +145,20 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   MAIL_LOGO_URL?: string;
+
+  /** Trinolux SMS gateway. When unset, SMS sends are logged instead of delivered. */
+  @IsOptional()
+  @IsString()
+  TRINOLUX_API_KEY?: string;
+
+  /** Approved Trinolux Sender ID (case-sensitive). Defaults to the shared "Trinolux" test id. */
+  @IsOptional()
+  @IsString()
+  TRINOLUX_SENDER_ID?: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  TRINOLUX_BASE_URL?: string;
 
   /** Enables AI story drafting when set (contracts/ai-drafting.md). */
   @IsOptional()

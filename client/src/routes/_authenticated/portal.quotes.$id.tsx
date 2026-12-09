@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Check, X, Loader2 } from "lucide-react";
+import { Check, X, Loader2, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,17 +16,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { StatusBadge } from "@/components/erp/data-page";
+import { PortalBack, PortalLineItemsCard, PortalLoader } from "@/components/erp/portal-kit";
 import {
-  PortalBack,
-  PortalLineItemsCard,
-  PortalLoader,
-} from "@/components/erp/portal-kit";
-import {
+  portalClientQuery,
   portalQuoteDetailQuery,
   quoteNeedsResponse,
   respondToQuote,
 } from "@/features/portal";
 import { ApiError } from "@/lib/api-client";
+import { printTekremDocument } from "@/lib/documents";
 import { money, shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/portal/quotes/$id")({
@@ -37,7 +35,35 @@ function PortalQuoteDetail() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
   const detail = useQuery(portalQuoteDetailQuery(id));
+  const clientQuery = useQuery(portalClientQuery);
   const [action, setAction] = useState<"accept" | "reject" | null>(null);
+
+  const downloadPdf = () => {
+    if (!detail.data) return;
+    const { quote: q, items } = detail.data;
+    const client = clientQuery.data?.data?.[0];
+    printTekremDocument({
+      kind: "quotation",
+      number: q.quoteNumber,
+      date: q.issueDate,
+      validUntil: q.validUntil,
+      clientName: client?.name ?? null,
+      clientAddress: client?.address ?? null,
+      items: items.map((it) => ({
+        quantity: it.quantity,
+        description: it.description,
+        unitPrice: Number(it.unitPrice ?? 0),
+        amount: Number(it.lineTotal ?? 0),
+      })),
+      subtotal: Number(q.subtotal ?? 0),
+      taxRate: Number(q.taxRate ?? 0),
+      taxAmount: Number(q.taxAmount ?? 0),
+      discount: Number(q.discount ?? 0),
+      total: Number(q.total ?? 0),
+      currency: q.currency ?? undefined,
+      notes: q.notes,
+    });
+  };
 
   const respond = useMutation({
     mutationFn: (a: "accept" | "reject") => respondToQuote(id, a),
@@ -46,7 +72,8 @@ function PortalQuoteDetail() {
       setAction(null);
       qc.invalidateQueries({ queryKey: ["portal"] });
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not update the quotation"),
+    onError: (e) =>
+      toast.error(e instanceof ApiError ? e.message : "Could not update the quotation"),
   });
 
   if (detail.isLoading) return <PortalLoader />;
@@ -72,10 +99,16 @@ function PortalQuoteDetail() {
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-semibold tracking-tight">{q.title}</h1>
           <p className="font-mono text-xs text-muted-foreground">
-            {q.quoteNumber} · issued {shortDate(q.issueDate)} · valid until {shortDate(q.validUntil)}
+            {q.quoteNumber} · issued {shortDate(q.issueDate)} · valid until{" "}
+            {shortDate(q.validUntil)}
           </p>
         </div>
-        <StatusBadge value={q.status} />
+        <div className="flex items-center gap-2">
+          <StatusBadge value={q.status} />
+          <Button size="sm" variant="outline" onClick={downloadPdf}>
+            <Download className="mr-1 h-4 w-4" /> Download
+          </Button>
+        </div>
       </div>
 
       {quoteNeedsResponse(q) && (

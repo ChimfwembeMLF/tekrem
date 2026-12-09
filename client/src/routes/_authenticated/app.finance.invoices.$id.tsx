@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Plus } from "lucide-react";
+import { ArrowLeft, Download, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,8 +24,10 @@ import {
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/erp/data-page";
 import { LineItems } from "@/components/erp/line-items";
-import { createRecord, getRecord, useResourceList } from "@/features/records";
+import { createRecord, getRecord, listRecords, useResourceList } from "@/features/records";
+import { useOrganization } from "@/features/organization";
 import { ApiError } from "@/lib/api-client";
+import { printTekremDocument } from "@/lib/documents";
 import { humanize, money, shortDate } from "@/lib/erp";
 
 export const Route = createFileRoute("/_authenticated/app/finance/invoices/$id")({
@@ -72,6 +74,47 @@ function InvoiceDetail() {
   });
 
   const inv = invoice.data as any;
+  const { data: org } = useOrganization();
+
+  const downloadPdf = async () => {
+    if (!inv) return;
+    try {
+      const items = await listRecords("invoice-items", {
+        invoiceId: id,
+        sort: "position",
+        order: "ASC",
+        take: 1000,
+      });
+      const clientAddress = [inv.client?.addressLine, inv.client?.city, inv.client?.country]
+        .filter(Boolean)
+        .join(", ");
+      printTekremDocument({
+        kind: "invoice",
+        org,
+        number: inv.invoiceNumber,
+        date: inv.issueDate,
+        dueDate: inv.dueDate,
+        orderNumber: inv.orderNumber ?? null,
+        clientName: inv.client?.name ?? null,
+        clientTpin: inv.client?.tpin ?? null,
+        clientAddress: clientAddress || null,
+        items: (items.data ?? []).map((it: any) => ({
+          quantity: it.quantity,
+          description: it.description,
+          unitPrice: Number(it.unitPrice ?? 0),
+          amount: Number(it.lineTotal ?? 0),
+        })),
+        subtotal: Number(inv.subtotal ?? 0),
+        taxRate: Number(inv.taxRate ?? 0),
+        taxAmount: Number(inv.taxAmount ?? 0),
+        discount: Number(inv.discount ?? 0),
+        total: Number(inv.total ?? 0),
+        currency: inv.currency,
+      });
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Could not prepare the document");
+    }
+  };
 
   const addPayment = useMutation({
     mutationFn: () => {
@@ -115,7 +158,15 @@ function InvoiceDetail() {
             {shortDate(inv?.dueDate)}
           </p>
         </div>
-        <StatusBadge value={inv?.status} />
+        <div className="flex items-center gap-2">
+          <StatusBadge value={inv?.status} />
+          {inv && (
+            <Button size="sm" variant="outline" onClick={downloadPdf}>
+              <Download className="mr-1 h-4 w-4" />
+              Download
+            </Button>
+          )}
+        </div>
       </div>
 
       <LineItems
@@ -170,14 +221,18 @@ function InvoiceDetail() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium">{humanize(p.method)}</p>
-                      <p className="font-mono text-xs text-muted-foreground">{shortDate(p.paidAt)}</p>
+                      <p className="font-mono text-xs text-muted-foreground">
+                        {shortDate(p.paidAt)}
+                      </p>
                     </div>
                     <span className="shrink-0 text-sm font-medium">
                       {money(p.amount, inv?.currency)}
                     </span>
                   </div>
                   {p.reference && (
-                    <p className="mt-1 font-mono text-xs text-muted-foreground">Ref: {p.reference}</p>
+                    <p className="mt-1 font-mono text-xs text-muted-foreground">
+                      Ref: {p.reference}
+                    </p>
                   )}
                 </div>
               ))}

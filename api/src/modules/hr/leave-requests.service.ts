@@ -161,6 +161,7 @@ export class LeaveRequestsService extends BaseCrudService<LeaveRequestEntity> {
           body: input.reason ?? null,
           link: '/app/hr',
           category: 'hr',
+          email: true,
         },
       );
       return { id: row.id };
@@ -214,6 +215,7 @@ export class LeaveRequestsService extends BaseCrudService<LeaveRequestEntity> {
         body: note ?? null,
         link: '/app/hr',
         category: 'hr',
+        email: true,
       });
     });
   }

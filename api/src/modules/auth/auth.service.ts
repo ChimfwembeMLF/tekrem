@@ -14,6 +14,8 @@ import { generateHash, validateHash } from '../../common/utils';
 import { AppRole, ClientStatus, UserStatus } from '../../constants';
 import { ClientEntity } from '../crm/entities/client.entity';
 import { MailService } from '../mail/mail.service';
+import type { OtpPurpose } from '../sms/entities/otp-code.entity';
+import { OtpService } from '../sms/otp.service';
 import { UserRoleEntity } from '../user/entities/user-role.entity';
 import { UserEntity } from '../user/entities/user.entity';
 import { lockSuperAdmins } from '../user/super-admin.lock';
@@ -38,10 +40,35 @@ const INVALID_CREDENTIALS = 'Invalid credentials';
 /** Compared against when no account exists, so failures take the same time. */
 const DUMMY_HASH = generateHash(randomBytes(16).toString('hex'));
 
+/** All 2FA flows (login challenge, setup, disable) share one OTP purpose. */
+const TWO_FACTOR_PURPOSE: OtpPurpose = 'login_2fa';
+/** Lifetime of the login challenge token; matches the OTP code's own TTL. */
+const CHALLENGE_TTL_SECONDS = 5 * 60;
+
 /** The response body plus the refresh token the controller puts in the cookie. */
 export interface SignedIn {
   response: AuthResponseDto;
   refreshToken: string;
+}
+
+/** Returned by {@link AuthService.login} when the account requires an SMS second factor. */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  challengeToken: string;
+  phoneHint: string;
+  expiresInSeconds: number;
+}
+
+/** Narrows a login result to the 2FA challenge branch. */
+export function isTwoFactorChallenge(
+  result: SignedIn | TwoFactorChallenge,
+): result is TwoFactorChallenge {
+  return 'twoFactorRequired' in result;
+}
+
+interface ChallengeTokenPayload {
+  sub: string;
+  typ: '2fa';
 }
 
 @Injectable()
@@ -55,6 +82,7 @@ export class AuthService {
     private readonly mail: MailService,
     private readonly google: GoogleIdTokenVerifier,
     private readonly accessContextFactory: AccessContextFactory,
+    private readonly otp: OtpService,
   ) {}
 
   // ------------------------------------------------------------ registration
@@ -191,7 +219,9 @@ export class AuthService {
         )
         .getOne();
       const user = reset
-        ? await manager.getRepository(UserEntity).findOneBy({ id: reset.userId })
+        ? await manager
+            .getRepository(UserEntity)
+            .findOneBy({ id: reset.userId })
         : null;
       if (!reset || !user || user.status === UserStatus.DISABLED) {
         throw new BadRequestException(
@@ -216,7 +246,10 @@ export class AuthService {
 
   // ------------------------------------------------------------ sign-in
 
-  async login(dto: LoginDto, meta: SessionMeta): Promise<SignedIn> {
+  async login(
+    dto: LoginDto,
+    meta: SessionMeta,
+  ): Promise<SignedIn | TwoFactorChallenge> {
     const user = await this.dataSource
       .getRepository(UserEntity)
       .createQueryBuilder('u')
@@ -235,7 +268,120 @@ export class AuthService {
     ) {
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
+    // Password is correct: if the account has SMS 2FA, challenge instead of issuing a session.
+    if (user.twoFactorEnabled && user.phone) {
+      return this.issueTwoFactorChallenge(user.id, user.phone);
+    }
     return this.signIn(user.id, meta);
+  }
+
+  /** Completes a 2FA login: validates the challenge token + SMS code, then issues the session. */
+  async verifyLoginTwoFactor(
+    challengeToken: string,
+    code: string,
+    meta: SessionMeta,
+  ): Promise<SignedIn> {
+    const userId = await this.readChallengeToken(challengeToken);
+    const user = await this.dataSource
+      .getRepository(UserEntity)
+      .findOneBy({ id: userId });
+    if (!user || user.status !== UserStatus.ACTIVE || !user.phone) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+    const ok = await this.otp.verify(user.phone, code, TWO_FACTOR_PURPOSE);
+    if (!ok) {
+      throw new UnauthorizedException('Invalid or expired verification code');
+    }
+    return this.signIn(user.id, meta);
+  }
+
+  // ------------------------------------------------------- 2FA self-service
+
+  /** Sends a setup/confirmation code to the signed-in user's phone. Requires a phone on file. */
+  async requestTwoFactorSetup(
+    userId: string,
+  ): Promise<{ phoneHint: string; expiresInSeconds: number }> {
+    const user = await this.dataSource
+      .getRepository(UserEntity)
+      .findOneBy({ id: userId });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    if (!user.phone) {
+      throw new BadRequestException(
+        'Add a phone number to your profile before enabling two-factor sign-in',
+      );
+    }
+    const { expiresInSeconds } = await this.otp.request(
+      user.phone,
+      TWO_FACTOR_PURPOSE,
+    );
+    return { phoneHint: maskPhone(user.phone), expiresInSeconds };
+  }
+
+  /** Turns 2FA on after confirming the user can receive a code at their phone. */
+  async enableTwoFactor(userId: string, code: string): Promise<void> {
+    await this.setTwoFactor(userId, code, true);
+  }
+
+  /** Turns 2FA off; still requires a current code so a stray session can't silently disable it. */
+  async disableTwoFactor(userId: string, code: string): Promise<void> {
+    await this.setTwoFactor(userId, code, false);
+  }
+
+  private async setTwoFactor(
+    userId: string,
+    code: string,
+    enabled: boolean,
+  ): Promise<void> {
+    const users = this.dataSource.getRepository(UserEntity);
+    const user = await users.findOneBy({ id: userId });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    if (!user.phone) {
+      throw new BadRequestException('No phone number on file');
+    }
+    const ok = await this.otp.verify(user.phone, code, TWO_FACTOR_PURPOSE);
+    if (!ok) {
+      throw new BadRequestException('Invalid or expired verification code');
+    }
+    await users.update({ id: userId }, { twoFactorEnabled: enabled });
+  }
+
+  private async issueTwoFactorChallenge(
+    userId: string,
+    phone: string,
+  ): Promise<TwoFactorChallenge> {
+    // Text the code; failures are swallowed inside the OTP/SMS layer (never blocks the challenge).
+    const { expiresInSeconds } = await this.otp.request(
+      phone,
+      TWO_FACTOR_PURPOSE,
+    );
+    const payload: ChallengeTokenPayload = { sub: userId, typ: '2fa' };
+    const challengeToken = await this.jwt.signAsync(payload, {
+      expiresIn: CHALLENGE_TTL_SECONDS,
+    });
+    return {
+      twoFactorRequired: true,
+      challengeToken,
+      phoneHint: maskPhone(phone),
+      expiresInSeconds,
+    };
+  }
+
+  private async readChallengeToken(token: string): Promise<string> {
+    try {
+      const payload = await this.jwt.verifyAsync<ChallengeTokenPayload>(token);
+      if (payload.typ !== '2fa' || !payload.sub) {
+        throw new Error('wrong token type');
+      }
+      return payload.sub;
+    } catch {
+      throw new UnauthorizedException(
+        'This login attempt has expired — sign in again',
+      );
+    }
   }
 
   /**
@@ -259,7 +405,10 @@ export class AuthService {
     ) {
       throw new BadRequestException('Current password is incorrect');
     }
-    await users.update({ id: userId }, { passwordHash: generateHash(newPassword) });
+    await users.update(
+      { id: userId },
+      { passwordHash: generateHash(newPassword) },
+    );
   }
 
   async loginWithGoogle(idToken: string, meta: SessionMeta): Promise<SignedIn> {
@@ -326,9 +475,10 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException();
     }
-    const linked = await this.dataSource
-      .getRepository(UserEntity)
-      .findOne({ where: { id: access.userId }, select: { id: true, googleSub: true } });
+    const linked = await this.dataSource.getRepository(UserEntity).findOne({
+      where: { id: access.userId },
+      select: { id: true, googleSub: true },
+    });
     return new CurrentUserDto(user, access, !!linked?.googleSub);
   }
 
@@ -350,9 +500,11 @@ export class AuthService {
       }
       changes.fullName = name;
     }
-    if (patch.jobTitle !== undefined) changes.jobTitle = patch.jobTitle?.trim() || null;
+    if (patch.jobTitle !== undefined)
+      changes.jobTitle = patch.jobTitle?.trim() || null;
     if (patch.phone !== undefined) changes.phone = patch.phone?.trim() || null;
-    if (patch.avatarUrl !== undefined) changes.avatarUrl = patch.avatarUrl?.trim() || null;
+    if (patch.avatarUrl !== undefined)
+      changes.avatarUrl = patch.avatarUrl?.trim() || null;
     if (Object.keys(changes).length > 0) {
       await this.dataSource
         .getRepository(UserEntity)
@@ -498,4 +650,10 @@ export class AuthService {
       user: new CurrentUserDto(user, access),
     };
   }
+}
+
+/** Mask all but the last 4 digits of a phone number for display, e.g. `******3456`. */
+function maskPhone(phone: string): string {
+  const last4 = phone.slice(-4);
+  return `${'*'.repeat(Math.max(0, phone.length - 4))}${last4}`;
 }

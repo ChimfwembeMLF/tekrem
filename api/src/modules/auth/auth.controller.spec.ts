@@ -46,11 +46,11 @@ describe('AuthController (refresh cookie)', () => {
       login: jest.fn().mockResolvedValue(signedIn),
     } as unknown as AuthService;
     const res = response();
-    const body = await new AuthController(auth, config('production'), sessions).login(
-      { email: 'a@b.c', password: 'x' },
-      request,
-      res,
-    );
+    const body = await new AuthController(
+      auth,
+      config('production'),
+      sessions,
+    ).login({ email: 'a@b.c', password: 'x' }, request, res);
     expect(body).toEqual(signedIn.response);
     expect(body).not.toHaveProperty('refreshToken');
     expect(res.cookie).toHaveBeenCalledWith(

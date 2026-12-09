@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { HardDrive } from "lucide-react";
+import { Building2, HardDrive } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { StatusBadge } from "@/components/erp/data-page";
 import {
@@ -23,7 +23,10 @@ export const Route = createFileRoute("/_authenticated/app/assets/$id")({
 
 function AssetDetail() {
   const { id } = Route.useParams();
-  const asset = useQuery({ queryKey: ["records", "client-assets", id], queryFn: () => getRecord("client-assets", id) });
+  const asset = useQuery({
+    queryKey: ["records", "client-assets", id],
+    queryFn: () => getRecord("client-assets", id),
+  });
   const a = asset.data as any;
   const client = useQuery({
     queryKey: ["records", "clients", a?.clientId],
@@ -46,7 +49,15 @@ function AssetDetail() {
           icon={<HardDrive className="h-5 w-5" />}
           title={a.name}
           subtitle={a.assetType ? humanize(a.assetType) : undefined}
-          right={c ? <span className="text-sm text-muted-foreground">{c.name}</span> : undefined}
+          right={
+            a.internal ? (
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+                <Building2 className="h-4 w-4" /> Tekrem
+              </span>
+            ) : c ? (
+              <span className="text-sm text-muted-foreground">{c.name}</span>
+            ) : undefined
+          }
         />
       </div>
 
@@ -57,8 +68,14 @@ function AssetDetail() {
         <CardContent className="grid grid-cols-2 gap-4 md:grid-cols-3">
           <DetailField label="Serial / licence" value={a.serialNumber} />
           <DetailField label="Location" value={a.location} />
-          <DetailField label="Purchased" value={a.purchaseDate ? shortDate(a.purchaseDate) : null} />
-          <DetailField label="Warranty until" value={a.warrantyUntil ? shortDate(a.warrantyUntil) : null} />
+          <DetailField
+            label="Purchased"
+            value={a.purchaseDate ? shortDate(a.purchaseDate) : null}
+          />
+          <DetailField
+            label="Warranty until"
+            value={a.warrantyUntil ? shortDate(a.warrantyUntil) : null}
+          />
           {a.notes && (
             <div className="col-span-2 md:col-span-3">
               <DetailField label="Notes" value={a.notes} />
@@ -70,7 +87,12 @@ function AssetDetail() {
       {c && (
         <DetailSection title="Client">
           <div className="divide-y divide-border/60">
-            <DetailLinkRow to="/app/clients/$id" params={{ id: c.id }} primary={c.name} secondary={c.company} />
+            <DetailLinkRow
+              to="/app/clients/$id"
+              params={{ id: c.id }}
+              primary={c.name}
+              secondary={c.company}
+            />
           </div>
         </DetailSection>
       )}

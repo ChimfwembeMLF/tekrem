@@ -269,6 +269,7 @@ export class SupportTicketsService extends BaseCrudService<SupportTicketEntity> 
       body: ticket.subject,
       link: '/app/support',
       category: 'support',
+      email: true,
     });
   }
 }

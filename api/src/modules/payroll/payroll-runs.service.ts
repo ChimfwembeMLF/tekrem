@@ -387,6 +387,7 @@ export class PayrollRunsService {
           body: run.period,
           link: '/app/hr',
           category: 'hr',
+          email: true,
         },
       );
     });

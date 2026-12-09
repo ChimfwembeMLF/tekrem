@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Trash2, Copy, Check, LifeBuoy } from "lucide-react";
@@ -18,11 +19,7 @@ import {
   useUpdateMe,
   useUsers,
 } from "@/features/users";
-import {
-  useOrganization,
-  useUpdateOrganization,
-  type Organization,
-} from "@/features/organization";
+import { useOrganization, useUpdateOrganization, type Organization } from "@/features/organization";
 import { ApiError, apiClient } from "@/lib/api-client";
 
 export const Route = createFileRoute("/_authenticated/app/settings")({
@@ -76,84 +73,120 @@ function SettingsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">Settings</h1>
-        <p className="text-sm text-muted-foreground">Manage your profile, account and organization.</p>
+        <p className="text-sm text-muted-foreground">
+          Manage your profile, account and organization.
+        </p>
       </div>
 
-      {/* Profile */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-display">Profile</CardTitle>
-          <CardDescription>Displayed across the ERP and to your teammates.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={save} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="full">Full name</Label>
-                <Input id="full" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={100} />
+      <Tabs defaultValue="account">
+        <TabsList className="h-auto max-w-full flex-wrap justify-start gap-1">
+          <TabsTrigger value="account">Account</TabsTrigger>
+          <TabsTrigger value="organization">Organization</TabsTrigger>
+          {isAdmin && <TabsTrigger value="integrations">Integrations</TabsTrigger>}
+        </TabsList>
+
+        {/* Account: profile, roles, security, notifications */}
+        <TabsContent value="account" className="space-y-6 pt-4">
+          {/* Profile */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display">Profile</CardTitle>
+              <CardDescription>Displayed across the ERP and to your teammates.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={save} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="full">Full name</Label>
+                    <Input
+                      id="full"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      maxLength={100}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" value={user?.email ?? ""} disabled />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="job">Job title</Label>
+                    <Input
+                      id="job"
+                      value={jobTitle}
+                      onChange={(e) => setJobTitle(e.target.value)}
+                      maxLength={80}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      id="phone"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      maxLength={30}
+                    />
+                  </div>
+                </div>
+                <Button type="submit" disabled={updateMe.isPending}>
+                  {updateMe.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save changes
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          {/* Roles */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display">Roles &amp; permissions</CardTitle>
+              <CardDescription>Roles are assigned by a super administrator.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                {roles.length === 0 ? (
+                  <Badge variant="outline">No roles assigned</Badge>
+                ) : (
+                  roles.map((r) => (
+                    <Badge key={r} className="capitalize">
+                      {r.replace(/_/g, " ")}
+                    </Badge>
+                  ))
+                )}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" value={user?.email ?? ""} disabled />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="job">Job title</Label>
-                <Input id="job" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} maxLength={80} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={30} />
-              </div>
-            </div>
-            <Button type="submit" disabled={updateMe.isPending}>
-              {updateMe.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save changes
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
 
-      {/* Roles */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-display">Roles &amp; permissions</CardTitle>
-          <CardDescription>Roles are assigned by a super administrator.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-2">
-            {roles.length === 0 ? (
-              <Badge variant="outline">No roles assigned</Badge>
-            ) : (
-              roles.map((r) => (
-                <Badge key={r} className="capitalize">
-                  {r.replace(/_/g, " ")}
-                </Badge>
-              ))
-            )}
-          </div>
-        </CardContent>
-      </Card>
+          {/* Security */}
+          <SecuritySettings />
 
-      {/* Security */}
-      <SecuritySettings />
+          {/* Notifications */}
+          <NotificationsSettings />
+        </TabsContent>
 
-      {/* Notifications */}
-      <NotificationsSettings />
+        {/* Organization: company profile, document numbering, public holidays */}
+        <TabsContent value="organization" className="space-y-6 pt-4">
+          {/* Organization (real, admin-editable) */}
+          <OrganizationSettings canEdit={isAdmin} />
 
-      {/* Organization (real, admin-editable) */}
-      <OrganizationSettings canEdit={isAdmin} />
+          {/* Document numbering (admin only) */}
+          {isAdmin && <DocumentNumberingSettings />}
 
-      {/* Document numbering (admin only) */}
-      {isAdmin && <DocumentNumberingSettings />}
+          {/* Public holidays */}
+          <HolidaysSettings canEdit={isAdmin} />
+        </TabsContent>
 
-      {/* Public holidays */}
-      <HolidaysSettings canEdit={isAdmin} />
+        {/* Integrations: providers + embeddable widget (admin only) */}
+        {isAdmin && (
+          <TabsContent value="integrations" className="space-y-6 pt-4">
+            {/* Integrations (admin only) */}
+            <IntegrationsSettings />
 
-      {/* Integrations (admin only) */}
-      {isAdmin && <IntegrationsSettings />}
-
-      {/* Embeddable support widget (admin only) */}
-      {isAdmin && <SupportWidgetSettings />}
+            {/* Embeddable support widget (admin only) */}
+            <SupportWidgetSettings />
+          </TabsContent>
+        )}
+      </Tabs>
     </div>
   );
 }
@@ -166,7 +199,8 @@ function SupportWidgetSettings() {
   const [position, setPosition] = useState<"right" | "left">("right");
   const [copied, setCopied] = useState(false);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://tekreminnovations.com";
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "https://tekreminnovations.com";
 
   const attrs = [
     `src="${origin}/embed/support.js"`,
@@ -204,8 +238,8 @@ function SupportWidgetSettings() {
           <LifeBuoy className="h-5 w-5" /> Support widget
         </CardTitle>
         <CardDescription>
-          Drop a floating support widget into any Tekrem system. It submits and tracks tickets here —
-          no setup on the other site.
+          Drop a floating support widget into any Tekrem system. It submits and tracks tickets here
+          — no setup on the other site.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -218,7 +252,9 @@ function SupportWidgetSettings() {
               value={source}
               onChange={(e) => setSource(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">Tags each ticket with where it came from.</p>
+            <p className="text-xs text-muted-foreground">
+              Tags each ticket with where it came from.
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="w-title">Panel title</Label>
@@ -243,7 +279,11 @@ function SupportWidgetSettings() {
                 onChange={(e) => setColor(e.target.value)}
                 className="h-10 w-12 cursor-pointer rounded-md border border-border bg-transparent"
               />
-              <Input value={color} onChange={(e) => setColor(e.target.value)} className="font-mono" />
+              <Input
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+                className="font-mono"
+              />
             </div>
           </div>
           <div className="space-y-1.5 sm:col-span-2">
@@ -271,7 +311,11 @@ function SupportWidgetSettings() {
           <div className="flex items-center justify-between">
             <Label>Embed snippet</Label>
             <Button size="sm" variant="outline" onClick={copy}>
-              {copied ? <Check className="mr-1 h-4 w-4 text-emerald-500" /> : <Copy className="mr-1 h-4 w-4" />}
+              {copied ? (
+                <Check className="mr-1 h-4 w-4 text-emerald-500" />
+              ) : (
+                <Copy className="mr-1 h-4 w-4" />
+              )}
               {copied ? "Copied" : "Copy"}
             </Button>
           </div>
@@ -279,9 +323,14 @@ function SupportWidgetSettings() {
             <code>{snippet}</code>
           </pre>
           <p className="text-xs text-muted-foreground">
-            Paste before <code className="rounded bg-muted px-1">&lt;/body&gt;</code> on any page of the
-            other system. You can also link straight to{" "}
-            <a href={previewSrc} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+            Paste before <code className="rounded bg-muted px-1">&lt;/body&gt;</code> on any page of
+            the other system. You can also link straight to{" "}
+            <a
+              href={previewSrc}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary hover:underline"
+            >
               the standalone support page
             </a>
             .
@@ -304,63 +353,173 @@ function SupportWidgetSettings() {
   );
 }
 
-interface IntegrationsStatus {
-  email: { configured: boolean; provider: string | null; from: string | null };
-  google: { configured: boolean };
-  ai: { configured: boolean; model: string | null };
+type IntegrationGroup = "sms" | "email" | "ai" | "google";
+
+interface SettingStatus {
+  key: string;
+  group: IntegrationGroup;
+  label: string;
+  secret: boolean;
+  kind: string;
+  placeholder?: string;
+  value: string | null;
+  set: boolean;
+  source: "db" | "env" | "none";
 }
 
+const INTEGRATION_GROUPS: { group: IntegrationGroup; title: string; description: string }[] = [
+  { group: "sms", title: "SMS (Trinolux)", description: "Gateway for OTP, alerts and bulk send." },
+  { group: "email", title: "Email (Resend / SMTP)", description: "Transactional email delivery." },
+  {
+    group: "ai",
+    title: "AI drafting (Anthropic)",
+    description: "Assists support-ticket drafting.",
+  },
+  { group: "google", title: "Google sign-in", description: "OAuth client for Google login." },
+];
+
+const SOURCE_LABEL: Record<SettingStatus["source"], string> = {
+  db: "Saved in app",
+  env: "From environment",
+  none: "Not set",
+};
+
 function IntegrationsSettings() {
+  const queryClient = useQueryClient();
   const q = useQuery({
     queryKey: ["integrations"],
-    queryFn: () => apiClient.get<IntegrationsStatus>("/integrations"),
+    queryFn: () => apiClient.get<SettingStatus[]>("/integrations"),
   });
-  const s = q.data;
+  const settings = q.data;
 
-  const Row = ({ label, detail, ok }: { label: string; detail: string; ok: boolean }) => (
-    <li className="flex items-center justify-between gap-3 py-3">
-      <div className="min-w-0">
-        <p className="text-sm font-medium">{label}</p>
-        <p className="truncate text-xs text-muted-foreground">{detail}</p>
+  // Draft values keyed by setting key. Non-secrets seed from the effective value;
+  // secrets stay blank (blank = keep the stored value on save).
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  // Secret keys the admin chose to clear (sends null → reverts to env fallback).
+  const [cleared, setCleared] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!settings) return;
+    const next: Record<string, string> = {};
+    for (const s of settings) next[s.key] = s.secret ? "" : (s.value ?? "");
+    setDraft(next);
+    setCleared({});
+  }, [settings]);
+
+  const mutation = useMutation({
+    mutationFn: (patch: Record<string, string | null>) =>
+      apiClient.patch<SettingStatus[]>("/integrations", { settings: patch }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["integrations"], data);
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      toast.success("Integration settings saved");
+    },
+    onError: (error) => toast.error(errMsg(error, "Could not save integration settings")),
+  });
+
+  const onSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+    const patch: Record<string, string | null> = {};
+    for (const s of settings) {
+      if (s.secret) {
+        if (cleared[s.key]) patch[s.key] = null;
+        else if ((draft[s.key] ?? "") !== "") patch[s.key] = draft[s.key];
+      } else {
+        const next = draft[s.key] ?? "";
+        const current = s.value ?? "";
+        if (next !== current) patch[s.key] = next;
+      }
+    }
+    if (Object.keys(patch).length === 0) {
+      toast.info("No changes to save");
+      return;
+    }
+    mutation.mutate(patch);
+  };
+
+  const Field = ({ s }: { s: SettingStatus }) => {
+    const isCleared = !!cleared[s.key];
+    return (
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <Label className="text-xs">{s.label}</Label>
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            {isCleared ? "Will clear" : s.set ? SOURCE_LABEL[s.source] : "Not set"}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Input
+            type={s.secret ? "password" : s.kind === "number" ? "number" : "text"}
+            value={draft[s.key] ?? ""}
+            disabled={isCleared}
+            placeholder={
+              s.secret
+                ? s.set
+                  ? "•••••••• (leave blank to keep)"
+                  : (s.placeholder ?? "Not set")
+                : s.placeholder
+            }
+            autoComplete={s.secret ? "new-password" : "off"}
+            onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value }))}
+          />
+          {s.secret && s.set && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="shrink-0 text-xs"
+              onClick={() => {
+                setCleared((c) => ({ ...c, [s.key]: !c[s.key] }));
+                setDraft((d) => ({ ...d, [s.key]: "" }));
+              }}
+            >
+              {isCleared ? "Undo" : "Clear"}
+            </Button>
+          )}
+        </div>
       </div>
-      <span
-        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-          ok ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
-        }`}
-      >
-        <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-success" : "bg-muted-foreground/50"}`} />
-        {ok ? "Connected" : "Not set"}
-      </span>
-    </li>
-  );
+    );
+  };
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="font-display">Integrations</CardTitle>
-        <CardDescription>Configured on the server by your operations team.</CardDescription>
+        <CardDescription>
+          Configure providers in-app. Values saved here override environment defaults; secrets are
+          stored encrypted and never shown again.
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        {q.isLoading || !s ? (
+        {q.isLoading || !settings ? (
           <p className="py-2 text-sm text-muted-foreground">Loading…</p>
         ) : (
-          <ul className="divide-y divide-border/60">
-            <Row
-              label="Email"
-              detail={s.email.configured ? [s.email.provider, s.email.from].filter(Boolean).join(" · ") : "No email provider configured"}
-              ok={s.email.configured}
-            />
-            <Row
-              label="Google sign-in"
-              detail={s.google.configured ? "Client ID configured" : "No client ID configured"}
-              ok={s.google.configured}
-            />
-            <Row
-              label="AI drafting"
-              detail={s.ai.configured ? `Anthropic · ${s.ai.model ?? ""}` : "No API key configured"}
-              ok={s.ai.configured}
-            />
-          </ul>
+          <form onSubmit={onSave} className="space-y-6">
+            {INTEGRATION_GROUPS.map(({ group, title, description }) => {
+              const fields = settings.filter((s) => s.group === group);
+              if (fields.length === 0) return null;
+              return (
+                <div key={group} className="space-y-3">
+                  <div>
+                    <p className="text-sm font-medium">{title}</p>
+                    <p className="text-xs text-muted-foreground">{description}</p>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {fields.map((s) => (
+                      <Field key={s.key} s={s} />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="flex justify-end">
+              <Button type="submit" disabled={mutation.isPending}>
+                {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save changes
+              </Button>
+            </div>
+          </form>
         )}
       </CardContent>
     </Card>
@@ -403,13 +562,24 @@ function HolidaysSettings({ canEdit }: { canEdit: boolean }) {
           <form onSubmit={onAdd} className="flex flex-wrap items-end gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs">Date</Label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-44" />
+              <Input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-44"
+              />
             </div>
             <div className="min-w-48 flex-1 space-y-1.5">
               <Label className="text-xs">Name</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Independence Day" />
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Independence Day"
+              />
             </div>
-            <Button type="submit" disabled={add.isPending}>Add</Button>
+            <Button type="submit" disabled={add.isPending}>
+              Add
+            </Button>
           </form>
         )}
         {holidaysQuery.isLoading ? (
@@ -690,15 +860,33 @@ function SecuritySettings() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="cur">Current password</Label>
-              <Input id="cur" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
+              <Input
+                id="cur"
+                type="password"
+                autoComplete="current-password"
+                value={cur}
+                onChange={(e) => setCur(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="np">New password</Label>
-              <Input id="np" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+              <Input
+                id="np"
+                type="password"
+                autoComplete="new-password"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="cp">Confirm new password</Label>
-              <Input id="cp" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              <Input
+                id="cp"
+                type="password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+              />
             </div>
           </div>
           <Button type="submit" disabled={change.isPending}>
@@ -711,9 +899,16 @@ function SecuritySettings() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-medium">Signed-in devices</p>
-              <p className="text-sm text-muted-foreground">Sessions currently able to access your account.</p>
+              <p className="text-sm text-muted-foreground">
+                Sessions currently able to access your account.
+              </p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => revokeAll.mutate()} disabled={revokeAll.isPending}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => revokeAll.mutate()}
+              disabled={revokeAll.isPending}
+            >
               {revokeAll.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Sign out everywhere
             </Button>
@@ -855,13 +1050,26 @@ function OrganizationSettings({ canEdit }: { canEdit: boolean }) {
             <p className={lbl}>Company</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Row label="Legal name" required>
-                <Input value={field("name")} onChange={(e) => set("name", e.target.value)} maxLength={200} required />
+                <Input
+                  value={field("name")}
+                  onChange={(e) => set("name", e.target.value)}
+                  maxLength={200}
+                  required
+                />
               </Row>
               <Row label="Trading name">
-                <Input value={field("tradingName")} onChange={(e) => set("tradingName", e.target.value)} maxLength={200} />
+                <Input
+                  value={field("tradingName")}
+                  onChange={(e) => set("tradingName", e.target.value)}
+                  maxLength={200}
+                />
               </Row>
               <Row label="Email">
-                <Input type="email" value={field("email")} onChange={(e) => set("email", e.target.value)} />
+                <Input
+                  type="email"
+                  value={field("email")}
+                  onChange={(e) => set("email", e.target.value)}
+                />
               </Row>
               <Row label="Phone">
                 <Input value={field("phone")} onChange={(e) => set("phone", e.target.value)} />
@@ -879,10 +1087,16 @@ function OrganizationSettings({ canEdit }: { canEdit: boolean }) {
                 <Input value={field("tpin")} onChange={(e) => set("tpin", e.target.value)} />
               </Row>
               <Row label="VAT number">
-                <Input value={field("vatNumber")} onChange={(e) => set("vatNumber", e.target.value)} />
+                <Input
+                  value={field("vatNumber")}
+                  onChange={(e) => set("vatNumber", e.target.value)}
+                />
               </Row>
               <Row label="Address" full>
-                <Input value={field("addressLine")} onChange={(e) => set("addressLine", e.target.value)} />
+                <Input
+                  value={field("addressLine")}
+                  onChange={(e) => set("addressLine", e.target.value)}
+                />
               </Row>
               <Row label="City">
                 <Input value={field("city")} onChange={(e) => set("city", e.target.value)} />
@@ -897,25 +1111,55 @@ function OrganizationSettings({ canEdit }: { canEdit: boolean }) {
             <p className={lbl}>Finance defaults</p>
             <div className="grid gap-4 sm:grid-cols-3">
               <Row label="Currency">
-                <Input value={field("currency")} onChange={(e) => set("currency", e.target.value)} maxLength={8} />
+                <Input
+                  value={field("currency")}
+                  onChange={(e) => set("currency", e.target.value)}
+                  maxLength={8}
+                />
               </Row>
               <Row label="VAT rate (%)">
-                <Input type="number" step="0.01" min={0} max={100} value={field("vatRate")} onChange={(e) => set("vatRate", e.target.value)} />
+                <Input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  max={100}
+                  value={field("vatRate")}
+                  onChange={(e) => set("vatRate", e.target.value)}
+                />
               </Row>
               <Row label="Prices include VAT">
                 <div className="flex h-11 items-center">
-                  <Switch checked={!!form.pricesIncludeVat} onCheckedChange={(v) => set("pricesIncludeVat", v)} />
+                  <Switch
+                    checked={!!form.pricesIncludeVat}
+                    onCheckedChange={(v) => set("pricesIncludeVat", v)}
+                  />
                 </div>
               </Row>
               <Row label="Payment terms (days)">
-                <Input type="number" min={0} max={365} value={field("paymentTermsDays")} onChange={(e) => set("paymentTermsDays", e.target.value)} />
+                <Input
+                  type="number"
+                  min={0}
+                  max={365}
+                  value={field("paymentTermsDays")}
+                  onChange={(e) => set("paymentTermsDays", e.target.value)}
+                />
               </Row>
               <Row label="Quote validity (days)">
-                <Input type="number" min={0} max={365} value={field("quoteValidityDays")} onChange={(e) => set("quoteValidityDays", e.target.value)} />
+                <Input
+                  type="number"
+                  min={0}
+                  max={365}
+                  value={field("quoteValidityDays")}
+                  onChange={(e) => set("quoteValidityDays", e.target.value)}
+                />
               </Row>
             </div>
             <Row label="Invoice footer / terms" full>
-              <Textarea rows={3} value={field("invoiceFooter")} onChange={(e) => set("invoiceFooter", e.target.value)} />
+              <Textarea
+                rows={3}
+                value={field("invoiceFooter")}
+                onChange={(e) => set("invoiceFooter", e.target.value)}
+              />
             </Row>
           </section>
 
@@ -954,7 +1198,9 @@ function Row({
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        {label}
+      </div>
       <div className="mt-1 font-medium">{value}</div>
     </div>
   );

@@ -39,6 +39,11 @@ export class CurrentUserDto {
   @ApiProperty()
   googleLinked: boolean;
 
+  @ApiProperty({
+    description: 'SMS two-factor is enabled for password sign-in.',
+  })
+  twoFactorEnabled: boolean;
+
   constructor(user: UserEntity, access: AccessContext, googleLinked = false) {
     this.id = user.id;
     this.email = user.email;
@@ -51,5 +56,6 @@ export class CurrentUserDto {
     this.isAdmin = access.isAdmin;
     this.portalClientIds = access.portalClientIds;
     this.googleLinked = googleLinked;
+    this.twoFactorEnabled = user.twoFactorEnabled;
   }
 }

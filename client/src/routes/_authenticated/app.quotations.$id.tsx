@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, FolderPlus } from "lucide-react";
+import { ArrowLeft, Download, FolderPlus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +18,9 @@ import {
   useResourceList,
   useResourceMutations,
 } from "@/features/records";
+import { useOrganization } from "@/features/organization";
 import { ApiError } from "@/lib/api-client";
+import { printTekremDocument } from "@/lib/documents";
 import { humanize, money, shortDate } from "@/lib/erp";
 
 const STATUSES = ["draft", "sent", "accepted", "rejected", "expired"];
@@ -62,8 +64,44 @@ function QuoteDetail() {
     value: c.id,
     label: c.name,
   }));
-  const clientName =
-    clientOptions.find((o) => o.value === q?.clientId)?.label ?? "Unassigned";
+  const clientName = clientOptions.find((o) => o.value === q?.clientId)?.label ?? "Unassigned";
+
+  const { data: org } = useOrganization();
+
+  const downloadPdf = async () => {
+    if (!q) return;
+    try {
+      const items = await listRecords("quote-items", {
+        quoteId: id,
+        sort: "position",
+        order: "ASC",
+        take: 1000,
+      });
+      printTekremDocument({
+        kind: "quotation",
+        org,
+        number: q.quoteNumber,
+        date: q.issueDate,
+        validUntil: q.validUntil,
+        clientName: q.clientId ? clientName : null,
+        items: (items.data ?? []).map((it: any) => ({
+          quantity: it.quantity,
+          description: it.description,
+          unitPrice: Number(it.unitPrice ?? 0),
+          amount: Number(it.lineTotal ?? 0),
+        })),
+        subtotal: Number(q.subtotal ?? 0),
+        taxRate: Number(q.taxRate ?? 0),
+        taxAmount: Number(q.taxAmount ?? 0),
+        discount: Number(q.discount ?? 0),
+        total: Number(q.total ?? 0),
+        currency: q.currency,
+        notes: q.notes,
+      });
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Could not prepare the document");
+    }
+  };
 
   const toProject = async () => {
     try {
@@ -140,6 +178,12 @@ function QuoteDetail() {
           >
             <StatusBadge value={q?.status} />
           </InlineChoice>
+          {q && (
+            <Button size="sm" variant="outline" onClick={downloadPdf}>
+              <Download className="mr-1 h-4 w-4" />
+              Download
+            </Button>
+          )}
           {q && (
             <Button size="sm" onClick={toProject}>
               <FolderPlus className="mr-1 h-4 w-4" />

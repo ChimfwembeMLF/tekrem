@@ -1,5 +1,14 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Plus, Search, Pencil, Trash2, Loader2, Archive, ArchiveRestore, ArrowLeft } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Pencil,
+  Trash2,
+  Loader2,
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+} from "lucide-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -21,7 +30,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Combobox } from "@/components/ui/combobox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { humanize, toneFor } from "@/lib/erp";
 import { ApiError } from "@/lib/api-client";
 import {
@@ -100,6 +116,8 @@ type Props = {
   emptyLabel?: string;
   /** Live preview/computed summary rendered below the form fields from the current values. */
   preview?: (form: Row) => ReactNode;
+  /** Optional client-side predicate applied to the fetched rows before they are displayed. */
+  filter?: (row: Row) => boolean;
 };
 
 export function DataPage({
@@ -115,6 +133,7 @@ export function DataPage({
   headerExtra,
   emptyLabel = "Nothing here yet.",
   preview,
+  filter,
 }: Props) {
   const [q, setQ] = useState("");
   const archivable = isArchivable(resource);
@@ -163,6 +182,9 @@ export function DataPage({
     take: 1000,
   });
   const rows: Row[] = list.data?.data ?? [];
+  // `rows` stays the full fetched set (used for id lookups when editing/deleting); only the
+  // displayed list is narrowed by the optional filter.
+  const visibleRows: Row[] = filter ? rows.filter(filter) : rows;
 
   const { create, update, archive, restore, remove } = useResourceMutations(resource);
   const saving = create.isPending || update.isPending;
@@ -303,7 +325,15 @@ export function DataPage({
         ) : (
           <Input
             id={f.name}
-            type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "email" ? "email" : "text"}
+            type={
+              f.type === "number"
+                ? "number"
+                : f.type === "date"
+                  ? "date"
+                  : f.type === "email"
+                    ? "email"
+                    : "text"
+            }
             step={f.type === "number" ? "any" : undefined}
             required={f.required}
             value={form[f.name] ?? ""}
@@ -321,68 +351,113 @@ export function DataPage({
             <ArrowLeft className="mr-1 h-4 w-4" /> Back to {title}
           </Button>
           <h1 className="flex items-center gap-3 font-display text-3xl font-semibold tracking-tight">
-            {Icon && <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></span>}
+            {Icon && (
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
+                <Icon className="h-5 w-5" />
+              </span>
+            )}
             {editing ? `Edit ${singular.toLowerCase()}` : `New ${singular.toLowerCase()}`}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {editing?.archivedAt ? "This record is archived. " : ""}Fill in the details below and save.
+            {editing?.archivedAt ? "This record is archived. " : ""}Fill in the details below and
+            save.
           </p>
         </div>
         {!ready ? (
-          list.isLoading ? <Skeleton className="h-64 w-full" /> :
-          <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">This record could not be found.</CardContent></Card>
+          list.isLoading ? (
+            <Skeleton className="h-64 w-full" />
+          ) : (
+            <Card>
+              <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                This record could not be found.
+              </CardContent>
+            </Card>
+          )
         ) : (
-        <Card>
-          <CardContent className="p-6 md:p-8">
-          <form
-            className="space-y-8 [&_input]:h-11 [&_input]:rounded-xl [&_textarea]:rounded-xl"
-            onSubmit={onSubmit}
-          >
-            {formSections.map((sec) => (
-              <div key={sec.name || "_default"} className="space-y-5">
-                {sec.name && (
-                  <div className="flex items-center gap-3">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-primary-glow">
-                      {sec.name}
-                    </h3>
-                    <span className="h-px flex-1 bg-border" />
+          <Card>
+            <CardContent className="p-6 md:p-8">
+              <form
+                className="space-y-8 [&_input]:h-11 [&_input]:rounded-xl [&_textarea]:rounded-xl"
+                onSubmit={onSubmit}
+              >
+                {formSections.map((sec) => (
+                  <div key={sec.name || "_default"} className="space-y-5">
+                    {sec.name && (
+                      <div className="flex items-center gap-3">
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-primary-glow">
+                          {sec.name}
+                        </h3>
+                        <span className="h-px flex-1 bg-border" />
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+                      {sec.items.map(renderField)}
+                    </div>
+                  </div>
+                ))}
+                {preview && (
+                  <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
+                    {preview(form)}
                   </div>
                 )}
-                <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-                  {sec.items.map(renderField)}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
+                  <div>
+                    {editing && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setDeleteId(editing.id)}
+                      >
+                        {archivable ? (
+                          editing.archivedAt ? (
+                            <>
+                              <ArchiveRestore className="mr-1 h-4 w-4" />
+                              Restore
+                            </>
+                          ) : (
+                            <>
+                              <Archive className="mr-1 h-4 w-4" />
+                              Archive
+                            </>
+                          )
+                        ) : (
+                          <>
+                            <Trash2 className="mr-1 h-4 w-4" />
+                            Delete
+                          </>
+                        )}
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" size="lg" disabled={saving}>
+                      {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+                      {editing ? "Save changes" : "Create"}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
-            {preview && (
-              <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
-                {preview(form)}
-              </div>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
-              <div>
-                {editing && (
-                  <Button type="button" variant="outline" onClick={() => setDeleteId(editing.id)}>
-                    {archivable ? (editing.archivedAt ? <><ArchiveRestore className="mr-1 h-4 w-4" />Restore</> : <><Archive className="mr-1 h-4 w-4" />Archive</>) : <><Trash2 className="mr-1 h-4 w-4" />Delete</>}
-                  </Button>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" size="lg" disabled={saving}>
-                  {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-                  {editing ? "Save changes" : "Create"}
-                </Button>
-              </div>
-            </div>
-          </form>
-          </CardContent>
-        </Card>
+              </form>
+            </CardContent>
+          </Card>
         )}
-      <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
+        <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>{archivable ? (rows.find((r) => r.id === deleteId)?.archivedAt ? "Restore this record?" : "Archive this record?") : "Delete this record?"}</AlertDialogTitle>
-              <AlertDialogDescription>{archivable ? "Archived records are hidden from lists and can be restored at any time." : "This cannot be undone."}</AlertDialogDescription>
+              <AlertDialogTitle>
+                {archivable
+                  ? rows.find((r) => r.id === deleteId)?.archivedAt
+                    ? "Restore this record?"
+                    : "Archive this record?"
+                  : "Delete this record?"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {archivable
+                  ? "Archived records are hidden from lists and can be restored at any time."
+                  : "This cannot be undone."}
+              </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -407,20 +482,38 @@ export function DataPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary-glow">
-            {Icon && <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5" /></span>}
-            {list.data ? `${rows.length} ${rows.length === 1 ? "record" : "records"}` : "Loading"}
+            {Icon && (
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary">
+                <Icon className="h-3.5 w-3.5" />
+              </span>
+            )}
+            {list.data
+              ? `${visibleRows.length} ${visibleRows.length === 1 ? "record" : "records"}`
+              : "Loading"}
           </div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
-          {description && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{description}</p>}
+          <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
+            {title}
+          </h1>
+          {description && (
+            <p className="mt-1 max-w-xl text-sm text-muted-foreground">{description}</p>
+          )}
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 rounded-full border border-border/80 bg-card p-1.5 shadow-elegant sm:w-auto">
           {headerExtra}
           <div className="relative flex-1 sm:flex-none">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="w-full rounded-full border-transparent bg-muted pl-9 sm:w-48" />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search…"
+              className="w-full rounded-full border-transparent bg-muted pl-9 sm:w-48"
+            />
           </div>
           {archivable && (
-            <Button variant={showArchived ? "secondary" : "ghost"} onClick={() => setShowArchived(!showArchived)}>
+            <Button
+              variant={showArchived ? "secondary" : "ghost"}
+              onClick={() => setShowArchived(!showArchived)}
+            >
               <Archive className="mr-1 h-4 w-4" /> {showArchived ? "Showing archived" : "Archived"}
             </Button>
           )}
@@ -455,7 +548,7 @@ export function DataPage({
                     <TableCell />
                   </TableRow>
                 ))}
-              {rows.map((row) => (
+              {visibleRows.map((row) => (
                 <TableRow key={row.id}>
                   {columns.map((c) => (
                     <TableCell key={c.key} className={c.align === "right" ? "text-right" : ""}>
@@ -465,7 +558,12 @@ export function DataPage({
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
                       {actions?.(row)}
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(row)}>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8"
+                        onClick={() => openEdit(row)}
+                      >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button
@@ -474,15 +572,24 @@ export function DataPage({
                         className="h-8 w-8 text-destructive"
                         onClick={() => setDeleteId(row.id)}
                       >
-                        {!archivable ? <Trash2 className="h-3.5 w-3.5" /> : row.archivedAt ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+                        {!archivable ? (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        ) : row.archivedAt ? (
+                          <ArchiveRestore className="h-3.5 w-3.5" />
+                        ) : (
+                          <Archive className="h-3.5 w-3.5" />
+                        )}
                       </Button>
                     </div>
                   </TableCell>
                 </TableRow>
               ))}
-              {!list.isLoading && rows.length === 0 && (
+              {!list.isLoading && visibleRows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={columns.length + 1} className="py-10 text-center text-sm text-muted-foreground">
+                  <TableCell
+                    colSpan={columns.length + 1}
+                    className="py-10 text-center text-sm text-muted-foreground"
+                  >
                     {emptyLabel}
                   </TableCell>
                 </TableRow>
@@ -501,7 +608,7 @@ export function DataPage({
               <Skeleton className="mt-3 h-4 w-full" />
             </Card>
           ))}
-        {rows.map((row) => (
+        {visibleRows.map((row) => (
           <Card key={row.id} className="p-4">
             <div className="flex items-start justify-between gap-3">
               <button
@@ -509,13 +616,16 @@ export function DataPage({
                 className="min-w-0 flex-1 text-left font-medium"
                 onClick={() => openEdit(row)}
               >
-                {columns[0].render
-                  ? columns[0].render(row, lookups)
-                  : (row[columns[0].key] ?? "—")}
+                {columns[0].render ? columns[0].render(row, lookups) : (row[columns[0].key] ?? "—")}
               </button>
               <div className="flex shrink-0 items-center gap-1">
                 {actions?.(row)}
-                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(row)}>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8"
+                  onClick={() => openEdit(row)}
+                >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
                 <Button
@@ -550,7 +660,7 @@ export function DataPage({
             )}
           </Card>
         ))}
-        {!list.isLoading && rows.length === 0 && (
+        {!list.isLoading && visibleRows.length === 0 && (
           <Card className="p-8 text-center text-sm text-muted-foreground">{emptyLabel}</Card>
         )}
       </div>
@@ -558,8 +668,18 @@ export function DataPage({
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{archivable ? (rows.find((r) => r.id === deleteId)?.archivedAt ? "Restore this record?" : "Archive this record?") : "Delete this record?"}</AlertDialogTitle>
-            <AlertDialogDescription>{archivable ? "Archived records are hidden from lists and can be restored at any time." : "This cannot be undone."}</AlertDialogDescription>
+            <AlertDialogTitle>
+              {archivable
+                ? rows.find((r) => r.id === deleteId)?.archivedAt
+                  ? "Restore this record?"
+                  : "Archive this record?"
+                : "Delete this record?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {archivable
+                ? "Archived records are hidden from lists and can be restored at any time."
+                : "This cannot be undone."}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
