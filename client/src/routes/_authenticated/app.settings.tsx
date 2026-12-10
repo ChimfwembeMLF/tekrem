@@ -353,7 +353,7 @@ function SupportWidgetSettings() {
   );
 }
 
-type IntegrationGroup = "sms" | "email" | "ai" | "google";
+type IntegrationGroup = "sms" | "email" | "ai" | "google" | "payments";
 
 interface SettingStatus {
   key: string;
@@ -376,6 +376,11 @@ const INTEGRATION_GROUPS: { group: IntegrationGroup; title: string; description:
     description: "Assists support-ticket drafting.",
   },
   { group: "google", title: "Google sign-in", description: "OAuth client for Google login." },
+  {
+    group: "payments",
+    title: "Mobile money (Relay)",
+    description: "Collect invoice payments via MTN, Airtel & Zamtel.",
+  },
 ];
 
 const SOURCE_LABEL: Record<SettingStatus["source"], string> = {

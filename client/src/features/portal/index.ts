@@ -146,9 +146,7 @@ export const portalQuoteDetailQuery = (id: string) =>
   queryOptions({
     queryKey: ["portal", "quote", id],
     queryFn: () =>
-      apiClient.get<{ quote: PortalQuoteFull; items: PortalLineItem[] }>(
-        `/quotes/${id}/detail`,
-      ),
+      apiClient.get<{ quote: PortalQuoteFull; items: PortalLineItem[] }>(`/quotes/${id}/detail`),
   });
 
 export const portalInvoiceDetailQuery = (id: string) =>
@@ -176,8 +174,19 @@ export const portalProjectDetailQuery = (id: string) =>
 export const invoiceBalance = (i: PortalInvoice) =>
   Number(i.total ?? 0) - Number(i.amountPaid ?? 0);
 
-export const isOpenProject = (p: PortalProject) =>
-  !["completed", "cancelled"].includes(p.status);
+export interface PayLink {
+  reference: string;
+  qrUrl: string | null;
+  qrPngBase64?: string;
+  amountMinor: number;
+  currency: string;
+  status: string;
+}
 
-export const isOpenTicket = (t: PortalTicket) =>
-  !["resolved", "closed"].includes(t.status);
+/** Create (or reuse) a Relay mobile-money pay link for an invoice's outstanding balance. */
+export const createInvoicePayLink = (id: string) =>
+  apiClient.post<PayLink>(`/invoices/${id}/pay-link`);
+
+export const isOpenProject = (p: PortalProject) => !["completed", "cancelled"].includes(p.status);
+
+export const isOpenTicket = (t: PortalTicket) => !["resolved", "closed"].includes(t.status);

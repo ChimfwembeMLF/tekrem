@@ -174,6 +174,29 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   GOOGLE_CLIENT_ID: string;
 
+  /** Relay mobile-money gateway base URL. When unset, mobile-money collection is disabled. */
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  RELAY_BASE_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  RELAY_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  RELAY_SYSTEM_ID?: string;
+
+  /** HMAC-SHA256 secret used to verify Relay webhook signatures. */
+  @IsOptional()
+  @IsString()
+  RELAY_WEBHOOK_SECRET?: string;
+
+  /** ISO country code for Relay invoices (mobile money). Defaults to ZM. */
+  @IsOptional()
+  @IsString()
+  RELAY_COUNTRY?: string;
+
   /** CA certificate directory and file, used only when DB_SSL is on and a cert is pinned. */
   @IsOptional()
   @IsString()

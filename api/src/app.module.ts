@@ -12,6 +12,7 @@ import { CrmModule } from './modules/crm/crm.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { FinanceModule } from './modules/finance/finance.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { ProcurementModule } from './modules/procurement/procurement.module';
 import { ProductionModule } from './modules/production/production.module';
@@ -53,6 +54,7 @@ process.env.NODE_ENV ??= 'development';
     ProjectsModule,
     SalesModule,
     FinanceModule,
+    PaymentsModule,
     InventoryModule,
     ProcurementModule,
     ProductionModule,

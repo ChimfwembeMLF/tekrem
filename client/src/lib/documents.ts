@@ -180,9 +180,6 @@ export function printTekremDocument(opts: PrintDocumentOptions) {
   .logo-img { height: 58px; max-width: 280px; object-fit: contain; }
   .brandbar { height: 6px; border-radius: 3px; background: linear-gradient(to right, #7c3aed, #e4002b); }
   header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 14px 0 6px; }
-  .logo-mark { display: flex; flex-direction: column; }
-  .logo-name { font-size: 30px; font-weight: 800; letter-spacing: 1px; background: linear-gradient(to right,#7c3aed,#e4002b); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .logo-tag { font-size: 8px; font-weight: 700; letter-spacing: 2px; color: #6b7280; }
   .company { text-align: right; }
   .company .name { font-size: 16px; font-weight: 800; color: #111827; }
   .company .addr { font-size: 11px; color: #374151; line-height: 1.35; }

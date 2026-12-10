@@ -1,11 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Download } from "lucide-react";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Download, Loader2, Smartphone } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/erp/data-page";
 import { PortalBack, PortalLineItemsCard, PortalLoader } from "@/components/erp/portal-kit";
-import { invoiceBalance, portalClientQuery, portalInvoiceDetailQuery } from "@/features/portal";
+import {
+  createInvoicePayLink,
+  invoiceBalance,
+  type PayLink,
+  portalClientQuery,
+  portalInvoiceDetailQuery,
+} from "@/features/portal";
+import { ApiError } from "@/lib/api-client";
 import { printTekremDocument } from "@/lib/documents";
 import { humanize, money, shortDate } from "@/lib/erp";
 
@@ -17,6 +26,16 @@ function PortalInvoiceDetail() {
   const { id } = Route.useParams();
   const detail = useQuery(portalInvoiceDetailQuery(id));
   const clientQuery = useQuery(portalClientQuery);
+  const [payLink, setPayLink] = useState<PayLink | null>(null);
+  const payMutation = useMutation({
+    mutationFn: () => createInvoicePayLink(id),
+    onSuccess: (link) => {
+      setPayLink(link);
+      if (link.qrUrl) window.open(link.qrUrl, "_blank", "noopener");
+    },
+    onError: (e) =>
+      toast.error(e instanceof ApiError ? e.message : "Mobile money is unavailable right now"),
+  });
 
   const downloadPdf = () => {
     if (!detail.data) return;
@@ -105,6 +124,60 @@ function PortalInvoiceDetail() {
           </div>
         </CardContent>
       </Card>
+
+      {balance > 0 && !["paid", "void", "draft"].includes(inv.status) && (
+        <Card className="ml-auto w-full max-w-sm">
+          <CardHeader>
+            <CardTitle className="font-display text-lg">Pay with mobile money</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm">
+            {payLink ? (
+              <>
+                {payLink.qrPngBase64 && (
+                  <img
+                    src={`data:image/png;base64,${payLink.qrPngBase64}`}
+                    alt="Scan to pay"
+                    className="mx-auto h-44 w-44 rounded-lg border border-border"
+                  />
+                )}
+                <p className="text-center text-muted-foreground">
+                  Scan the QR with your phone, or open the secure checkout to pay{" "}
+                  {money(balance, cur)} via MTN, Airtel or Zamtel.
+                </p>
+                {payLink.qrUrl && (
+                  <Button
+                    className="w-full"
+                    onClick={() => window.open(payLink.qrUrl!, "_blank", "noopener")}
+                  >
+                    Open secure checkout
+                  </Button>
+                )}
+                <p className="text-center text-xs text-muted-foreground">
+                  This invoice updates automatically once your payment is confirmed.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-muted-foreground">
+                  Pay {money(balance, cur)} instantly with MTN, Airtel or Zamtel mobile money.
+                </p>
+                <Button
+                  className="w-full"
+                  onClick={() => payMutation.mutate()}
+                  disabled={payMutation.isPending}
+                >
+                  {payMutation.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Smartphone className="mr-2 h-4 w-4" />
+                  )}
+                  Pay with mobile money
+                </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

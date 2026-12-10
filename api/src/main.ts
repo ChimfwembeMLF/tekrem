@@ -7,7 +7,8 @@ import { configureApp } from './app.setup';
 import { setupSwagger } from './setup-swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // rawBody lets the Relay webhook verify its HMAC signature over the exact request bytes.
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   const logger = new Logger('bootstrap');
   const config = app.get(ConfigService);
   const port = config.get<number>('PORT', 3000);

@@ -1,4 +1,4 @@
-export type IntegrationGroup = 'sms' | 'email' | 'ai' | 'google';
+export type IntegrationGroup = 'sms' | 'email' | 'ai' | 'google' | 'payments';
 
 export interface SettingDef {
   /** Stable storage key, e.g. `sms.apiKey`. */
@@ -119,6 +119,46 @@ export const INTEGRATION_SETTINGS: SettingDef[] = [
     group: 'google',
     label: 'Client ID',
     env: 'GOOGLE_CLIENT_ID',
+  },
+
+  // --- Mobile money (Relay) ---
+  {
+    key: 'payments.relayBaseUrl',
+    group: 'payments',
+    label: 'Relay base URL',
+    env: 'RELAY_BASE_URL',
+    kind: 'url',
+    placeholder: 'https://relay.example.com',
+  },
+  {
+    key: 'payments.apiKey',
+    group: 'payments',
+    label: 'Relay API key',
+    secret: true,
+    env: 'RELAY_API_KEY',
+    kind: 'password',
+    placeholder: 'sk_live_…',
+  },
+  {
+    key: 'payments.systemId',
+    group: 'payments',
+    label: 'Relay system ID',
+    env: 'RELAY_SYSTEM_ID',
+  },
+  {
+    key: 'payments.webhookSecret',
+    group: 'payments',
+    label: 'Webhook signing secret',
+    secret: true,
+    env: 'RELAY_WEBHOOK_SECRET',
+    kind: 'password',
+  },
+  {
+    key: 'payments.country',
+    group: 'payments',
+    label: 'Country code',
+    env: 'RELAY_COUNTRY',
+    placeholder: 'ZM',
   },
 ];
 
