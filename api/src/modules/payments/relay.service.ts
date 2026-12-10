@@ -97,10 +97,11 @@ export class RelayService {
   /** Fetch a Relay invoice by its reference (e.g. to poll status). */
   async getInvoice(reference: string): Promise<RelayInvoice> {
     const config = await this.requireConfig();
+    // Relay looks invoices up at /invoices/reference/{reference} (OpenAPI 0.3.0).
     return this.request<RelayInvoice>(
       config,
       'GET',
-      `/invoices/${encodeURIComponent(reference)}`,
+      `/invoices/reference/${encodeURIComponent(reference)}`,
     );
   }
 
