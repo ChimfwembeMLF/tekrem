@@ -1,13 +1,35 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bug, BookOpen, CheckSquare, FlaskConical, Wrench, Plus, Trash2, Play, CheckCheck, Rocket, MessageSquare } from "lucide-react";
+import {
+  Bug,
+  BookOpen,
+  CheckSquare,
+  FlaskConical,
+  Wrench,
+  Plus,
+  Trash2,
+  Play,
+  CheckCheck,
+  Rocket,
+  MessageSquare,
+  LayoutGrid,
+  Table2,
+  List,
+  User,
+  Calendar,
+  Hash,
+  Tag,
+  Flag,
+  Layers,
+  Milestone,
+  CircleDashed,
+} from "lucide-react";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -16,7 +38,13 @@ import {
   SheetHeader as DialogHeader,
   SheetTitle as DialogTitle,
 } from "@/components/ui/sheet";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusBadge } from "@/components/erp/data-page";
 import { createRecord, deleteRecord, updateRecord, useLookup } from "@/features/records";
 import { useAgile, useTaskComments } from "@/features/projects";
@@ -38,39 +66,148 @@ const typeIcon: Record<string, ReactNode> = {
   chore: <Wrench className="h-3.5 w-3.5 text-muted-foreground" />,
 };
 
+// Plane-style column state dots.
+const STATE_DOT: Record<string, string> = {
+  backlog: "bg-zinc-400",
+  todo: "bg-zinc-400",
+  in_progress: "bg-amber-500",
+  review: "bg-violet-500",
+  blocked: "bg-red-500",
+  done: "bg-emerald-500",
+};
+
+// Plane-style priority signal-bars icon.
+const PRIORITY_META: Record<
+  string,
+  { label: string; bars: number; cls: string; filled?: boolean }
+> = {
+  urgent: { label: "Urgent", bars: 3, cls: "border-red-500 bg-red-500 text-white", filled: true },
+  high: { label: "High", bars: 3, cls: "border-orange-300 text-orange-500" },
+  medium: { label: "Medium", bars: 2, cls: "border-amber-300 text-amber-500" },
+  low: { label: "Low", bars: 1, cls: "border-zinc-300 text-zinc-400" },
+};
+
+function PriorityIcon({ value }: { value?: string }) {
+  const m = value ? PRIORITY_META[value] : undefined;
+  if (!m)
+    return (
+      <span
+        title="No priority"
+        className="grid h-4 w-4 place-items-center rounded-[3px] border border-dashed border-border text-[9px] leading-none text-muted-foreground"
+      >
+        —
+      </span>
+    );
+  return (
+    <span
+      title={m.label}
+      className={`inline-flex h-4 w-4 items-end justify-center gap-px rounded-[3px] border px-[2.5px] pb-[2.5px] ${m.cls}`}
+    >
+      {[1, 2, 3].map((i) => (
+        <span
+          key={i}
+          className="w-[2px] rounded-[1px]"
+          style={{
+            height: `${i * 2 + 1}px`,
+            background: i <= m.bars ? "currentColor" : "transparent",
+            opacity: i <= m.bars ? 1 : 0.3,
+            boxShadow: i > m.bars ? "inset 0 0 0 0.5px currentColor" : "none",
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
 type Agile = ReturnType<typeof useAgile>;
 
 export { useAgile };
 
-function CardTile({ t, epics, people, onOpen, draggable = true }: { t: R; epics: R[]; people: R[]; onOpen: () => void; draggable?: boolean }) {
+function CardTile({
+  t,
+  epics,
+  people,
+  onOpen,
+  draggable = true,
+}: {
+  t: R;
+  epics: R[];
+  people: R[];
+  onOpen: () => void;
+  draggable?: boolean;
+}) {
   const epic = epics.find((e) => e.id === t.epicId);
   const who = people.find((p) => p.id === t.assigneeId)?.fullName as string | undefined;
+  const initials = who
+    ?.split(" ")
+    .map((s: string) => s[0])
+    .slice(0, 2)
+    .join("");
+  const labels: string[] = Array.isArray(t.labels) ? t.labels : [];
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       draggable={draggable}
       onDragStart={(e) => e.dataTransfer.setData("text/plain", t.id)}
       onClick={onOpen}
-      className="w-full rounded-md border bg-card p-2.5 text-left text-sm shadow-sm transition hover:border-primary/50"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      className="group cursor-pointer rounded-md border border-border bg-card px-3 py-2.5 text-left shadow-xs transition hover:border-foreground/20 hover:shadow-sm"
     >
-      {epic && (
-        <span className="mb-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground" style={{ background: epic.color }}>
-          {epic.title}
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[11px] font-medium tracking-tight text-muted-foreground">
+          #{String(t.id).slice(-4).toUpperCase()}
         </span>
+        <PriorityIcon value={t.priority} />
+      </div>
+      <p className="mt-1 line-clamp-2 text-[13px] font-medium leading-snug text-foreground">
+        {t.title}
+      </p>
+      {(epic || labels.length > 0) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          {epic && (
+            <span
+              className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium"
+              style={{ borderColor: epic.color, color: epic.color }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: epic.color }} />
+              {epic.title}
+            </span>
+          )}
+          {labels.slice(0, 3).map((l) => (
+            <span
+              key={l}
+              className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+            >
+              {l}
+            </span>
+          ))}
+        </div>
       )}
-      <p className="font-medium leading-snug">{t.title}</p>
-      <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-        {typeIcon[t.issueType]}
-        <StatusBadge value={t.priority} />
-        {t.labels?.slice(0, 2).map((l: string) => (
-          <Badge key={l} variant="secondary" className="text-[10px]">{l}</Badge>
-        ))}
+      <div className="mt-2 flex items-center gap-2 text-muted-foreground">
+        <span title={humanize(t.issueType)}>{typeIcon[t.issueType]}</span>
         <span className="ml-auto flex items-center gap-2">
-          {who && <span className="grid h-5 w-5 place-items-center rounded-full bg-primary/15 text-[9px] font-bold text-primary">{who.split(" ").map((s: string) => s[0]).slice(0, 2).join("")}</span>}
-          {t.storyPoints != null && <span className="rounded-full bg-muted px-1.5 font-mono">{t.storyPoints}</span>}
+          {t.storyPoints != null && (
+            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground/70">
+              {t.storyPoints}
+            </span>
+          )}
+          {who && (
+            <span
+              title={who}
+              className="grid h-5 w-5 place-items-center rounded-full bg-primary/15 text-[9px] font-bold text-primary ring-1 ring-background"
+            >
+              {initials}
+            </span>
+          )}
         </span>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -81,12 +218,42 @@ export function AgileBoard({ projectId, agile }: { projectId: string; agile: Agi
   const [sprintFilter, setSprintFilter] = useState<string>("auto");
   const [epicFilter, setEpicFilter] = useState("all");
   const [open, setOpen] = useState<R | null>(null);
-  const [quick, setQuick] = useState("");
+  const [addCol, setAddCol] = useState<string | null>(null);
+  const [addText, setAddText] = useState("");
+  const [layout, setLayout] = useState<"board" | "list" | "spreadsheet">("board");
   if (!data) return null;
 
-  const sprintId = sprintFilter === "auto" ? active?.id ?? "all" : sprintFilter;
+  const createInColumn = (col: string, title: string) => {
+    run(() =>
+      createRecord("tasks", {
+        projectId,
+        title,
+        status: col,
+        priority: "medium",
+        issueType: "task",
+        sprintId: sprintId !== "all" ? sprintId : null,
+        epicId: epicFilter !== "all" ? epicFilter : null,
+        position: data.tasks.length,
+      }),
+    );
+  };
+
+  const addCard = (col: string) => {
+    const title = addText.trim();
+    if (!title) {
+      setAddCol(null);
+      return;
+    }
+    createInColumn(col, title);
+    setAddText("");
+  };
+
+  const sprintId = sprintFilter === "auto" ? (active?.id ?? "all") : sprintFilter;
   const cards = data.tasks.filter(
-    (t) => t.status !== "backlog" && (sprintId === "all" || t.sprintId === sprintId) && (epicFilter === "all" || t.epicId === epicFilter),
+    (t) =>
+      t.status !== "backlog" &&
+      (sprintId === "all" || t.sprintId === sprintId) &&
+      (epicFilter === "all" || t.epicId === epicFilter),
   );
   const done = cards.filter((c) => c.status === "done");
   const pts = (l: R[]) => l.reduce((s, c) => s + (c.storyPoints ?? 0), 0);
@@ -95,81 +262,553 @@ export function AgileBoard({ projectId, agile }: { projectId: string; agile: Agi
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <Select value={sprintFilter} onValueChange={setSprintFilter}>
-          <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-56">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
-            <SelectItem value="auto">{active ? `Active: ${active.name}` : "Active sprint (none)"}</SelectItem>
+            <SelectItem value="auto">
+              {active ? `Active: ${active.name}` : "Active sprint (none)"}
+            </SelectItem>
             <SelectItem value="all">All cards</SelectItem>
-            {data.sprints.map((s) => <SelectItem key={s.id} value={s.id}>{s.name} · {humanize(s.status)}</SelectItem>)}
+            {data.sprints.map((s) => (
+              <SelectItem key={s.id} value={s.id}>
+                {s.name} · {humanize(s.status)}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Select value={epicFilter} onValueChange={setEpicFilter}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-44">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All epics</SelectItem>
-            {data.epics.map((e) => <SelectItem key={e.id} value={e.id}>{e.title}</SelectItem>)}
+            {data.epics.map((e) => (
+              <SelectItem key={e.id} value={e.id}>
+                {e.title}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
-        <span className="ml-auto text-xs text-muted-foreground">
-          {done.length}/{cards.length} cards · {pts(done)}/{pts(cards)} points
-        </span>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="text-xs text-muted-foreground">
+            {done.length}/{cards.length} cards · {pts(done)}/{pts(cards)} points
+          </span>
+          <div className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted/40 p-0.5">
+            <button
+              type="button"
+              onClick={() => setLayout("board")}
+              aria-pressed={layout === "board"}
+              title="Board"
+              className={`grid h-7 w-7 place-items-center rounded transition ${layout === "board" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setLayout("list")}
+              aria-pressed={layout === "list"}
+              title="List"
+              className={`grid h-7 w-7 place-items-center rounded transition ${layout === "list" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <List className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setLayout("spreadsheet")}
+              aria-pressed={layout === "spreadsheet"}
+              title="Spreadsheet"
+              className={`grid h-7 w-7 place-items-center rounded transition ${layout === "spreadsheet" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <Table2 className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
       </div>
       {active && sprintId === active.id && (
         <div className="rounded-md border bg-muted/30 p-3 text-sm">
           <span className="font-semibold">{active.name}</span>
           {active.goal && <span className="text-muted-foreground"> — {active.goal}</span>}
-          <span className="ml-2 text-xs text-muted-foreground">{shortDate(active.startDate)} → {shortDate(active.endDate)}</span>
-          <Progress className="mt-2 h-1.5" value={pts(cards) ? (pts(done) / pts(cards)) * 100 : 0} />
+          <span className="ml-2 text-xs text-muted-foreground">
+            {shortDate(active.startDate)} → {shortDate(active.endDate)}
+          </span>
+          <Progress
+            className="mt-2 h-1.5"
+            value={pts(cards) ? (pts(done) / pts(cards)) * 100 : 0}
+          />
         </div>
       )}
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!quick.trim()) return;
-          run(() => createRecord("tasks", { projectId, title: quick, status: "todo", priority: "medium", issueType: "task", sprintId: sprintId !== "all" ? sprintId : null, epicId: epicFilter !== "all" ? epicFilter : null, position: data.tasks.length }));
-          setQuick("");
-        }}
-      >
-        <Input placeholder="Add a card to To do…" value={quick} onChange={(e) => setQuick(e.target.value)} />
-        <Button type="submit"><Plus className="mr-1 h-4 w-4" />Card</Button>
-      </form>
-      <div className="flex gap-3 overflow-x-auto pb-2">
-        {BOARD_COLUMNS.map((col) => {
-          const list = cards.filter((c) => c.status === col);
-          return (
-            <div
-              key={col}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                const id = e.dataTransfer.getData("text/plain");
-                if (id) run(() => updateRecord("tasks", id, { status: col }));
-              }}
-              className="flex w-64 shrink-0 flex-col rounded-lg bg-muted/50 p-2"
-            >
-              <div className="mb-2 flex items-center justify-between px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {humanize(col)} <span className="font-mono">{list.length}</span>
-              </div>
-              <div className="flex min-h-24 flex-col gap-2">
-                {list.map((t) => <CardTile key={t.id} t={t} epics={data.epics} people={people} onOpen={() => setOpen(t)} />)}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-xs text-muted-foreground">Drag cards between columns. Click a card for details and comments.</p>
+      {layout === "spreadsheet" ? (
+        <SpreadsheetView
+          rows={cards}
+          epics={data.epics}
+          people={people}
+          run={run}
+          onOpen={(t) => setOpen(t)}
+        />
+      ) : layout === "list" ? (
+        <ListView
+          rows={cards}
+          epics={data.epics}
+          people={people}
+          run={run}
+          onOpen={(t) => setOpen(t)}
+          onCreate={createInColumn}
+        />
+      ) : (
+        <>
+          <div className="flex gap-4 overflow-x-auto pb-2">
+            {BOARD_COLUMNS.map((col) => {
+              const list = cards.filter((c) => c.status === col);
+              const adding = addCol === col;
+              return (
+                <div
+                  key={col}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    const id = e.dataTransfer.getData("text/plain");
+                    if (id) run(() => updateRecord("tasks", id, { status: col }));
+                  }}
+                  className="flex w-72 shrink-0 flex-col gap-2"
+                >
+                  <div className="flex items-center gap-2 px-1">
+                    <span
+                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_DOT[col] ?? "bg-zinc-400"}`}
+                    />
+                    <span className="text-sm font-semibold">{humanize(col)}</span>
+                    <span className="rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
+                      {list.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddCol(col);
+                        setAddText("");
+                      }}
+                      className="ml-auto grid h-6 w-6 place-items-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                      aria-label={`Add issue to ${humanize(col)}`}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="flex min-h-24 flex-col gap-2 rounded-lg bg-muted/40 p-1.5">
+                    {list.map((t) => (
+                      <CardTile
+                        key={t.id}
+                        t={t}
+                        epics={data.epics}
+                        people={people}
+                        onOpen={() => setOpen(t)}
+                      />
+                    ))}
+                    {adding && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          addCard(col);
+                        }}
+                      >
+                        <Input
+                          autoFocus
+                          value={addText}
+                          onChange={(e) => setAddText(e.target.value)}
+                          onBlur={() => {
+                            if (!addText.trim()) setAddCol(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") setAddCol(null);
+                          }}
+                          placeholder="Issue title…"
+                          className="h-8 bg-card text-sm shadow-xs"
+                        />
+                      </form>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddCol(col);
+                        setAddText("");
+                      }}
+                      className="flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      New issue
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Drag cards between columns. Click a card for details and comments.
+          </p>
+        </>
+      )}
       <CardDialog card={open} onClose={() => setOpen(null)} agile={agile} />
     </div>
   );
 }
 
-export function Backlog({ projectId, agile, projectType }: { projectId: string; agile: Agile; projectType?: string | null }) {
+const inlineTrigger =
+  "h-8 w-full border-0 bg-transparent px-2 text-[13px] shadow-none focus:ring-0 focus:ring-offset-0 hover:bg-muted/60 data-[placeholder]:text-muted-foreground";
+
+function SpreadsheetView({
+  rows,
+  epics,
+  people,
+  run,
+  onOpen,
+}: {
+  rows: R[];
+  epics: R[];
+  people: R[];
+  run: Agile["run"];
+  onOpen: (t: R) => void;
+}) {
+  const set = (id: string, patch: R) => run(() => updateRecord("tasks", id, patch));
+  if (rows.length === 0)
+    return (
+      <p className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+        No issues match these filters.
+      </p>
+    );
+  const states = ["backlog", ...BOARD_COLUMNS];
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border">
+      <table className="w-full min-w-[56rem] border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-border bg-muted/40 text-left text-xs font-medium text-muted-foreground">
+            <th className="px-3 py-2 font-medium">Issue</th>
+            <th className="w-36 px-3 py-2 font-medium">State</th>
+            <th className="w-32 px-3 py-2 font-medium">Priority</th>
+            <th className="w-40 px-3 py-2 font-medium">Assignee</th>
+            <th className="w-40 px-3 py-2 font-medium">Epic</th>
+            <th className="px-3 py-2 font-medium">Labels</th>
+            <th className="w-20 px-3 py-2 text-right font-medium">Points</th>
+            <th className="w-28 px-3 py-2 font-medium">Due</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((t) => {
+            const epic = epics.find((e) => e.id === t.epicId);
+            const labels: string[] = Array.isArray(t.labels) ? t.labels : [];
+            return (
+              <tr key={t.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                <td className="px-3 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(t)}
+                    className="flex items-center gap-2 text-left"
+                  >
+                    <span className="shrink-0" title={humanize(t.issueType)}>
+                      {typeIcon[t.issueType]}
+                    </span>
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      #{String(t.id).slice(-4).toUpperCase()}
+                    </span>
+                    <span className="max-w-[24rem] truncate font-medium hover:text-primary hover:underline">
+                      {t.title}
+                    </span>
+                  </button>
+                </td>
+                <td className="px-1">
+                  <Select value={t.status} onValueChange={(v) => set(t.id, { status: v })}>
+                    <SelectTrigger className={inlineTrigger}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {states.map((v) => (
+                        <SelectItem key={v} value={v}>
+                          <span className="flex items-center gap-2">
+                            <span
+                              className={`h-2 w-2 rounded-full ${STATE_DOT[v] ?? "bg-zinc-400"}`}
+                            />
+                            {humanize(v)}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </td>
+                <td className="px-1">
+                  <Select value={t.priority} onValueChange={(v) => set(t.id, { priority: v })}>
+                    <SelectTrigger className={inlineTrigger}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRIORITIES.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          <span className="flex items-center gap-2">
+                            <PriorityIcon value={p} />
+                            {humanize(p)}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </td>
+                <td className="px-1">
+                  <Select
+                    value={t.assigneeId ?? "__none__"}
+                    onValueChange={(v) => set(t.id, { assigneeId: v === "__none__" ? null : v })}
+                  >
+                    <SelectTrigger className={inlineTrigger}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">
+                        <span className="text-muted-foreground">Unassigned</span>
+                      </SelectItem>
+                      {people.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.fullName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </td>
+                <td className="px-3 py-1.5">
+                  {epic ? (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium"
+                      style={{ borderColor: epic.color, color: epic.color }}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ background: epic.color }}
+                      />
+                      {epic.title}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </td>
+                <td className="px-3 py-1.5">
+                  <div className="flex flex-wrap gap-1">
+                    {labels.length === 0 && (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                    {labels.slice(0, 4).map((l) => (
+                      <span
+                        key={l}
+                        className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                      >
+                        {l}
+                      </span>
+                    ))}
+                  </div>
+                </td>
+                <td className="px-3 py-1.5 text-right">
+                  <input
+                    type="number"
+                    defaultValue={t.storyPoints ?? ""}
+                    onBlur={(e) => {
+                      const raw = e.target.value.trim();
+                      const n = raw === "" ? null : Number(raw);
+                      if (n !== (t.storyPoints ?? null)) set(t.id, { storyPoints: n });
+                    }}
+                    className="w-12 rounded bg-transparent px-1 py-0.5 text-right font-mono text-xs hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
+                  />
+                </td>
+                <td className="px-3 py-1.5 text-xs text-muted-foreground">
+                  {t.dueDate ? shortDate(t.dueDate) : "—"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ListView({
+  rows,
+  epics,
+  people,
+  run,
+  onOpen,
+  onCreate,
+}: {
+  rows: R[];
+  epics: R[];
+  people: R[];
+  run: Agile["run"];
+  onOpen: (t: R) => void;
+  onCreate: (col: string, title: string) => void;
+}) {
+  const [addCol, setAddCol] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  return (
+    <div className="divide-y divide-border rounded-lg border border-border">
+      {BOARD_COLUMNS.map((col) => {
+        const list = rows.filter((c) => c.status === col);
+        const adding = addCol === col;
+        return (
+          <div
+            key={col}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              const id = e.dataTransfer.getData("text/plain");
+              if (id) run(() => updateRecord("tasks", id, { status: col }));
+            }}
+          >
+            <div className="flex items-center gap-2 bg-muted/40 px-3 py-1.5">
+              <span className={`h-2.5 w-2.5 rounded-full ${STATE_DOT[col] ?? "bg-zinc-400"}`} />
+              <span className="text-sm font-semibold">{humanize(col)}</span>
+              <span className="rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
+                {list.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddCol(col);
+                  setText("");
+                }}
+                className="ml-auto grid h-6 w-6 place-items-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                aria-label={`Add issue to ${humanize(col)}`}
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+            {list.map((t) => {
+              const epic = epics.find((e) => e.id === t.epicId);
+              const who = people.find((p) => p.id === t.assigneeId)?.fullName as string | undefined;
+              const labels: string[] = Array.isArray(t.labels) ? t.labels : [];
+              return (
+                <div
+                  key={t.id}
+                  role="button"
+                  tabIndex={0}
+                  draggable
+                  onDragStart={(e) => e.dataTransfer.setData("text/plain", t.id)}
+                  onClick={() => onOpen(t)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onOpen(t);
+                    }
+                  }}
+                  className="flex cursor-pointer items-center gap-3 px-3 py-2 transition hover:bg-muted/40"
+                >
+                  <PriorityIcon value={t.priority} />
+                  <span className="shrink-0" title={humanize(t.issueType)}>
+                    {typeIcon[t.issueType]}
+                  </span>
+                  <span className="w-12 shrink-0 font-mono text-[11px] text-muted-foreground">
+                    #{String(t.id).slice(-4).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{t.title}</span>
+                  {epic && (
+                    <span
+                      className="hidden items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium sm:inline-flex"
+                      style={{ borderColor: epic.color, color: epic.color }}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ background: epic.color }}
+                      />
+                      {epic.title}
+                    </span>
+                  )}
+                  {labels.slice(0, 2).map((l) => (
+                    <span
+                      key={l}
+                      className="hidden rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline"
+                    >
+                      {l}
+                    </span>
+                  ))}
+                  {t.storyPoints != null && (
+                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground/70">
+                      {t.storyPoints}
+                    </span>
+                  )}
+                  {who && (
+                    <span
+                      title={who}
+                      className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[9px] font-bold text-primary"
+                    >
+                      {who
+                        .split(" ")
+                        .map((s: string) => s[0])
+                        .slice(0, 2)
+                        .join("")}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+            {adding ? (
+              <form
+                className="px-3 py-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const title = text.trim();
+                  if (!title) {
+                    setAddCol(null);
+                    return;
+                  }
+                  onCreate(col, title);
+                  setText("");
+                }}
+              >
+                <Input
+                  autoFocus
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onBlur={() => {
+                    if (!text.trim()) setAddCol(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setAddCol(null);
+                  }}
+                  placeholder="Issue title…"
+                  className="h-8 text-sm"
+                />
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAddCol(col);
+                  setText("");
+                }}
+                className="flex w-full items-center gap-1 px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/40 hover:text-foreground"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New issue
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Backlog({
+  projectId,
+  agile,
+  projectType,
+}: {
+  projectId: string;
+  agile: Agile;
+  projectType?: string | null;
+}) {
   const { data, run } = agile;
   const people = useLookup("users", "fullName").data ?? [];
   const [open, setOpen] = useState<R | null>(null);
   const [f, setF] = useState({ title: "", issueType: "story", storyPoints: "" });
   if (!data) return null;
   const openSprints = data.sprints.filter((s) => s.status !== "completed");
-  const groups = [...openSprints.map((s) => ({ id: s.id as string | null, name: `${s.name} · ${humanize(s.status)}` })), { id: null as string | null, name: "Backlog" }];
+  const groups = [
+    ...openSprints.map((s) => ({
+      id: s.id as string | null,
+      name: `${s.name} · ${humanize(s.status)}`,
+    })),
+    { id: null as string | null, name: "Backlog" },
+  ];
 
   return (
     <div className="space-y-4">
@@ -179,17 +818,49 @@ export function Backlog({ projectId, agile, projectType }: { projectId: string; 
         onSubmit={(e) => {
           e.preventDefault();
           if (!f.title.trim()) return;
-          run(() => createRecord("tasks", { projectId, title: f.title, issueType: f.issueType, storyPoints: f.storyPoints ? Number(f.storyPoints) : null, status: "backlog", priority: "medium", position: data.tasks.length }));
+          run(() =>
+            createRecord("tasks", {
+              projectId,
+              title: f.title,
+              issueType: f.issueType,
+              storyPoints: f.storyPoints ? Number(f.storyPoints) : null,
+              status: "backlog",
+              priority: "medium",
+              position: data.tasks.length,
+            }),
+          );
           setF({ ...f, title: "", storyPoints: "" });
         }}
       >
-        <Input className="min-w-48 flex-1" placeholder="New backlog item — e.g. As a client I can reset my password" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+        <Input
+          className="min-w-48 flex-1"
+          placeholder="New backlog item — e.g. As a client I can reset my password"
+          value={f.title}
+          onChange={(e) => setF({ ...f, title: e.target.value })}
+        />
         <Select value={f.issueType} onValueChange={(v) => setF({ ...f, issueType: v })}>
-          <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
-          <SelectContent>{ISSUE_TYPES.map((t) => <SelectItem key={t} value={t}>{humanize(t)}</SelectItem>)}</SelectContent>
+          <SelectTrigger className="w-28">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ISSUE_TYPES.map((t) => (
+              <SelectItem key={t} value={t}>
+                {humanize(t)}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
-        <Input className="w-24" type="number" placeholder="Points" value={f.storyPoints} onChange={(e) => setF({ ...f, storyPoints: e.target.value })} />
-        <Button type="submit"><Plus className="mr-1 h-4 w-4" />Add</Button>
+        <Input
+          className="w-24"
+          type="number"
+          placeholder="Points"
+          value={f.storyPoints}
+          onChange={(e) => setF({ ...f, storyPoints: e.target.value })}
+        />
+        <Button type="submit">
+          <Plus className="mr-1 h-4 w-4" />
+          Add
+        </Button>
       </form>
       {groups.map((g) => {
         const list = data.tasks.filter((t) => (t.sprintId ?? null) === g.id && t.status !== "done");
@@ -209,11 +880,23 @@ export function Backlog({ projectId, agile, projectType }: { projectId: string; 
           >
             <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-2 text-sm font-semibold">
               {g.name}
-              <span className="text-xs font-normal text-muted-foreground">{list.length} items · {pts} pts</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                {list.length} items · {pts} pts
+              </span>
             </div>
             <div className="grid gap-2 p-2 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((t) => <CardTile key={t.id} t={t} epics={data.epics} people={people} onOpen={() => setOpen(t)} />)}
-              {list.length === 0 && <p className="px-1 py-2 text-xs text-muted-foreground">Drag items here.</p>}
+              {list.map((t) => (
+                <CardTile
+                  key={t.id}
+                  t={t}
+                  epics={data.epics}
+                  people={people}
+                  onOpen={() => setOpen(t)}
+                />
+              ))}
+              {list.length === 0 && (
+                <p className="px-1 py-2 text-xs text-muted-foreground">Drag items here.</p>
+              )}
             </div>
           </div>
         );
@@ -234,39 +917,111 @@ export function SprintsPanel({ projectId, agile }: { projectId: string; agile: A
         onSubmit={(e) => {
           e.preventDefault();
           if (!f.name.trim()) return;
-          run(() => createRecord("sprints", { projectId, name: f.name, goal: f.goal || null, startDate: f.startDate || null, endDate: f.endDate || null }));
+          run(() =>
+            createRecord("sprints", {
+              projectId,
+              name: f.name,
+              goal: f.goal || null,
+              startDate: f.startDate || null,
+              endDate: f.endDate || null,
+            }),
+          );
           setF({ name: "", goal: "", startDate: "", endDate: "" });
         }}
       >
-        <Input placeholder={`Sprint ${data.sprints.length + 1}`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        <Input className="sm:col-span-2" placeholder="Sprint goal" value={f.goal} onChange={(e) => setF({ ...f, goal: e.target.value })} />
+        <Input
+          placeholder={`Sprint ${data.sprints.length + 1}`}
+          value={f.name}
+          onChange={(e) => setF({ ...f, name: e.target.value })}
+        />
+        <Input
+          className="sm:col-span-2"
+          placeholder="Sprint goal"
+          value={f.goal}
+          onChange={(e) => setF({ ...f, goal: e.target.value })}
+        />
         <div className="flex gap-2 sm:col-span-2">
-          <Input type="date" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} />
-          <Input type="date" value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} />
-          <Button type="submit"><Plus className="h-4 w-4" /></Button>
+          <Input
+            type="date"
+            value={f.startDate}
+            onChange={(e) => setF({ ...f, startDate: e.target.value })}
+          />
+          <Input
+            type="date"
+            value={f.endDate}
+            onChange={(e) => setF({ ...f, endDate: e.target.value })}
+          />
+          <Button type="submit">
+            <Plus className="h-4 w-4" />
+          </Button>
         </div>
       </form>
       {data.sprints.map((s) => {
         const cards = data.tasks.filter((t) => t.sprintId === s.id);
         const total = cards.reduce((a, c) => a + (c.storyPoints ?? 0), 0);
-        const done = cards.filter((c) => c.status === "done").reduce((a, c) => a + (c.storyPoints ?? 0), 0);
+        const done = cards
+          .filter((c) => c.status === "done")
+          .reduce((a, c) => a + (c.storyPoints ?? 0), 0);
         return (
           <Card key={s.id}>
             <CardContent className="flex flex-wrap items-center gap-4 p-4">
               <div className="min-w-48 flex-1">
-                <p className="font-semibold">{s.name} <StatusBadge value={s.status === "planned" ? "pending" : s.status === "active" ? "in_progress" : "completed"} /></p>
-                <p className="text-xs text-muted-foreground">{s.goal ?? "No goal set"} · {shortDate(s.startDate)} → {shortDate(s.endDate)}</p>
+                <p className="font-semibold">
+                  {s.name}{" "}
+                  <StatusBadge
+                    value={
+                      s.status === "planned"
+                        ? "pending"
+                        : s.status === "active"
+                          ? "in_progress"
+                          : "completed"
+                    }
+                  />
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {s.goal ?? "No goal set"} · {shortDate(s.startDate)} → {shortDate(s.endDate)}
+                </p>
                 <Progress className="mt-2 h-1.5" value={total ? (done / total) * 100 : 0} />
-                <p className="mt-1 text-xs text-muted-foreground">{done}/{total} points · {cards.length} cards</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {done}/{total} points · {cards.length} cards
+                </p>
               </div>
-              {s.status === "planned" && <Button size="sm" onClick={() => run(() => updateRecord("sprints", s.id, { status: "active" }))}><Play className="mr-1 h-3.5 w-3.5" />Start</Button>}
-              {s.status === "active" && <Button size="sm" variant="outline" onClick={() => run(() => updateRecord("sprints", s.id, { status: "completed" }))}><CheckCheck className="mr-1 h-3.5 w-3.5" />Complete</Button>}
-              <Button size="icon" variant="ghost" className="text-destructive" onClick={() => run(() => deleteRecord("sprints", s.id))}><Trash2 className="h-4 w-4" /></Button>
+              {s.status === "planned" && (
+                <Button
+                  size="sm"
+                  onClick={() => run(() => updateRecord("sprints", s.id, { status: "active" }))}
+                >
+                  <Play className="mr-1 h-3.5 w-3.5" />
+                  Start
+                </Button>
+              )}
+              {s.status === "active" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => run(() => updateRecord("sprints", s.id, { status: "completed" }))}
+                >
+                  <CheckCheck className="mr-1 h-3.5 w-3.5" />
+                  Complete
+                </Button>
+              )}
+              <Button
+                size="icon"
+                variant="ghost"
+                className="text-destructive"
+                onClick={() => run(() => deleteRecord("sprints", s.id))}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </CardContent>
           </Card>
         );
       })}
-      {data.sprints.length === 0 && <p className="text-sm text-muted-foreground">No sprints yet. Create one, fill it from the backlog, then start it.</p>}
+      {data.sprints.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          No sprints yet. Create one, fill it from the backlog, then start it.
+        </p>
+      )}
     </div>
   );
 }
@@ -279,9 +1034,30 @@ export function EpicsPanel({ projectId, agile }: { projectId: string; agile: Agi
   if (!data) return null;
   return (
     <div className="space-y-4">
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!title.trim()) return; run(() => createRecord("epics", { projectId, title, color: EPIC_COLORS[data.epics.length % EPIC_COLORS.length] })); setTitle(""); }}>
-        <Input placeholder="New epic — e.g. Client portal" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <Button type="submit"><Plus className="mr-1 h-4 w-4" />Epic</Button>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!title.trim()) return;
+          run(() =>
+            createRecord("epics", {
+              projectId,
+              title,
+              color: EPIC_COLORS[data.epics.length % EPIC_COLORS.length],
+            }),
+          );
+          setTitle("");
+        }}
+      >
+        <Input
+          placeholder="New epic — e.g. Client portal"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <Button type="submit">
+          <Plus className="mr-1 h-4 w-4" />
+          Epic
+        </Button>
       </form>
       <div className="grid gap-3 sm:grid-cols-2">
         {data.epics.map((ep) => {
@@ -292,16 +1068,32 @@ export function EpicsPanel({ projectId, agile }: { projectId: string; agile: Agi
               <CardContent className="space-y-2 p-4">
                 <div className="flex items-center justify-between">
                   <p className="font-semibold">{ep.title}</p>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => run(() => deleteRecord("epics", ep.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7 text-destructive"
+                    onClick={() => run(() => deleteRecord("epics", ep.id))}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
-                <Progress className="h-1.5" value={cards.length ? (done / cards.length) * 100 : 0} />
-                <p className="text-xs text-muted-foreground">{done}/{cards.length} cards done</p>
+                <Progress
+                  className="h-1.5"
+                  value={cards.length ? (done / cards.length) * 100 : 0}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {done}/{cards.length} cards done
+                </p>
               </CardContent>
             </Card>
           );
         })}
       </div>
-      {data.epics.length === 0 && <p className="text-sm text-muted-foreground">Epics group related cards into larger features.</p>}
+      {data.epics.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Epics group related cards into larger features.
+        </p>
+      )}
     </div>
   );
 }
@@ -312,11 +1104,41 @@ export function ReleasesPanel({ projectId, agile }: { projectId: string; agile: 
   if (!data) return null;
   return (
     <div className="space-y-4">
-      <form className="grid gap-2 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); if (!f.version.trim()) return; run(() => createRecord("releases", { projectId, version: f.version, name: f.name || null, releaseDate: f.releaseDate || null })); setF({ version: "", name: "", releaseDate: "" }); }}>
-        <Input placeholder="Version — v1.0.0" value={f.version} onChange={(e) => setF({ ...f, version: e.target.value })} />
-        <Input placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        <Input type="date" value={f.releaseDate} onChange={(e) => setF({ ...f, releaseDate: e.target.value })} />
-        <Button type="submit"><Plus className="mr-1 h-4 w-4" />Release</Button>
+      <form
+        className="grid gap-2 sm:grid-cols-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!f.version.trim()) return;
+          run(() =>
+            createRecord("releases", {
+              projectId,
+              version: f.version,
+              name: f.name || null,
+              releaseDate: f.releaseDate || null,
+            }),
+          );
+          setF({ version: "", name: "", releaseDate: "" });
+        }}
+      >
+        <Input
+          placeholder="Version — v1.0.0"
+          value={f.version}
+          onChange={(e) => setF({ ...f, version: e.target.value })}
+        />
+        <Input
+          placeholder="Name"
+          value={f.name}
+          onChange={(e) => setF({ ...f, name: e.target.value })}
+        />
+        <Input
+          type="date"
+          value={f.releaseDate}
+          onChange={(e) => setF({ ...f, releaseDate: e.target.value })}
+        />
+        <Button type="submit">
+          <Plus className="mr-1 h-4 w-4" />
+          Release
+        </Button>
       </form>
       {data.releases.map((r) => {
         const cards = data.tasks.filter((t) => t.releaseId === r.id);
@@ -325,22 +1147,57 @@ export function ReleasesPanel({ projectId, agile }: { projectId: string; agile: 
           <Card key={r.id}>
             <CardContent className="flex flex-wrap items-center gap-4 p-4">
               <div className="min-w-48 flex-1">
-                <p className="font-semibold"><span className="font-mono">{r.version}</span> {r.name} <StatusBadge value={r.status === "released" ? "completed" : r.status} /></p>
-                <p className="text-xs text-muted-foreground">Target {shortDate(r.releaseDate)} · {done}/{cards.length} cards done</p>
-                <Progress className="mt-2 h-1.5" value={cards.length ? (done / cards.length) * 100 : 0} />
+                <p className="font-semibold">
+                  <span className="font-mono">{r.version}</span> {r.name}{" "}
+                  <StatusBadge value={r.status === "released" ? "completed" : r.status} />
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Target {shortDate(r.releaseDate)} · {done}/{cards.length} cards done
+                </p>
+                <Progress
+                  className="mt-2 h-1.5"
+                  value={cards.length ? (done / cards.length) * 100 : 0}
+                />
               </div>
-              {r.status !== "released" && <Button size="sm" onClick={() => run(() => updateRecord("releases", r.id, { status: "released" }))}><Rocket className="mr-1 h-3.5 w-3.5" />Mark released</Button>}
-              <Button size="icon" variant="ghost" className="text-destructive" onClick={() => run(() => deleteRecord("releases", r.id))}><Trash2 className="h-4 w-4" /></Button>
+              {r.status !== "released" && (
+                <Button
+                  size="sm"
+                  onClick={() => run(() => updateRecord("releases", r.id, { status: "released" }))}
+                >
+                  <Rocket className="mr-1 h-3.5 w-3.5" />
+                  Mark released
+                </Button>
+              )}
+              <Button
+                size="icon"
+                variant="ghost"
+                className="text-destructive"
+                onClick={() => run(() => deleteRecord("releases", r.id))}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </CardContent>
           </Card>
         );
       })}
-      {data.releases.length === 0 && <p className="text-sm text-muted-foreground">Releases collect the cards that ship together in a version.</p>}
+      {data.releases.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Releases collect the cards that ship together in a version.
+        </p>
+      )}
     </div>
   );
 }
 
-function CardDialog({ card, onClose, agile }: { card: R | null; onClose: () => void; agile: Agile }) {
+function CardDialog({
+  card,
+  onClose,
+  agile,
+}: {
+  card: R | null;
+  onClose: () => void;
+  agile: Agile;
+}) {
   const { data, run } = agile;
   const queryClient = useQueryClient();
   const people = useLookup("users", "fullName").data ?? [];
@@ -352,34 +1209,65 @@ function CardDialog({ card, onClose, agile }: { card: R | null; onClose: () => v
     setF({ ...card, labels: (card.labels ?? []).join(", ") });
   }
   const comments = useTaskComments(card?.id ?? null);
-  const nameOf = useMemo(() => (id: string) => (people.find((p) => p.id === id)?.fullName as string) ?? "Someone", [people]);
+  const nameOf = useMemo(
+    () => (id: string) => (people.find((p) => p.id === id)?.fullName as string) ?? "Someone",
+    [people],
+  );
   if (!card || !data) return null;
 
-  const pick = (key: string, label: string, options: { v: string; l: string }[], allowNone = true) => (
-    <div className="space-y-1">
-      <Label className="text-xs">{label}</Label>
-      <Select value={f[key] ?? "none"} onValueChange={(v) => setF({ ...f, [key]: v === "none" ? null : v })}>
-        <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {allowNone && <SelectItem value="none">None</SelectItem>}
-          {options.map((o) => <SelectItem key={o.v} value={o.v}>{o.l}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-
-  const save = () => {
-    run(() =>
-      updateRecord("tasks", card.id, {
-        title: f.title, description: f.description || null, status: f.status, priority: f.priority, issueType: f.issueType,
-        storyPoints: f.storyPoints === "" || f.storyPoints == null ? null : Number(f.storyPoints),
-        epicId: f.epicId, sprintId: f.sprintId, releaseId: f.releaseId, assigneeId: f.assigneeId, dueDate: f.dueDate || null,
-        labels: String(f.labels ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-      }),
-    );
-    toast.success("Card saved");
+  // Auto-save a single field change (Plane-style: no explicit Save button).
+  const persist = (patch: R) => {
+    run(() => updateRecord("tasks", card!.id, patch));
+    toast.success("Saved", { duration: 1200 });
+  };
+  const commit = (patch: R) => {
+    setF((prev: R) => ({ ...prev, ...patch }));
+    persist(patch);
+  };
+  // Persist any unsaved edits to free-text fields when the sheet closes, so a
+  // last change isn't lost if focus never blurred (e.g. closing with Esc).
+  const flushAndClose = () => {
+    const patch: R = {};
+    const t = (f.title ?? "").trim();
+    if (t && t !== card!.title) patch.title = t;
+    const d = f.description ?? "";
+    if ((d || null) !== (card!.description ?? null)) patch.description = d || null;
+    const arr = String(f.labels ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const prevLabels = Array.isArray(card!.labels) ? card!.labels : [];
+    if (arr.join("|") !== prevLabels.join("|")) patch.labels = arr;
+    const pts = f.storyPoints === "" || f.storyPoints == null ? null : Number(f.storyPoints);
+    if (pts !== (card!.storyPoints ?? null)) patch.storyPoints = pts;
+    const due = f.dueDate || null;
+    if (due !== (card!.dueDate ?? null)) patch.dueDate = due;
+    if (Object.keys(patch).length) run(() => updateRecord("tasks", card!.id, patch));
     onClose();
   };
+
+  // Property row: icon + label on the left, a borderless control that reads as
+  // plain text and only reveals its picker on hover / click.
+  const propTrigger =
+    "flex h-8 w-full items-center justify-start gap-2 rounded-md border border-transparent bg-transparent px-2 text-[13px] font-medium shadow-none transition hover:border-border hover:bg-muted/50 focus:ring-0 focus:ring-offset-0 data-[placeholder]:text-muted-foreground [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-60";
+
+  const PropRow = ({
+    icon,
+    label,
+    children,
+  }: {
+    icon: ReactNode;
+    label: string;
+    children: ReactNode;
+  }) => (
+    <div className="grid grid-cols-[108px_1fr] items-center gap-1 py-0.5">
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {icon}
+        {label}
+      </span>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
 
   const addComment = async () => {
     if (!comment.trim()) return;
@@ -392,50 +1280,320 @@ function CardDialog({ card, onClose, agile }: { card: R | null; onClose: () => v
     }
   };
 
+  const states = ["backlog", ...BOARD_COLUMNS];
+  const avatar = (name?: string) =>
+    name ? (
+      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[9px] font-bold text-primary">
+        {name
+          .split(" ")
+          .map((s) => s[0])
+          .slice(0, 2)
+          .join("")}
+      </span>
+    ) : null;
+
   return (
-    <Dialog open={!!card} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle className="flex items-center gap-2">{typeIcon[f.issueType]} Card details</DialogTitle></DialogHeader>
-        <Input value={f.title ?? ""} onChange={(e) => setF({ ...f, title: e.target.value })} className="text-base font-semibold" />
-        <div className="grid gap-3 sm:grid-cols-3">
-          {pick("issueType", "Type", ISSUE_TYPES.map((v) => ({ v, l: humanize(v) })), false)}
-          {pick("status", "Status", ["backlog", ...BOARD_COLUMNS].map((v) => ({ v, l: humanize(v) })), false)}
-          {pick("priority", "Priority", PRIORITIES.map((v) => ({ v, l: humanize(v) })), false)}
-          {pick("assigneeId", "Assignee", people.map((p) => ({ v: p.id, l: (p.fullName as string) ?? "Unnamed" })))}
-          {pick("epicId", "Epic", data.epics.map((e) => ({ v: e.id, l: e.title })))}
-          {pick("sprintId", "Sprint", data.sprints.map((s) => ({ v: s.id, l: s.name })))}
-          {pick("releaseId", "Release", data.releases.map((r) => ({ v: r.id, l: r.version })))}
-          <div className="space-y-1"><Label className="text-xs">Story points</Label><Input type="number" value={f.storyPoints ?? ""} onChange={(e) => setF({ ...f, storyPoints: e.target.value })} /></div>
-          <div className="space-y-1"><Label className="text-xs">Due date</Label><Input type="date" value={f.dueDate ?? ""} onChange={(e) => setF({ ...f, dueDate: e.target.value })} /></div>
-        </div>
-        <div className="space-y-1"><Label className="text-xs">Labels (comma separated)</Label><Input value={f.labels ?? ""} onChange={(e) => setF({ ...f, labels: e.target.value })} placeholder="frontend, api" /></div>
-        <div className="space-y-1"><Label className="text-xs">Description / acceptance criteria</Label><Textarea rows={4} value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
-        <div className="flex justify-between gap-2">
-          <Button variant="ghost" className="text-destructive" onClick={() => { run(() => deleteRecord("tasks", card.id)); onClose(); }}><Trash2 className="mr-1 h-4 w-4" />Delete</Button>
-          <Button onClick={save}>Save card</Button>
-        </div>
-        <div className="space-y-2 border-t pt-3">
-          <p className="flex items-center gap-1 text-sm font-semibold"><MessageSquare className="h-4 w-4" />Comments</p>
-          {(comments.data ?? []).map((c) => (
-            <div key={c.id} className="rounded-md bg-muted/50 p-2 text-sm">
-              <p className="text-xs text-muted-foreground">{nameOf(c.createdBy ?? "")} · {shortDate(c.createdAt)}</p>
-              <p className="whitespace-pre-wrap">{c.body}</p>
+    <Dialog open={!!card} onOpenChange={(o) => !o && flushAndClose()}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            {typeIcon[f.issueType]}
+            <span className="font-mono">#{String(card.id).slice(-4).toUpperCase()}</span>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="grid gap-6 md:grid-cols-[1fr_17rem]">
+          {/* Content pane */}
+          <div className="min-w-0 space-y-4">
+            <Input
+              value={f.title ?? ""}
+              onChange={(e) => setF({ ...f, title: e.target.value })}
+              onBlur={() => {
+                const t = (f.title ?? "").trim();
+                if (t && t !== card.title) persist({ title: t });
+              }}
+              placeholder="Issue title"
+              className="h-auto border-0 bg-transparent px-0 py-0 text-lg font-semibold shadow-none focus-visible:ring-0"
+            />
+            <div>
+              <Label className="text-xs text-muted-foreground">Description</Label>
+              <Textarea
+                rows={5}
+                value={f.description ?? ""}
+                onChange={(e) => setF({ ...f, description: e.target.value })}
+                onBlur={() => {
+                  const d = f.description ?? "";
+                  if ((d || null) !== (card.description ?? null))
+                    persist({ description: d || null });
+                }}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder="Add a description or acceptance criteria… (⌘/Ctrl+Enter to save)"
+                className="mt-1 resize-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+              />
             </div>
-          ))}
-          <div className="flex gap-2">
-            <Input placeholder="Write a comment…" value={comment} onChange={(e) => setComment(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addComment()} />
-            <Button variant="outline" onClick={addComment}>Post</Button>
+
+            {/* Comments */}
+            <div className="space-y-2 border-t pt-3">
+              <p className="flex items-center gap-1 text-sm font-semibold">
+                <MessageSquare className="h-4 w-4" />
+                Comments
+              </p>
+              {(comments.data ?? []).map((c) => (
+                <div key={c.id} className="rounded-md bg-muted/50 p-2 text-sm">
+                  <p className="text-xs text-muted-foreground">
+                    {nameOf(c.createdBy ?? "")} · {shortDate(c.createdAt)}
+                  </p>
+                  <p className="whitespace-pre-wrap">{c.body}</p>
+                </div>
+              ))}
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Write a comment…"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && addComment()}
+                />
+                <Button variant="outline" onClick={addComment}>
+                  Post
+                </Button>
+              </div>
+            </div>
           </div>
+
+          {/* Properties pane */}
+          <aside className="space-y-0.5 md:border-l md:pl-5">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Properties
+            </p>
+
+            <PropRow icon={<CircleDashed className="h-3.5 w-3.5" />} label="State">
+              <Select value={f.status} onValueChange={(v) => commit({ status: v })}>
+                <SelectTrigger className={propTrigger}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {states.map((v) => (
+                    <SelectItem key={v} value={v}>
+                      <span className="flex items-center gap-2">
+                        <span className={`h-2 w-2 rounded-full ${STATE_DOT[v] ?? "bg-zinc-400"}`} />
+                        {humanize(v)}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </PropRow>
+
+            <PropRow icon={<Flag className="h-3.5 w-3.5" />} label="Priority">
+              <Select value={f.priority} onValueChange={(v) => commit({ priority: v })}>
+                <SelectTrigger className={propTrigger}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRIORITIES.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      <span className="flex items-center gap-2">
+                        <PriorityIcon value={p} />
+                        {humanize(p)}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </PropRow>
+
+            <PropRow icon={<User className="h-3.5 w-3.5" />} label="Assignee">
+              <Select
+                value={f.assigneeId ?? "__none__"}
+                onValueChange={(v) => commit({ assigneeId: v === "__none__" ? null : v })}
+              >
+                <SelectTrigger className={propTrigger}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">
+                    <span className="text-muted-foreground">Unassigned</span>
+                  </SelectItem>
+                  {people.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      <span className="flex items-center gap-2">
+                        {avatar(p.fullName as string)}
+                        {p.fullName as string}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </PropRow>
+
+            <PropRow icon={<Tag className="h-3.5 w-3.5" />} label="Type">
+              <Select value={f.issueType} onValueChange={(v) => commit({ issueType: v })}>
+                <SelectTrigger className={propTrigger}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ISSUE_TYPES.map((v) => (
+                    <SelectItem key={v} value={v}>
+                      <span className="flex items-center gap-2">
+                        {typeIcon[v]}
+                        {humanize(v)}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </PropRow>
+
+            <PropRow icon={<Layers className="h-3.5 w-3.5" />} label="Epic">
+              <Select
+                value={f.epicId ?? "__none__"}
+                onValueChange={(v) => commit({ epicId: v === "__none__" ? null : v })}
+              >
+                <SelectTrigger className={propTrigger}>
+                  <SelectValue placeholder="None" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">
+                    <span className="text-muted-foreground">None</span>
+                  </SelectItem>
+                  {data.epics.map((e) => (
+                    <SelectItem key={e.id} value={e.id}>
+                      <span className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full" style={{ background: e.color }} />
+                        {e.title}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </PropRow>
+
+            <PropRow icon={<Play className="h-3.5 w-3.5" />} label="Sprint">
+              <Select
+                value={f.sprintId ?? "__none__"}
+                onValueChange={(v) => commit({ sprintId: v === "__none__" ? null : v })}
+              >
+                <SelectTrigger className={propTrigger}>
+                  <SelectValue placeholder="None" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">
+                    <span className="text-muted-foreground">None</span>
+                  </SelectItem>
+                  {data.sprints.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </PropRow>
+
+            <PropRow icon={<Milestone className="h-3.5 w-3.5" />} label="Release">
+              <Select
+                value={f.releaseId ?? "__none__"}
+                onValueChange={(v) => commit({ releaseId: v === "__none__" ? null : v })}
+              >
+                <SelectTrigger className={propTrigger}>
+                  <SelectValue placeholder="None" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">
+                    <span className="text-muted-foreground">None</span>
+                  </SelectItem>
+                  {data.releases.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.version}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </PropRow>
+
+            <PropRow icon={<Hash className="h-3.5 w-3.5" />} label="Points">
+              <Input
+                type="number"
+                value={f.storyPoints ?? ""}
+                onChange={(e) => setF({ ...f, storyPoints: e.target.value })}
+                onBlur={(e) => {
+                  const raw = String(e.target.value).trim();
+                  commit({ storyPoints: raw === "" ? null : Number(raw) });
+                }}
+                placeholder="—"
+                className="h-8 border-transparent bg-transparent px-2 text-[13px] font-medium shadow-none hover:border-border hover:bg-muted/50 focus-visible:ring-0"
+              />
+            </PropRow>
+
+            <PropRow icon={<Calendar className="h-3.5 w-3.5" />} label="Due date">
+              <Input
+                type="date"
+                value={f.dueDate ?? ""}
+                onChange={(e) => setF({ ...f, dueDate: e.target.value })}
+                onBlur={() => commit({ dueDate: f.dueDate || null })}
+                className="h-8 border-transparent bg-transparent px-2 text-[13px] font-medium shadow-none hover:border-border hover:bg-muted/50 focus-visible:ring-0"
+              />
+            </PropRow>
+
+            <PropRow icon={<Tag className="h-3.5 w-3.5" />} label="Labels">
+              <Input
+                value={f.labels ?? ""}
+                onChange={(e) => setF({ ...f, labels: e.target.value })}
+                onBlur={() => {
+                  const arr = String(f.labels ?? "")
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  setF((p: R) => ({ ...p, labels: arr.join(", ") }));
+                  persist({ labels: arr });
+                }}
+                placeholder="frontend, api"
+                className="h-8 border-transparent bg-transparent px-2 text-[13px] font-medium shadow-none hover:border-border hover:bg-muted/50 focus-visible:ring-0"
+              />
+            </PropRow>
+
+            <div className="pt-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-destructive hover:text-destructive"
+                onClick={() => {
+                  run(() => deleteRecord("tasks", card.id));
+                  onClose();
+                }}
+              >
+                <Trash2 className="mr-1 h-4 w-4" />
+                Delete issue
+              </Button>
+            </div>
+          </aside>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
+type Draft = {
+  refined_story: string;
+  acceptance_criteria: string[];
+  story_points: number;
+  rationale: string;
+  risks: string[];
+};
 
-type Draft = { refined_story: string; acceptance_criteria: string[]; story_points: number; rationale: string; risks: string[] };
-
-function AiStoryDrafter({ projectId, projectType, agile }: { projectId: string; projectType: string | null; agile: Agile }) {
+function AiStoryDrafter({
+  projectId,
+  projectType,
+  agile,
+}: {
+  projectId: string;
+  projectType: string | null;
+  agile: Agile;
+}) {
   const draftFn = useServerFn(draftStoryFn);
   const [open, setOpen] = useState(false);
   const [story, setStory] = useState("");
@@ -448,7 +1606,9 @@ function AiStoryDrafter({ projectId, projectType, agile }: { projectId: string; 
 
   const generate = async () => {
     if (story.trim().length < 5) return setErr("Describe the story in a sentence or two.");
-    setBusy(true); setErr(null); setDraft(null);
+    setBusy(true);
+    setErr(null);
+    setDraft(null);
     try {
       const r = await draftFn({ data: { story, projectType, context: context || null } });
       if (!r.ok) return setErr(r.error);
@@ -465,26 +1625,58 @@ function AiStoryDrafter({ projectId, projectType, agile }: { projectId: string; 
   const add = () => {
     if (!draft) return;
     const description = `${draft.refined_story}\n\nAcceptance criteria:\n${criteria}${draft.risks.length ? `\n\nRisks / questions:\n${draft.risks.map((r) => `- ${r}`).join("\n")}` : ""}`;
-    agile.run(() => createRecord("tasks", {
-      projectId, title: draft.refined_story.slice(0, 200), description, issueType: "story",
-      storyPoints: points ? Number(points) : null, status: "backlog", priority: "medium", position: agile.data?.tasks.length ?? 0,
-    }));
+    agile.run(() =>
+      createRecord("tasks", {
+        projectId,
+        title: draft.refined_story.slice(0, 200),
+        description,
+        issueType: "story",
+        storyPoints: points ? Number(points) : null,
+        status: "backlog",
+        priority: "medium",
+        position: agile.data?.tasks.length ?? 0,
+      }),
+    );
     toast.success("Story added to the backlog");
-    setOpen(false); setStory(""); setContext(""); setDraft(null);
+    setOpen(false);
+    setStory("");
+    setContext("");
+    setDraft(null);
   };
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}><Wand2 className="mr-1 h-4 w-4" />Draft a story with AI</Button>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Wand2 className="mr-1 h-4 w-4" />
+        Draft a story with AI
+      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader><DialogTitle>AI story assistant</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>AI story assistant</DialogTitle>
+          </DialogHeader>
           <div className="space-y-2">
             <Label className="text-xs">Backlog story</Label>
-            <Textarea rows={3} value={story} onChange={(e) => setStory(e.target.value)} placeholder="e.g. Clients should be able to pay invoices online with mobile money" />
+            <Textarea
+              rows={3}
+              value={story}
+              onChange={(e) => setStory(e.target.value)}
+              placeholder="e.g. Clients should be able to pay invoices online with mobile money"
+            />
             <Label className="text-xs">Extra context (optional)</Label>
-            <Input value={context} onChange={(e) => setContext(e.target.value)} placeholder="Tech stack, constraints, who the users are…" />
-            <Button onClick={generate} disabled={busy}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Wand2 className="mr-1 h-4 w-4" />}{busy ? "Drafting…" : draft ? "Draft again" : "Draft criteria & points"}</Button>
+            <Input
+              value={context}
+              onChange={(e) => setContext(e.target.value)}
+              placeholder="Tech stack, constraints, who the users are…"
+            />
+            <Button onClick={generate} disabled={busy}>
+              {busy ? (
+                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              ) : (
+                <Wand2 className="mr-1 h-4 w-4" />
+              )}
+              {busy ? "Drafting…" : draft ? "Draft again" : "Draft criteria & points"}
+            </Button>
             {err && <p className="text-sm text-destructive">{err}</p>}
           </div>
           {draft && (
@@ -495,14 +1687,31 @@ function AiStoryDrafter({ projectId, projectType, agile }: { projectId: string; 
                 <Textarea rows={7} value={criteria} onChange={(e) => setCriteria(e.target.value)} />
               </div>
               <div className="flex items-end gap-3">
-                <div className="space-y-1"><Label className="text-xs">Suggested points</Label><Input className="w-24" type="number" value={points} onChange={(e) => setPoints(e.target.value)} /></div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Suggested points</Label>
+                  <Input
+                    className="w-24"
+                    type="number"
+                    value={points}
+                    onChange={(e) => setPoints(e.target.value)}
+                  />
+                </div>
                 <p className="flex-1 text-xs text-muted-foreground">{draft.rationale}</p>
               </div>
               {draft.risks.length > 0 && (
-                <ul className="list-disc pl-5 text-xs text-muted-foreground">{draft.risks.map((r) => <li key={r}>{r}</li>)}</ul>
+                <ul className="list-disc pl-5 text-xs text-muted-foreground">
+                  {draft.risks.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
               )}
-              <p className="text-[11px] text-muted-foreground">AI-generated — review before committing.</p>
-              <Button onClick={add} className="w-full"><Plus className="mr-1 h-4 w-4" />Add to backlog</Button>
+              <p className="text-[11px] text-muted-foreground">
+                AI-generated — review before committing.
+              </p>
+              <Button onClick={add} className="w-full">
+                <Plus className="mr-1 h-4 w-4" />
+                Add to backlog
+              </Button>
             </div>
           )}
         </DialogContent>

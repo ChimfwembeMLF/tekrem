@@ -5,6 +5,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -353,7 +360,7 @@ function SupportWidgetSettings() {
   );
 }
 
-type IntegrationGroup = "sms" | "email" | "ai" | "google" | "payments";
+type IntegrationGroup = "sms" | "email" | "ai" | "google" | "payments" | "github";
 
 interface SettingStatus {
   key: string;
@@ -362,6 +369,7 @@ interface SettingStatus {
   secret: boolean;
   kind: string;
   placeholder?: string;
+  options?: string[];
   value: string | null;
   set: boolean;
   source: "db" | "env" | "none";
@@ -372,14 +380,20 @@ const INTEGRATION_GROUPS: { group: IntegrationGroup; title: string; description:
   { group: "email", title: "Email (Resend / SMTP)", description: "Transactional email delivery." },
   {
     group: "ai",
-    title: "AI drafting (Anthropic)",
-    description: "Assists support-ticket drafting.",
+    title: "AI drafting & documentation",
+    description:
+      "Powers support-ticket drafting and AI-assisted project documentation. Works with Anthropic or any OpenAI-compatible provider (OpenAI, DeepSeek, Gemini, Groq, Mistral, xAI).",
   },
   { group: "google", title: "Google sign-in", description: "OAuth client for Google login." },
   {
     group: "payments",
     title: "Mobile money (Relay)",
     description: "Collect invoice payments via MTN, Airtel & Zamtel.",
+  },
+  {
+    group: "github",
+    title: "GitHub",
+    description: "Token for repository access and AI-assisted documentation.",
   },
 ];
 
@@ -388,6 +402,19 @@ const SOURCE_LABEL: Record<SettingStatus["source"], string> = {
   env: "From environment",
   none: "Not set",
 };
+
+// Sensible default model per AI provider (mirrors the API's DEFAULT_MODELS). Selecting a
+// provider fills the model field with its default — unless the admin typed a custom one.
+const PROVIDER_MODELS: Record<string, string> = {
+  anthropic: "claude-opus-5-5",
+  openai: "gpt-4o",
+  deepseek: "deepseek-chat",
+  gemini: "gemini-2.0-flash",
+  groq: "llama-3.3-70b-versatile",
+  mistral: "mistral-large-latest",
+  xai: "grok-2-latest",
+};
+const DEFAULT_MODEL_VALUES = new Set(Object.values(PROVIDER_MODELS));
 
 function IntegrationsSettings() {
   const queryClient = useQueryClient();
@@ -454,20 +481,53 @@ function IntegrationsSettings() {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <Input
-            type={s.secret ? "password" : s.kind === "number" ? "number" : "text"}
-            value={draft[s.key] ?? ""}
-            disabled={isCleared}
-            placeholder={
-              s.secret
-                ? s.set
-                  ? "•••••••• (leave blank to keep)"
-                  : (s.placeholder ?? "Not set")
-                : s.placeholder
-            }
-            autoComplete={s.secret ? "new-password" : "off"}
-            onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value }))}
-          />
+          {s.kind === "select" && s.options ? (
+            <Select
+              value={draft[s.key] ?? ""}
+              disabled={isCleared}
+              onValueChange={(v) =>
+                setDraft((d) => {
+                  const next = { ...d, [s.key]: v };
+                  // Picking an AI provider fills in its default model, unless a custom one is set.
+                  if (s.key === "ai.provider") {
+                    const current = d["ai.model"] ?? "";
+                    if (!current || DEFAULT_MODEL_VALUES.has(current)) {
+                      next["ai.model"] = PROVIDER_MODELS[v] ?? current;
+                    }
+                  }
+                  return next;
+                })
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={s.placeholder ?? "Select…"} />
+              </SelectTrigger>
+              <SelectContent>
+                {s.options.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input
+              type={s.secret ? "password" : s.kind === "number" ? "number" : "text"}
+              value={draft[s.key] ?? ""}
+              disabled={isCleared}
+              placeholder={
+                s.secret
+                  ? s.set
+                    ? "•••••••• (leave blank to keep)"
+                    : (s.placeholder ?? "Not set")
+                  : s.key === "ai.model"
+                    ? `e.g. ${PROVIDER_MODELS[draft["ai.provider"] || "anthropic"] ?? "claude-opus-5-5"}`
+                    : s.placeholder
+              }
+              autoComplete={s.secret ? "new-password" : "off"}
+              onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value }))}
+            />
+          )}
           {s.secret && s.set && (
             <Button
               type="button"

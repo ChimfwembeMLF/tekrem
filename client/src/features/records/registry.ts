@@ -27,6 +27,7 @@ export const RESOURCES = {
   releases: { path: "releases", labelColumn: "version", archivable: false },
   tasks: { path: "tasks", labelColumn: "title", archivable: true },
   "task-comments": { path: "task-comments", labelColumn: "body", archivable: false },
+  "project-documents": { path: "project-documents", labelColumn: "title", archivable: false },
   invoices: { path: "invoices", labelColumn: "invoiceNumber", archivable: true },
   "invoice-items": { path: "invoice-items", labelColumn: "description", archivable: false },
   payments: { path: "payments", labelColumn: "reference", archivable: true },

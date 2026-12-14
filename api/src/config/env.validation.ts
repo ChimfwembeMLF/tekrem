@@ -169,6 +169,16 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   AI_MODEL = 'claude-opus-5-5';
 
+  /** AI provider: 'anthropic' (default) or an OpenAI-compatible provider. */
+  @IsOptional()
+  @IsString()
+  AI_PROVIDER?: string;
+
+  /** Optional base URL override for OpenAI-compatible providers / custom gateways. */
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  AI_BASE_URL?: string;
+
   /** Google Identity Services client ID; ID tokens must be issued for it. */
   @IsString()
   @IsNotEmpty()
@@ -196,6 +206,16 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   RELAY_COUNTRY?: string;
+
+  /** GitHub personal access token (repo context & documentation import). */
+  @IsOptional()
+  @IsString()
+  GITHUB_TOKEN?: string;
+
+  /** GitHub API base URL (override for GitHub Enterprise). Defaults to api.github.com. */
+  @IsOptional()
+  @IsString()
+  GITHUB_API_BASE_URL?: string;
 
   /** CA certificate directory and file, used only when DB_SSL is on and a cert is pinned. */
   @IsOptional()

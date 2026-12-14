@@ -84,8 +84,19 @@ function ProjectsPage() {
       )}
       fields={[
         { name: "name", label: "Project name", required: true, section: "Overview" },
-        { name: "projectType", label: "Service type", type: "select", options: PROJECT_TYPES, section: "Overview" },
-        { name: "clientId", label: "Client", ref: { resource: "clients", label: "name" }, section: "Overview" },
+        {
+          name: "projectType",
+          label: "Service type",
+          type: "select",
+          options: PROJECT_TYPES,
+          section: "Overview",
+        },
+        {
+          name: "clientId",
+          label: "Client",
+          ref: { resource: "clients", label: "name" },
+          section: "Overview",
+        },
         {
           name: "quoteId",
           label: "Source quote",
@@ -106,17 +117,34 @@ function ProjectsPage() {
           options: ["on_track", "at_risk", "off_track"],
           section: "Status",
         },
-        { name: "priority", label: "Priority", type: "select", options: PRIORITIES, section: "Status" },
+        {
+          name: "priority",
+          label: "Priority",
+          type: "select",
+          options: PRIORITIES,
+          section: "Status",
+        },
         { name: "progress", label: "Progress (%)", type: "number", section: "Status" },
         { name: "startDate", label: "Start date", type: "date", section: "Schedule" },
         { name: "dueDate", label: "Target date", type: "date", section: "Schedule" },
         { name: "plannedHours", label: "Planned hours", type: "number", section: "Schedule" },
         { name: "contractValue", label: "Contract value", type: "number", section: "Commercials" },
         { name: "budget", label: "Internal cost budget", type: "number", section: "Commercials" },
-        { name: "repoUrl", label: "Repository link", section: "Links" },
+        {
+          name: "repoUrl",
+          label: "GitHub repository",
+          section: "Links",
+          hint: "e.g. https://github.com/org/repo — used to ground AI-assisted documentation.",
+        },
         { name: "stagingUrl", label: "Staging link", section: "Links" },
         { name: "productionUrl", label: "Live link", section: "Links" },
-        { name: "description", label: "Description", type: "textarea", full: true, section: "Description" },
+        {
+          name: "description",
+          label: "Description",
+          type: "textarea",
+          full: true,
+          section: "Description",
+        },
       ]}
       defaults={() => ({
         status: "planning",

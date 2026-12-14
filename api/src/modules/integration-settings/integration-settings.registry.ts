@@ -1,4 +1,10 @@
-export type IntegrationGroup = 'sms' | 'email' | 'ai' | 'google' | 'payments';
+export type IntegrationGroup =
+  | 'sms'
+  | 'email'
+  | 'ai'
+  | 'google'
+  | 'payments'
+  | 'github';
 
 export interface SettingDef {
   /** Stable storage key, e.g. `sms.apiKey`. */
@@ -10,8 +16,10 @@ export interface SettingDef {
   /** Environment variable used as the fallback when no DB value is set. */
   env?: string;
   /** UI hint for the input type. */
-  kind?: 'text' | 'password' | 'number' | 'url';
+  kind?: 'text' | 'password' | 'number' | 'url' | 'select';
   placeholder?: string;
+  /** Allowed values when `kind` is `select`. */
+  options?: string[];
 }
 
 /**
@@ -96,11 +104,28 @@ export const INTEGRATION_SETTINGS: SettingDef[] = [
     kind: 'password',
   },
 
-  // --- AI (Anthropic) ---
+  // --- AI (Anthropic, or any OpenAI-compatible provider) ---
+  {
+    key: 'ai.provider',
+    group: 'ai',
+    label: 'Provider',
+    env: 'AI_PROVIDER',
+    kind: 'select',
+    placeholder: 'anthropic',
+    options: [
+      'anthropic',
+      'openai',
+      'deepseek',
+      'gemini',
+      'groq',
+      'mistral',
+      'xai',
+    ],
+  },
   {
     key: 'ai.apiKey',
     group: 'ai',
-    label: 'Anthropic API key',
+    label: 'API key',
     secret: true,
     env: 'ANTHROPIC_API_KEY',
     kind: 'password',
@@ -110,7 +135,15 @@ export const INTEGRATION_SETTINGS: SettingDef[] = [
     group: 'ai',
     label: 'Model',
     env: 'AI_MODEL',
-    placeholder: 'claude-opus-5-5',
+    placeholder: 'e.g. claude-opus-5-5, gpt-4o, deepseek-chat, gemini-2.0-flash',
+  },
+  {
+    key: 'ai.baseUrl',
+    group: 'ai',
+    label: 'API base URL (optional override)',
+    env: 'AI_BASE_URL',
+    kind: 'url',
+    placeholder: 'auto per provider — set only for a custom gateway',
   },
 
   // --- Google sign-in ---
@@ -159,6 +192,25 @@ export const INTEGRATION_SETTINGS: SettingDef[] = [
     label: 'Country code',
     env: 'RELAY_COUNTRY',
     placeholder: 'ZM',
+  },
+
+  // --- GitHub (repo context & documentation) ---
+  {
+    key: 'github.token',
+    group: 'github',
+    label: 'Personal access token',
+    secret: true,
+    env: 'GITHUB_TOKEN',
+    kind: 'password',
+    placeholder: 'ghp_… or github_pat_…',
+  },
+  {
+    key: 'github.apiBaseUrl',
+    group: 'github',
+    label: 'API base URL',
+    env: 'GITHUB_API_BASE_URL',
+    kind: 'url',
+    placeholder: 'https://api.github.com',
   },
 ];
 

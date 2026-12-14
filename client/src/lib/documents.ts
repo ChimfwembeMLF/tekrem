@@ -59,9 +59,10 @@ const BANK_DETAILS: Record<PrintDocumentOptions["kind"], Record<string, string>>
     "Account Number": "0342040000170",
   },
   invoice: {
-    "Bank Name": "Standard Chartered",
-    "Account Name": "Temwani Tembo",
-    "Account Number": "0104305838000",
+    "Bank Name": "Indo Zambia Bank",
+    Branch: "Longacres",
+    "Account Name": "Tekrem Innovations",
+    "Account Number": "0342040000170",
   },
 };
 

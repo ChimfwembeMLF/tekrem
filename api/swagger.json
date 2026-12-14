@@ -2491,6 +2491,272 @@
         ]
       }
     },
+    "/api/v1/project-documents": {
+      "get": {
+        "operationId": "ProjectDocumentsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Page of records: { data, meta } (api-conventions.md)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-documents"
+        ]
+      },
+      "post": {
+        "operationId": "ProjectDocumentsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-documents"
+        ]
+      }
+    },
+    "/api/v1/project-documents/{id}": {
+      "get": {
+        "operationId": "ProjectDocumentsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One record; 404 if missing or not visible"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-documents"
+        ]
+      },
+      "patch": {
+        "operationId": "ProjectDocumentsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-documents"
+        ]
+      },
+      "delete": {
+        "operationId": "ProjectDocumentsController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-documents"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/doc-set/generate": {
+      "post": {
+        "operationId": "ProjectDocsAiController_generate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateProjectDocsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A generated documentation set: technical pages and user-manual pages."
+          },
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/github": {
+      "get": {
+        "operationId": "GithubController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current GitHub connection status for the project."
+          },
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "projects"
+        ]
+      },
+      "post": {
+        "operationId": "GithubController_connect",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectGithubDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Links the repository and returns the verified repo info."
+          },
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "projects"
+        ]
+      },
+      "delete": {
+        "operationId": "GithubController_disconnect",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disconnects the repository from the project."
+          },
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/api/v1/projects/{id}/detail": {
       "get": {
         "operationId": "ProjectsPortalController_detail",
@@ -8704,6 +8970,79 @@
         "required": [
           "taskId",
           "body"
+        ]
+      },
+      "CreateProjectDocumentDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "projectId"
+        ]
+      },
+      "UpdateProjectDocumentDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "number"
+          }
+        }
+      },
+      "GenerateProjectDocsDto": {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "description": "Optional free-text to steer the generated documentation.",
+            "nullable": true
+          }
+        }
+      },
+      "ConnectGithubDto": {
+        "type": "object",
+        "properties": {
+          "repoUrl": {
+            "type": "string",
+            "description": "GitHub repository URL or owner/repo."
+          }
+        },
+        "required": [
+          "repoUrl"
         ]
       },
       "CreateQuoteDto": {

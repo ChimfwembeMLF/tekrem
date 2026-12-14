@@ -2,7 +2,11 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { createCrudController } from '../../common/crud';
+import { AiModule } from '../ai/ai.module';
+import { GithubService } from './github.service';
+import { GithubController } from './github.controller';
 import { ProjectsPortalController } from './projects-portal.controller';
+import { ProjectDocsAiController } from './project-docs-ai.controller';
 import { CreateProjectDto, UpdateProjectDto } from './dtos/project.dto';
 import {
   CreateProjectPhaseDto,
@@ -17,6 +21,10 @@ import { CreateSprintDto, UpdateSprintDto } from './dtos/sprint.dto';
 import { CreateReleaseDto, UpdateReleaseDto } from './dtos/release.dto';
 import { CreateTaskDto, UpdateTaskDto } from './dtos/task.dto';
 import { CreateTaskCommentDto } from './dtos/task-comment.dto';
+import {
+  CreateProjectDocumentDto,
+  UpdateProjectDocumentDto,
+} from './dtos/project-document.dto';
 import { ProjectEntity } from './entities/project.entity';
 import { ProjectPhaseEntity } from './entities/project-phase.entity';
 import { ProjectMilestoneEntity } from './entities/project-milestone.entity';
@@ -25,6 +33,7 @@ import { SprintEntity } from './entities/sprint.entity';
 import { ReleaseEntity } from './entities/release.entity';
 import { TaskEntity } from './entities/task.entity';
 import { TaskCommentEntity } from './entities/task-comment.entity';
+import { ProjectDocumentEntity } from './entities/project-document.entity';
 import { PROJECT_POLICY, ProjectsService } from './projects.service';
 import {
   PROJECT_PHASE_POLICY,
@@ -42,6 +51,10 @@ import {
   TASK_COMMENT_POLICY,
   TaskCommentsService,
 } from './task-comments.service';
+import {
+  PROJECT_DOCUMENT_POLICY,
+  ProjectDocumentsService,
+} from './project-documents.service';
 
 @Module({
   imports: [
@@ -54,7 +67,9 @@ import {
       ReleaseEntity,
       TaskEntity,
       TaskCommentEntity,
+      ProjectDocumentEntity,
     ]),
+    AiModule,
   ],
   controllers: [
     createCrudController({
@@ -112,6 +127,15 @@ import {
       service: TaskCommentsService,
       createDto: CreateTaskCommentDto,
     }),
+    createCrudController({
+      path: 'project-documents',
+      policy: PROJECT_DOCUMENT_POLICY,
+      service: ProjectDocumentsService,
+      createDto: CreateProjectDocumentDto,
+      updateDto: UpdateProjectDocumentDto,
+    }),
+    ProjectDocsAiController,
+    GithubController,
     ProjectsPortalController,
   ],
   providers: [
@@ -123,6 +147,8 @@ import {
     ReleasesService,
     TasksService,
     TaskCommentsService,
+    ProjectDocumentsService,
+    GithubService,
   ],
   exports: [
     ProjectsService,
@@ -133,6 +159,7 @@ import {
     ReleasesService,
     TasksService,
     TaskCommentsService,
+    ProjectDocumentsService,
   ],
 })
 export class ProjectsModule {}

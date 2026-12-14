@@ -23,6 +23,8 @@ export interface SettingStatus {
   secret: boolean;
   kind: string;
   placeholder?: string;
+  /** Allowed values when `kind` is `select`. */
+  options?: string[];
   /** Effective non-secret value (DB or env); null for secrets. */
   value: string | null;
   /** Whether a usable value is configured (DB or env). */
@@ -120,6 +122,7 @@ export class IntegrationSettingsService {
         secret: !!def.secret,
         kind: def.kind ?? 'text',
         placeholder: def.placeholder,
+        options: def.options,
         value: def.secret ? null : effective ?? null,
         set: effective != null,
         source,

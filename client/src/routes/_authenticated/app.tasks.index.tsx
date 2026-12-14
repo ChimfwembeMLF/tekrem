@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
 import { shortDate, PRIORITIES } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/app/tasks")({
+export const Route = createFileRoute("/_authenticated/app/tasks/")({
   head: () => ({
     meta: [
       { title: "Tasks — Tekrem" },
@@ -46,7 +46,12 @@ function TasksPage() {
       ]}
       fields={[
         { name: "title", label: "Task title", required: true, section: "Task" },
-        { name: "projectId", label: "Project", ref: { resource: "projects", label: "name" }, section: "Task" },
+        {
+          name: "projectId",
+          label: "Project",
+          ref: { resource: "projects", label: "name" },
+          section: "Task",
+        },
         {
           name: "status",
           label: "Status",
@@ -54,11 +59,23 @@ function TasksPage() {
           options: ["todo", "in_progress", "blocked", "review", "done"],
           section: "Task",
         },
-        { name: "priority", label: "Priority", type: "select", options: PRIORITIES, section: "Task" },
+        {
+          name: "priority",
+          label: "Priority",
+          type: "select",
+          options: PRIORITIES,
+          section: "Task",
+        },
         { name: "dueDate", label: "Due date", type: "date", section: "Schedule" },
         { name: "estimatedHours", label: "Estimated hours", type: "number", section: "Schedule" },
         { name: "loggedHours", label: "Logged hours", type: "number", section: "Schedule" },
-        { name: "description", label: "Description", type: "textarea", full: true, section: "Details" },
+        {
+          name: "description",
+          label: "Description",
+          type: "textarea",
+          full: true,
+          section: "Details",
+        },
       ]}
       defaults={() => ({ status: "todo", priority: "medium" })}
       actions={(row) => (
