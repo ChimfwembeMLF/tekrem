@@ -12,7 +12,7 @@ import {
 import { isOpenProject, portalProjectsQuery } from "@/features/portal";
 import { humanize, shortDate } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/portal/projects")({
+export const Route = createFileRoute("/_authenticated/portal/projects/")({
   component: PortalProjects,
 });
 
@@ -57,36 +57,36 @@ function PortalProjects() {
       <div className="grid gap-4">
         {rows.map((p) => (
           <Link key={p.id} to="/portal/projects/$id" params={{ id: p.id }} className="block">
-          <Card className="transition hover:border-primary/40">
-            <CardContent className="space-y-3 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{p.name}</p>
-                  {p.projectType && (
-                    <p className="text-xs text-muted-foreground">{humanize(p.projectType)}</p>
-                  )}
+            <Card className="transition hover:border-primary/40">
+              <CardContent className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{p.name}</p>
+                    {p.projectType && (
+                      <p className="text-xs text-muted-foreground">{humanize(p.projectType)}</p>
+                    )}
+                  </div>
+                  <StatusBadge value={p.status} />
                 </div>
-                <StatusBadge value={p.status} />
-              </div>
 
-              {p.description && (
-                <p className="line-clamp-2 text-sm text-muted-foreground">{p.description}</p>
-              )}
+                {p.description && (
+                  <p className="line-clamp-2 text-sm text-muted-foreground">{p.description}</p>
+                )}
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Progress</span>
-                  <span>{Math.round(p.progress ?? 0)}%</span>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>Progress</span>
+                    <span>{Math.round(p.progress ?? 0)}%</span>
+                  </div>
+                  <ProgressBar value={p.progress ?? 0} />
                 </div>
-                <ProgressBar value={p.progress ?? 0} />
-              </div>
 
-              <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
-                <span>Started {shortDate(p.startDate)}</span>
-                <span>Due {shortDate(p.dueDate)}</span>
-              </div>
-            </CardContent>
-          </Card>
+                <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
+                  <span>Started {shortDate(p.startDate)}</span>
+                  <span>Due {shortDate(p.dueDate)}</span>
+                </div>
+              </CardContent>
+            </Card>
           </Link>
         ))}
       </div>

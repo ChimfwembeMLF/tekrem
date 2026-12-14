@@ -17,17 +17,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/erp/data-page";
-import {
-  FilterChips,
-  PortalEmpty,
-  PortalListSkeleton,
-} from "@/components/erp/portal-kit";
+import { FilterChips, PortalEmpty, PortalListSkeleton } from "@/components/erp/portal-kit";
 import { createRecord } from "@/features/records";
 import { isOpenTicket, portalClientQuery, portalTicketsQuery } from "@/features/portal";
 import { ApiError } from "@/lib/api-client";
 import { humanize, shortDate, PRIORITIES } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/portal/support")({
+export const Route = createFileRoute("/_authenticated/portal/support/")({
   component: PortalSupport,
 });
 

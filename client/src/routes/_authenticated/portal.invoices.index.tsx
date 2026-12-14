@@ -13,7 +13,7 @@ import { Receipt, Wallet, CheckCircle2 } from "lucide-react";
 import { invoiceBalance, portalInvoicesQuery } from "@/features/portal";
 import { money, shortDate } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/portal/invoices")({
+export const Route = createFileRoute("/_authenticated/portal/invoices/")({
   component: PortalInvoices,
 });
 
@@ -42,8 +42,16 @@ function PortalInvoices() {
 
       {all.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-3">
-          <PortalTile icon={<Receipt className="h-5 w-5" />} label="Total billed" value={money(billed)} />
-          <PortalTile icon={<CheckCircle2 className="h-5 w-5" />} label="Paid" value={money(paid)} />
+          <PortalTile
+            icon={<Receipt className="h-5 w-5" />}
+            label="Total billed"
+            value={money(billed)}
+          />
+          <PortalTile
+            icon={<CheckCircle2 className="h-5 w-5" />}
+            label="Paid"
+            value={money(paid)}
+          />
           <PortalTile
             icon={<Wallet className="h-5 w-5" />}
             label="Outstanding"
@@ -70,7 +78,9 @@ function PortalInvoices() {
       {!invoices.isLoading && rows.length === 0 && (
         <Card>
           <CardContent className="p-6">
-            <PortalEmpty>{all.length === 0 ? "No invoices yet." : "Nothing here right now."}</PortalEmpty>
+            <PortalEmpty>
+              {all.length === 0 ? "No invoices yet." : "Nothing here right now."}
+            </PortalEmpty>
           </CardContent>
         </Card>
       )}
@@ -80,36 +90,38 @@ function PortalInvoices() {
           const balance = invoiceBalance(i);
           return (
             <Link key={i.id} to="/portal/invoices/$id" params={{ id: i.id }} className="block">
-            <Card className="transition hover:border-primary/40">
-              <CardContent className="space-y-3 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium">{i.invoiceNumber}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Issued {shortDate(i.issueDate)} · Due {shortDate(i.dueDate)}
-                    </p>
+              <Card className="transition hover:border-primary/40">
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium">{i.invoiceNumber}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Issued {shortDate(i.issueDate)} · Due {shortDate(i.dueDate)}
+                      </p>
+                    </div>
+                    <StatusBadge value={i.status} />
                   </div>
-                  <StatusBadge value={i.status} />
-                </div>
 
-                <div className="flex flex-wrap items-end justify-between gap-2 border-t border-border/60 pt-3">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Total</p>
-                    <p className="text-sm font-medium">{money(i.total, i.currency ?? undefined)}</p>
+                  <div className="flex flex-wrap items-end justify-between gap-2 border-t border-border/60 pt-3">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Total</p>
+                      <p className="text-sm font-medium">
+                        {money(i.total, i.currency ?? undefined)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-muted-foreground">Balance due</p>
+                      <p
+                        className={`text-sm font-semibold ${
+                          balance > 0 ? "text-amber-500" : "text-emerald-500"
+                        }`}
+                      >
+                        {money(balance, i.currency ?? undefined)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs text-muted-foreground">Balance due</p>
-                    <p
-                      className={`text-sm font-semibold ${
-                        balance > 0 ? "text-amber-500" : "text-emerald-500"
-                      }`}
-                    >
-                      {money(balance, i.currency ?? undefined)}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
             </Link>
           );
         })}

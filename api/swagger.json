@@ -3648,6 +3648,60 @@
         ]
       }
     },
+    "/api/v1/invoices/{id}/pay-link": {
+      "post": {
+        "operationId": "RelayPayController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A hosted-checkout reference, URL and QR image."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "invoices"
+        ]
+      },
+      "get": {
+        "operationId": "RelayPayController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
     "/api/v1/inventory-items": {
       "get": {
         "operationId": "InventoryItemsController_list",

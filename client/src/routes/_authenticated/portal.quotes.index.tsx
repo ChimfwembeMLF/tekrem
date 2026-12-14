@@ -16,11 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { StatusBadge } from "@/components/erp/data-page";
-import {
-  FilterChips,
-  PortalEmpty,
-  PortalListSkeleton,
-} from "@/components/erp/portal-kit";
+import { FilterChips, PortalEmpty, PortalListSkeleton } from "@/components/erp/portal-kit";
 import {
   portalQuotesQuery,
   quoteNeedsResponse,
@@ -30,7 +26,7 @@ import {
 import { ApiError } from "@/lib/api-client";
 import { money, shortDate } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/portal/quotes")({
+export const Route = createFileRoute("/_authenticated/portal/quotes/")({
   component: PortalQuotes,
 });
 
@@ -40,9 +36,10 @@ function PortalQuotes() {
   const rows = quotes.data?.data ?? [];
 
   const [filter, setFilter] = useState("all");
-  const [pending, setPending] = useState<{ quote: PortalQuote; action: "accept" | "reject" } | null>(
-    null,
-  );
+  const [pending, setPending] = useState<{
+    quote: PortalQuote;
+    action: "accept" | "reject";
+  } | null>(null);
 
   const counts = useMemo(() => {
     const awaiting = rows.filter(quoteNeedsResponse).length;
@@ -63,14 +60,17 @@ function PortalQuotes() {
       setPending(null);
       qc.invalidateQueries({ queryKey: ["portal", "quotes"] });
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not update the quotation"),
+    onError: (e) =>
+      toast.error(e instanceof ApiError ? e.message : "Could not update the quotation"),
   });
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">Quotations</h1>
-        <p className="text-sm text-muted-foreground">Review and respond to proposals from Tekrem.</p>
+        <p className="text-sm text-muted-foreground">
+          Review and respond to proposals from Tekrem.
+        </p>
       </div>
 
       <FilterChips

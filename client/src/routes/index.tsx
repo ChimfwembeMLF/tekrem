@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   ArrowRight,
@@ -147,13 +147,11 @@ const faqs = [
   },
 ];
 
-const navCls =
-  "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
+const navCls = "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
 
 // Subtle dotted-grid texture.
 const dotGrid: React.CSSProperties = {
-  backgroundImage:
-    "radial-gradient(circle, rgba(13,58,105,0.07) 1px, transparent 1px)",
+  backgroundImage: "radial-gradient(circle, rgba(13,58,105,0.07) 1px, transparent 1px)",
   backgroundSize: "26px 26px",
 };
 
@@ -190,124 +188,362 @@ function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }
   );
 }
 
+/**
+ * Flat-illustration scenes for each stage of the process (brand palette #e394af → #0d3a69).
+ * Hand-built SVGs so they stay crisp, themeable and dependency-free.
+ */
+const illoClass = "h-auto w-full max-w-[17rem]";
+
 function MockDiscovery() {
   return (
-    <div className="w-full space-y-3">
-      <div className="flex items-center gap-2">
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/15 text-primary">
-          <Compass className="h-4 w-4" />
-        </span>
-        <div className="h-2.5 w-28 rounded-full bg-foreground/70" />
-      </div>
-      {[92, 70, 82].map((w, i) => (
-        <div key={i} className="h-2 rounded-full bg-muted" style={{ width: `${w}%` }} />
-      ))}
-      <div className="flex flex-wrap gap-1.5 pt-1">
-        {["Goals", "Users", "Scope"].map((t) => (
-          <span key={t} className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground">
-            {t}
-          </span>
-        ))}
-      </div>
-    </div>
+    <svg
+      viewBox="0 0 240 170"
+      className={illoClass}
+      role="img"
+      aria-label="Discovery — research and requirements"
+    >
+      <defs>
+        <linearGradient id="disc-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e394af" />
+          <stop offset="1" stopColor="#0d3a69" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="240" height="170" rx="16" fill="#f1f5f9" />
+      {/* document */}
+      <rect x="20" y="22" width="132" height="128" rx="10" fill="#ffffff" stroke="#e2e8f0" />
+      <rect x="34" y="38" width="58" height="9" rx="4.5" fill="#0d3a69" />
+      <rect x="34" y="60" width="104" height="6" rx="3" fill="#e2e8f0" />
+      <rect x="34" y="74" width="88" height="6" rx="3" fill="#e2e8f0" />
+      <rect x="34" y="96" width="78" height="9" rx="4.5" fill="#e394af" opacity="0.55" />
+      <rect x="34" y="114" width="104" height="6" rx="3" fill="#e2e8f0" />
+      <rect x="34" y="128" width="64" height="6" rx="3" fill="#e2e8f0" />
+      {/* sticky note */}
+      <g transform="rotate(9 182 46)">
+        <rect x="158" y="24" width="48" height="44" rx="4" fill="#fde68a" stroke="#f1d27a" />
+        <rect x="166" y="37" width="30" height="4" rx="2" fill="#0d3a69" opacity="0.4" />
+        <rect x="166" y="47" width="22" height="4" rx="2" fill="#0d3a69" opacity="0.3" />
+      </g>
+      {/* lightbulb idea */}
+      <g transform="translate(186 86)">
+        <circle cx="18" cy="18" r="18" fill="url(#disc-g)" />
+        <path d="M18 7a8 8 0 0 1 5 14v3h-10v-3a8 8 0 0 1 5-14z" fill="#ffffff" />
+        <rect x="14" y="25" width="8" height="3" rx="1.5" fill="#ffffff" />
+      </g>
+      {/* magnifier */}
+      <g transform="translate(92 80)">
+        <circle
+          cx="30"
+          cy="30"
+          r="28"
+          fill="#ffffff"
+          fillOpacity="0.55"
+          stroke="#0d3a69"
+          strokeWidth="5"
+        />
+        <circle cx="30" cy="30" r="28" fill="url(#disc-g)" opacity="0.14" />
+        <line
+          x1="50"
+          y1="50"
+          x2="72"
+          y2="72"
+          stroke="#0d3a69"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
+      </g>
+    </svg>
   );
 }
 
 function MockDesign() {
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-border">
-      <div className="flex items-center gap-1 border-b border-border bg-muted/60 px-2 py-1.5">
-        <span className="h-1.5 w-1.5 rounded-full bg-foreground/30" />
-        <span className="h-1.5 w-1.5 rounded-full bg-foreground/20" />
-        <span className="h-1.5 w-1.5 rounded-full bg-foreground/20" />
-      </div>
-      <div className="space-y-2 p-3">
-        <div className="h-3 w-1/2 rounded bg-foreground/20" />
-        <div className="grid grid-cols-3 gap-2">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-10 rounded-lg bg-muted" />
-          ))}
-        </div>
-        <div className="h-6 w-20 rounded-lg bg-brand-gradient" />
-      </div>
-    </div>
+    <svg
+      viewBox="0 0 240 170"
+      className={illoClass}
+      role="img"
+      aria-label="Design — wireframes and prototype"
+    >
+      <defs>
+        <linearGradient id="des-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e394af" />
+          <stop offset="1" stopColor="#0d3a69" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="240" height="170" rx="16" fill="#f1f5f9" />
+      {/* artboard window */}
+      <rect x="18" y="22" width="166" height="126" rx="10" fill="#ffffff" stroke="#e2e8f0" />
+      <circle cx="31" cy="35" r="3.2" fill="#e394af" />
+      <circle cx="41" cy="35" r="3.2" fill="#fbbf24" />
+      <circle cx="51" cy="35" r="3.2" fill="#34d399" />
+      <line x1="18" y1="47" x2="184" y2="47" stroke="#e2e8f0" />
+      <rect x="30" y="58" width="96" height="28" rx="6" fill="url(#des-g)" opacity="0.9" />
+      <rect x="134" y="58" width="38" height="28" rx="6" fill="#eef2f7" />
+      <rect x="30" y="96" width="44" height="40" rx="6" fill="#eef2f7" />
+      <rect x="82" y="96" width="44" height="40" rx="6" fill="#eef2f7" />
+      <rect x="134" y="96" width="38" height="40" rx="6" fill="#eef2f7" />
+      {/* colour swatches */}
+      <g transform="translate(204 40)">
+        <circle cx="0" cy="0" r="9" fill="#0d3a69" />
+        <circle cx="0" cy="24" r="9" fill="#2563eb" />
+        <circle cx="0" cy="48" r="9" fill="#e394af" />
+        <circle cx="0" cy="72" r="9" fill="#fbbf24" />
+      </g>
+      {/* pen tool */}
+      <g transform="rotate(32 150 126)">
+        <rect x="144" y="92" width="13" height="48" rx="6.5" fill="url(#des-g)" />
+        <rect x="144" y="92" width="13" height="11" rx="5" fill="#0d3a69" />
+        <polygon points="144,140 157,140 150.5,158" fill="#0d3a69" />
+      </g>
+    </svg>
   );
 }
 
 function MockBuild() {
-  const lines: Array<[number, string]> = [
-    [42, "bg-primary/60"],
-    [66, "bg-secondary/70"],
-    [54, "bg-primary-glow/60"],
-    [74, "bg-primary/60"],
-  ];
   return (
-    <div className="w-full rounded-xl border border-border bg-foreground/[0.03] p-3">
-      <div className="mb-2 flex gap-1">
-        <span className="h-2 w-2 rounded-full bg-destructive/60" />
-        <span className="h-2 w-2 rounded-full bg-warning/70" />
-        <span className="h-2 w-2 rounded-full bg-success/70" />
-      </div>
-      {lines.map(([w, c], i) => (
-        <div key={i} className="mb-1.5 flex items-center gap-2">
-          <span className="w-3 text-right font-mono text-[9px] text-muted-foreground">{i + 1}</span>
-          <span className={`h-2 rounded ${c}`} style={{ width: `${w}%` }} />
-        </div>
-      ))}
-    </div>
+    <svg
+      viewBox="0 0 240 170"
+      className={illoClass}
+      role="img"
+      aria-label="Build — code shipped in weekly slices"
+    >
+      <rect x="0" y="0" width="240" height="170" rx="16" fill="#f1f5f9" />
+      {/* editor window */}
+      <rect x="16" y="20" width="208" height="130" rx="12" fill="#0d3a69" />
+      <circle cx="32" cy="36" r="4" fill="#e394af" />
+      <circle cx="46" cy="36" r="4" fill="#fbbf24" />
+      <circle cx="60" cy="36" r="4" fill="#34d399" />
+      <rect x="16" y="50" width="38" height="100" fill="#0a2f55" />
+      {/* file tabs on sidebar */}
+      <rect x="26" y="62" width="18" height="5" rx="2.5" fill="#ffffff" opacity="0.35" />
+      <rect x="26" y="74" width="14" height="5" rx="2.5" fill="#ffffff" opacity="0.2" />
+      <rect x="26" y="86" width="16" height="5" rx="2.5" fill="#ffffff" opacity="0.2" />
+      {/* code lines with syntax colours */}
+      <g>
+        <rect x="66" y="60" width="26" height="6" rx="3" fill="#e394af" />
+        <rect x="98" y="60" width="34" height="6" rx="3" fill="#93c5fd" />
+        <rect x="138" y="60" width="20" height="6" rx="3" fill="#ffffff" opacity="0.5" />
+        <rect x="78" y="76" width="22" height="6" rx="3" fill="#c4b5fd" />
+        <rect x="106" y="76" width="44" height="6" rx="3" fill="#fcd34d" />
+        <rect x="66" y="92" width="18" height="6" rx="3" fill="#e394af" />
+        <rect x="90" y="92" width="48" height="6" rx="3" fill="#93c5fd" />
+        <rect x="90" y="108" width="58" height="6" rx="3" fill="#fcd34d" />
+        <rect x="66" y="124" width="28" height="6" rx="3" fill="#c4b5fd" />
+        <rect x="100" y="124" width="22" height="6" rx="3" fill="#ffffff" opacity="0.5" />
+        {/* caret */}
+        <rect x="126" y="122" width="2.5" height="10" rx="1" fill="#e394af" />
+      </g>
+    </svg>
   );
 }
 
 function MockTest() {
   return (
-    <div className="w-full space-y-2">
-      {["Unit tests", "Accessibility", "Load & speed"].map((t) => (
-        <div key={t} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
-          <span className="text-xs text-muted-foreground">{t}</span>
-        </div>
+    <svg
+      viewBox="0 0 240 170"
+      className={illoClass}
+      role="img"
+      aria-label="Test — automated checks and bug fixes"
+    >
+      <defs>
+        <linearGradient id="test-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e394af" />
+          <stop offset="1" stopColor="#0d3a69" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="240" height="170" rx="16" fill="#f1f5f9" />
+      {/* clipboard */}
+      <rect x="28" y="26" width="128" height="124" rx="10" fill="#ffffff" stroke="#e2e8f0" />
+      <rect x="68" y="18" width="48" height="16" rx="5" fill="#0d3a69" />
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`translate(0 ${48 + i * 26})`}>
+          <circle cx="48" cy="0" r="9" fill="#34d399" />
+          <path
+            d="M44 0l3 3 5-6"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <rect x="64" y="-3" width="76" height="6" rx="3" fill="#e2e8f0" />
+        </g>
       ))}
-      <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
-        <Bug className="h-4 w-4 shrink-0 text-destructive" />
-        <span className="text-xs text-muted-foreground">1 issue — squashed</span>
-      </div>
-    </div>
+      {/* failing row */}
+      <g transform="translate(0 126)">
+        <circle cx="48" cy="0" r="9" fill="#ef4444" />
+        <path d="M45 -3l6 6M51 -3l-6 6" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+        <rect x="64" y="-3" width="56" height="6" rx="3" fill="#fecaca" />
+      </g>
+      {/* shield check */}
+      <g transform="translate(176 28)">
+        <path d="M22 0l22 8v14c0 16-12 26-22 30-10-4-22-14-22-30V8z" fill="url(#test-g)" />
+        <path
+          d="M12 22l7 7 13-15"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+      {/* bug */}
+      <g transform="translate(176 104)">
+        <line
+          x1="2"
+          y1="6"
+          x2="-8"
+          y2="0"
+          stroke="#0d3a69"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <line
+          x1="2"
+          y1="16"
+          x2="-8"
+          y2="18"
+          stroke="#0d3a69"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <line
+          x1="2"
+          y1="26"
+          x2="-8"
+          y2="34"
+          stroke="#0d3a69"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <line
+          x1="26"
+          y1="6"
+          x2="36"
+          y2="0"
+          stroke="#0d3a69"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <line
+          x1="26"
+          y1="16"
+          x2="36"
+          y2="18"
+          stroke="#0d3a69"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <line
+          x1="26"
+          y1="26"
+          x2="36"
+          y2="34"
+          stroke="#0d3a69"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <ellipse cx="14" cy="18" rx="13" ry="16" fill="#0d3a69" />
+        <ellipse cx="14" cy="14" rx="9" ry="8" fill="#e394af" />
+        <circle cx="11" cy="13" r="1.6" fill="#0d3a69" />
+        <circle cx="17" cy="13" r="1.6" fill="#0d3a69" />
+      </g>
+    </svg>
   );
 }
 
 function MockLaunch() {
   return (
-    <div className="flex w-full flex-col items-center gap-4">
-      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-gradient text-white shadow-glow">
-        <Rocket className="h-8 w-8" />
-      </div>
-      <div className="flex items-center gap-1.5">
-        {[0, 1, 2, 3].map((i) => (
-          <span key={i} className="h-2 w-2 rounded-full bg-primary" />
-        ))}
-        <span className="h-2 w-2 rounded-full bg-success" />
-      </div>
-      <div className="h-2 w-40 overflow-hidden rounded-full bg-muted">
-        <div className="h-full w-full bg-brand-gradient" />
-      </div>
-    </div>
+    <svg
+      viewBox="0 0 240 170"
+      className={illoClass}
+      role="img"
+      aria-label="Launch — a calm, monitored go-live"
+    >
+      <defs>
+        <linearGradient id="launch-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e394af" />
+          <stop offset="1" stopColor="#0d3a69" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="240" height="170" rx="16" fill="#f1f5f9" />
+      {/* stars */}
+      {[
+        [40, 40],
+        [70, 24],
+        [196, 100],
+        [210, 52],
+        [150, 30],
+      ].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={i % 2 ? 2.4 : 1.6} fill="#0d3a69" opacity="0.35" />
+      ))}
+      {/* trajectory */}
+      <path
+        d="M34 150 Q 120 70 196 36"
+        fill="none"
+        stroke="#0d3a69"
+        strokeWidth="3"
+        strokeDasharray="1 9"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+      {/* clouds at base */}
+      <ellipse cx="60" cy="150" rx="34" ry="12" fill="#ffffff" />
+      <ellipse cx="92" cy="152" rx="24" ry="10" fill="#ffffff" />
+      {/* rocket */}
+      <g transform="rotate(42 150 92)">
+        <path d="M150 48c16 10 22 30 22 52h-44c0-22 6-42 22-52z" fill="url(#launch-g)" />
+        <circle cx="150" cy="84" r="9" fill="#ffffff" />
+        <circle cx="150" cy="84" r="4.5" fill="#2563eb" />
+        <path d="M128 100c-10 2-16 10-16 22 10-2 16-6 20-12z" fill="#e394af" />
+        <path d="M172 100c10 2 16 10 16 22-10-2-16-6-20-12z" fill="#e394af" />
+        <path d="M138 100h24l-4 14h-16z" fill="#0d3a69" />
+        <path d="M142 114c0 10 4 18 8 24 4-6 8-14 8-24z" fill="#fbbf24" />
+        <path d="M146 116c0 7 2 13 4 18 2-5 4-11 4-18z" fill="#f97316" />
+      </g>
+    </svg>
   );
 }
 
 function MockSupport() {
   return (
-    <div className="w-full space-y-2">
-      <div className="max-w-[72%] rounded-2xl rounded-bl-sm bg-muted px-3 py-2 text-xs text-muted-foreground">
-        Quick question about the dashboard…
-      </div>
-      <div className="ml-auto max-w-[72%] rounded-2xl rounded-br-sm bg-brand-gradient px-3 py-2 text-xs text-white">
-        On it — fixed in 10 minutes 🎉
-      </div>
-      <div className="flex items-center gap-2 pt-1">
-        <Headset className="h-4 w-4 text-primary-glow" />
-        <span className="text-[11px] text-muted-foreground">Tekrem support · online</span>
-      </div>
-    </div>
+    <svg
+      viewBox="0 0 240 170"
+      className={illoClass}
+      role="img"
+      aria-label="Support — real people who reply"
+    >
+      <defs>
+        <linearGradient id="sup-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e394af" />
+          <stop offset="1" stopColor="#0d3a69" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="240" height="170" rx="16" fill="#f1f5f9" />
+      {/* incoming bubble */}
+      <g>
+        <rect x="24" y="34" width="118" height="40" rx="12" fill="#ffffff" stroke="#e2e8f0" />
+        <path d="M34 72l-2 12 14-10z" fill="#ffffff" stroke="#e2e8f0" />
+        <rect x="36" y="46" width="74" height="6" rx="3" fill="#cbd5e1" />
+        <rect x="36" y="58" width="50" height="6" rx="3" fill="#cbd5e1" />
+      </g>
+      {/* outgoing bubble */}
+      <g>
+        <rect x="88" y="92" width="128" height="44" rx="12" fill="url(#sup-g)" />
+        <path d="M206 134l2 12-14-10z" fill="#0d3a69" />
+        <rect x="100" y="106" width="88" height="6" rx="3" fill="#ffffff" opacity="0.9" />
+        <rect x="100" y="118" width="60" height="6" rx="3" fill="#ffffff" opacity="0.7" />
+      </g>
+      {/* agent with headset */}
+      <g transform="translate(176 24)">
+        <circle cx="22" cy="24" r="22" fill="url(#sup-g)" />
+        <circle cx="22" cy="19" r="9" fill="#ffffff" />
+        <path d="M8 42c2-8 8-12 14-12s12 4 14 12z" fill="#ffffff" />
+        <path d="M6 22a16 16 0 0 1 32 0" fill="none" stroke="#0d3a69" strokeWidth="3.5" />
+        <rect x="2" y="21" width="7" height="12" rx="3.5" fill="#0d3a69" />
+        <rect x="35" y="21" width="7" height="12" rx="3.5" fill="#0d3a69" />
+        <circle cx="41" cy="40" r="5" fill="#34d399" stroke="#ffffff" strokeWidth="2" />
+      </g>
+    </svg>
   );
 }
 
@@ -324,40 +560,119 @@ const steps = [
   {
     icon: Compass,
     title: "Discovery",
-    blurb: "We dig into the real problem, your users and what 'done' looks like — before a line of code.",
-    detail: "A short, sharp kick-off: goals, constraints and success metrics on one page, so everyone's building the same thing.",
+    blurb:
+      "We dig into the real problem, your users and what 'done' looks like — before a line of code.",
+    detail:
+      "A short, sharp kick-off: goals, constraints and success metrics on one page, so everyone's building the same thing.",
   },
   {
     icon: PenTool,
     title: "Design",
     blurb: "Wireframes and a clickable prototype you can poke at — no surprises at the end.",
-    detail: "You see and feel the product early. We iterate on the shape together while it's still cheap to change.",
+    detail:
+      "You see and feel the product early. We iterate on the shape together while it's still cheap to change.",
   },
   {
     icon: Code2,
     title: "Build",
     blurb: "We ship in small slices you can see every week — not one big reveal at the finish.",
-    detail: "Working software, demoed weekly. You steer as it takes shape, and nothing festers in the dark.",
+    detail:
+      "Working software, demoed weekly. You steer as it takes shape, and nothing festers in the dark.",
   },
   {
     icon: Bug,
     title: "Test",
     blurb: "We break it on purpose so your users don't have to find the sharp edges.",
-    detail: "Automated checks plus real-world testing across devices — performance, security and the awkward edge cases.",
+    detail:
+      "Automated checks plus real-world testing across devices — performance, security and the awkward edge cases.",
   },
   {
     icon: Rocket,
     title: "Launch",
     blurb: "Go-live with a calm checklist, not crossed fingers and a prayer.",
-    detail: "A planned release, rollback ready, monitoring on. The quiet kind of launch — the good kind.",
+    detail:
+      "A planned release, rollback ready, monitoring on. The quiet kind of launch — the good kind.",
   },
   {
     icon: Headset,
     title: "Support",
     blurb: "We stick around — fixes, tweaks and the occasional 2am save are part of the deal.",
-    detail: "Go-live is the start, not the end. Clear support, sensible SLAs, and a human who still replies.",
+    detail:
+      "Go-live is the start, not the end. Clear support, sensible SLAs, and a human who still replies.",
   },
 ];
+
+// Node positions along the desktop wave (percent of the SVG viewBox), alternating up/down.
+const TL_UP = 30;
+const TL_DOWN = 70;
+const nodePoints = steps.map((_, i) => ({
+  x: ((i + 0.5) / steps.length) * 100,
+  y: i % 2 === 0 ? TL_UP : TL_DOWN,
+}));
+// Sample the brand gradient (#e394af → #0d3a69) at t∈[0,1] so a node's fill matches the
+// wave's colour at that exact point — the line and nodes read as one seamless gradient.
+function mixBrand(t: number): string {
+  const from = [227, 148, 175];
+  const to = [13, 58, 105];
+  const c = from.map((ch, i) => Math.round(ch + (to[i] - ch) * Math.min(1, Math.max(0, t))));
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+}
+
+// Smooth S-curve through the points (horizontal tangents = gentle, "bouncing" wave).
+const wavePath = nodePoints
+  .map((p, i) => {
+    if (i === 0) return `M ${p.x} ${p.y}`;
+    const prev = nodePoints[i - 1];
+    const cx = (prev.x + p.x) / 2;
+    return `C ${cx} ${prev.y}, ${cx} ${p.y}, ${p.x} ${p.y}`;
+  })
+  .join(" ");
+
+/** A numbered, icon-filled timeline node (brand-gradient once reached). */
+function StepNode({
+  icon: Icon,
+  index,
+  done,
+  isActive,
+  color,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  index: number;
+  done: boolean;
+  isActive: boolean;
+  /** Solid colour sampled from the brand gradient at this node's position. */
+  color: string;
+}) {
+  return (
+    <span className="relative shrink-0">
+      <span
+        className={`grid h-14 w-14 place-items-center rounded-full border transition-all duration-300 ${
+          done
+            ? "border-transparent text-white shadow-glow"
+            : "border-border bg-card text-muted-foreground"
+        } ${isActive ? "scale-110" : ""}`}
+        style={done ? { backgroundColor: color } : undefined}
+      >
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-border bg-background text-[10px] font-bold text-foreground">
+        {index + 1}
+      </span>
+    </span>
+  );
+}
+
+function StepLabel({ title, isActive }: { title: string; isActive: boolean }) {
+  return (
+    <span
+      className={`max-w-28 text-center text-xs font-semibold leading-tight transition-colors ${
+        isActive ? "text-foreground" : "text-muted-foreground"
+      }`}
+    >
+      {title}
+    </span>
+  );
+}
 
 function ProcessSection() {
   const [active, setActive] = useState(0);
@@ -374,6 +689,7 @@ function ProcessSection() {
   }, [paused]);
 
   const fill = (active / (steps.length - 1)) * 100;
+  const activeColor = mixBrand(nodePoints[active].x / 100);
 
   return (
     <section id="process" className="border-t border-border bg-background py-24">
@@ -388,43 +704,119 @@ function ProcessSection() {
 
         <Reveal delay={80}>
           <div
-            className="mt-14"
+            className="relative mt-14 overflow-hidden rounded-3xl border bg-card shadow-elegant transition-colors duration-500"
+            style={{ borderColor: `color-mix(in srgb, ${activeColor} 40%, var(--border))` }}
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
           >
-            {/* Stepper */}
-            <div className="relative">
-              {/* track + fill (desktop) */}
-              <div className="absolute left-0 right-0 top-6 hidden h-1 rounded-full bg-border md:block">
-                <div
-                  className="h-full rounded-full bg-brand-gradient transition-[width] duration-500 ease-out"
-                  style={{ width: `${fill}%` }}
-                />
+            {/* full-flow gradient strip echoing the wave */}
+            <span
+              className="absolute inset-x-0 top-0 z-10 h-1"
+              style={{ background: "linear-gradient(90deg, #e394af, #0d3a69)" }}
+              aria-hidden="true"
+            />
+
+            {/* Timeline region */}
+            <div className="relative border-b border-border px-6 pb-2 pt-12 md:px-10">
+              {/* Curved wave timeline (desktop) */}
+              <div className="relative hidden h-60 md:block">
+                {/* wavy track + gradient progress that fills to the active step */}
+                <svg
+                  className="absolute inset-0 h-full w-full"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="process-wave" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#e394af" />
+                      <stop offset="100%" stopColor="#0d3a69" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d={wavePath}
+                    fill="none"
+                    strokeWidth={5}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                    className="stroke-border"
+                  />
+                  <path
+                    d={wavePath}
+                    fill="none"
+                    stroke="url(#process-wave)"
+                    strokeWidth={6}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={100 - fill}
+                    style={{ transition: "stroke-dashoffset 500ms ease-out" }}
+                  />
+                </svg>
+
+                {/* nodes sitting on the wave */}
+                {steps.map((s, i) => {
+                  const up = i % 2 === 0;
+                  const done = i <= active;
+                  const isActive = i === active;
+                  const pt = nodePoints[i];
+                  return (
+                    <button
+                      key={s.title}
+                      type="button"
+                      onClick={() => setActive(i)}
+                      aria-pressed={isActive}
+                      className="absolute -translate-x-1/2 -translate-y-1/2 focus:outline-none"
+                      style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
+                    >
+                      <span className="relative block">
+                        <StepNode
+                          icon={s.icon}
+                          index={i}
+                          done={done}
+                          isActive={isActive}
+                          color={mixBrand(pt.x / 100)}
+                        />
+                        <span
+                          className={`absolute left-1/2 w-max -translate-x-1/2 ${
+                            up ? "bottom-full mb-3" : "top-full mt-3"
+                          }`}
+                        >
+                          <StepLabel title={s.title} isActive={isActive} />
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
-              <ol className="relative grid grid-cols-2 gap-6 sm:grid-cols-3 md:flex md:justify-between">
+              {/* Vertical timeline (mobile) */}
+              <ol className="relative space-y-1 md:hidden">
+                <span
+                  className="absolute bottom-6 left-7 top-6 w-px bg-border"
+                  aria-hidden="true"
+                />
                 {steps.map((s, i) => {
                   const done = i <= active;
                   const isActive = i === active;
                   return (
-                    <li key={s.title} className="flex flex-col items-center md:w-0 md:flex-1">
+                    <li key={s.title} className="relative">
                       <button
                         type="button"
                         onClick={() => setActive(i)}
                         aria-pressed={isActive}
-                        className="flex flex-col items-center gap-2 focus:outline-none"
+                        className="flex w-full items-center gap-4 py-2 text-left focus:outline-none"
                       >
+                        <StepNode
+                          icon={s.icon}
+                          index={i}
+                          done={done}
+                          isActive={isActive}
+                          color={mixBrand(i / (steps.length - 1))}
+                        />
                         <span
-                          className={`grid h-12 w-12 place-items-center rounded-2xl border transition-all duration-300 ${
-                            done
-                              ? "border-transparent bg-brand-gradient text-white shadow-glow"
-                              : "border-border bg-card text-muted-foreground"
-                          } ${isActive ? "scale-110" : ""}`}
-                        >
-                          <s.icon className="h-5 w-5" />
-                        </span>
-                        <span
-                          className={`text-xs font-semibold transition-colors ${
+                          className={`text-sm font-semibold transition-colors ${
                             isActive ? "text-foreground" : "text-muted-foreground"
                           }`}
                         >
@@ -435,12 +827,31 @@ function ProcessSection() {
                   );
                 })}
               </ol>
+
+              {/* caret linking the active node to the description below (desktop) */}
+              <span
+                className="absolute -bottom-2 z-10 hidden h-4 w-4 -translate-x-1/2 rotate-45 rounded-sm transition-[left,background-color] duration-500 md:block"
+                style={{ left: `${nodePoints[active].x}%`, backgroundColor: activeColor }}
+                aria-hidden="true"
+              />
             </div>
 
-            {/* Active stage detail */}
-            <div className="mt-10 grid items-center gap-8 rounded-3xl border border-border bg-card p-8 shadow-elegant md:grid-cols-2 md:p-10">
-              <div key={active} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
+            {/* Description region */}
+            <div className="relative grid items-center gap-8 p-8 md:grid-cols-2 md:p-10">
+              {/* soft glow in the active colour */}
+              <span
+                className="pointer-events-none absolute -left-10 -top-10 h-40 w-40 rounded-full opacity-20 blur-3xl transition-colors duration-500"
+                style={{ backgroundColor: activeColor }}
+                aria-hidden="true"
+              />
+              <div
+                key={active}
+                className="relative animate-in fade-in slide-in-from-bottom-2 duration-500"
+              >
+                <span
+                  className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-white shadow-glow transition-colors duration-500"
+                  style={{ backgroundColor: activeColor }}
+                >
                   Step {active + 1} of {steps.length}
                 </span>
                 <h3 className="mt-4 font-display text-3xl font-bold tracking-tight">
@@ -454,7 +865,10 @@ function ProcessSection() {
 
               {/* Illustrative mock of the active stage */}
               <div className="relative">
-                <div className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-primary/10 blur-2xl" />
+                <div
+                  className="pointer-events-none absolute -inset-3 rounded-[2rem] opacity-15 blur-2xl transition-colors duration-500"
+                  style={{ backgroundColor: activeColor }}
+                />
                 <div
                   key={active}
                   className="relative flex min-h-[220px] items-center justify-center rounded-2xl border border-border bg-background p-6 shadow-elegant animate-in fade-in zoom-in-95 duration-500"
@@ -465,7 +879,7 @@ function ProcessSection() {
             </div>
 
             {/* Progress dots / play hint */}
-            <div className="mt-6 flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-2 pb-8">
               {steps.map((s, i) => (
                 <button
                   key={s.title}
@@ -473,7 +887,9 @@ function ProcessSection() {
                   aria-label={`Go to ${s.title}`}
                   onClick={() => setActive(i)}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
-                    i === active ? "w-8 bg-brand-gradient" : "w-2 bg-border hover:bg-muted-foreground/40"
+                    i === active
+                      ? "w-8 bg-brand-gradient"
+                      : "w-2 bg-border hover:bg-muted-foreground/40"
                   }`}
                 />
               ))}
@@ -485,30 +901,20 @@ function ProcessSection() {
   );
 }
 
-function SectionHeader({
-  label,
-  title,
-  desc,
-}: {
-  label: string;
-  title: ReactNode;
-  desc?: string;
-}) {
+function SectionHeader({ label, title, desc }: { label: string; title: ReactNode; desc?: string }) {
   return (
     <div className="mx-auto max-w-2xl text-center">
       <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary-glow">
         {label}
       </p>
-      <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">
-        {title}
-      </h2>
+      <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">{title}</h2>
       {desc && <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{desc}</p>}
     </div>
   );
 }
 
 function Hero() {
-  const words = ["software", "websites", "brands", "systems"];
+  const words = ["software", "websites", "tools", "systems"];
   const [wi, setWi] = useState(0);
   const [animate, setAnimate] = useState(true);
   useEffect(() => {
@@ -539,7 +945,7 @@ function Hero() {
             <span className="relative inline-block whitespace-nowrap">
               <span
                 key={wi}
-                className={`inline-block bg-brand-gradient bg-clip-text text-transparent ${
+                className={`inline-block text-gradient-brand ${
                   animate ? "animate-in fade-in slide-in-from-bottom-2 duration-500" : ""
                 }`}
               >
@@ -547,14 +953,14 @@ function Hero() {
               </span>
               <span className="absolute -bottom-1 left-0 h-[6px] w-full rounded-full bg-brand-gradient opacity-80" />
             </span>{" "}
-            that make your business hum.
+            Zambian businesses run on.
           </h1>
         </Reveal>
 
         <Reveal delay={130}>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
-            Minus the jargon, plus a little bit of fun. From a landing page to a whole ERP —
-            picked simple and built like it's ours.
+            A Lusaka studio building web apps, sites and internal tools — from first sketch to
+            production. We ship in weeks, not quarters, and you own everything we make.
           </p>
         </Reveal>
 
@@ -565,7 +971,7 @@ function Hero() {
                 size="lg"
                 className="group h-13 gap-2 rounded-xl bg-brand-gradient px-7 text-base font-semibold text-white shadow-glow"
               >
-                Kick the tyres — free trial
+                Start a free trial
                 <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
               </Button>
             </Link>
@@ -576,7 +982,7 @@ function Hero() {
                 className="h-13 gap-2 rounded-xl border-border bg-card px-7 text-base font-semibold"
               >
                 <MessageCircle className="h-5 w-5" />
-                Tell us your idea
+                Tell us about your project
               </Button>
             </a>
           </div>
@@ -584,7 +990,7 @@ function Hero() {
 
         <Reveal delay={260}>
           <ul className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            {["No lock-in", "Plain language", "Humans who reply"].map((t) => (
+            {["You own the code", "Ship in weeks", "Real people reply"].map((t) => (
               <li key={t} className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-primary-glow" />
                 {t}
@@ -592,7 +998,6 @@ function Hero() {
             ))}
           </ul>
         </Reveal>
-
       </div>
     </section>
   );
@@ -689,7 +1094,10 @@ function Landing() {
       <ProcessSection />
 
       {/* Why Tekrem */}
-      <section id="why" className="relative overflow-hidden border-t border-border bg-muted/40 py-24">
+      <section
+        id="why"
+        className="relative overflow-hidden border-t border-border bg-muted/40 py-24"
+      >
         <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 rounded-full bg-secondary/20 blur-3xl" />
         <div className="relative mx-auto max-w-6xl px-6">
           <Reveal>
@@ -707,7 +1115,9 @@ function Landing() {
                   <span className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-brand-gradient transition-transform duration-300 group-hover:scale-x-100" />
                   <w.icon className="h-8 w-8 text-primary-glow" />
                   <h3 className="mt-5 text-xl font-semibold">{w.title}</h3>
-                  <p className="mb-5 mt-2 text-[15px] leading-relaxed text-muted-foreground">{w.desc}</p>
+                  <p className="mb-5 mt-2 text-[15px] leading-relaxed text-muted-foreground">
+                    {w.desc}
+                  </p>
                   <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary-glow">
                     <Sparkles className="h-3.5 w-3.5" />
                     {w.tag}
@@ -769,12 +1179,11 @@ function Landing() {
               Say hello
             </p>
             <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">
-              Got a half-baked idea?{" "}
-              <span className="text-gradient-brand">Perfect.</span>
+              Got a half-baked idea? <span className="text-gradient-brand">Perfect.</span>
             </h2>
             <p className="mt-5 text-lg text-background/70">
-              Bring us the napkin sketch, the "wouldn't it be cool if…", the thing
-              you've been putting off. We'll figure out the rest together.
+              Bring us the napkin sketch, the "wouldn't it be cool if…", the thing you've been
+              putting off. We'll figure out the rest together.
             </p>
 
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">

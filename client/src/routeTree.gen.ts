@@ -43,11 +43,7 @@ import { Route as AuthenticatedAppTimeRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedAppUsersRouteImport } from './routes/_authenticated/app.users'
 import { Route as AuthenticatedAppWorkloadRouteImport } from './routes/_authenticated/app.workload'
 import { Route as AuthenticatedPortalIndexRouteImport } from './routes/_authenticated/portal.index'
-import { Route as AuthenticatedPortalInvoicesRouteImport } from './routes/_authenticated/portal.invoices'
 import { Route as AuthenticatedPortalProfileRouteImport } from './routes/_authenticated/portal.profile'
-import { Route as AuthenticatedPortalProjectsRouteImport } from './routes/_authenticated/portal.projects'
-import { Route as AuthenticatedPortalQuotesRouteImport } from './routes/_authenticated/portal.quotes'
-import { Route as AuthenticatedPortalSupportRouteImport } from './routes/_authenticated/portal.support'
 import { Route as AuthenticatedAppAssetsIdRouteImport } from './routes/_authenticated/app.assets.$id'
 import { Route as AuthenticatedAppClientsIdRouteImport } from './routes/_authenticated/app.clients.$id'
 import { Route as AuthenticatedAppDesignIdRouteImport } from './routes/_authenticated/app.design.$id'
@@ -68,9 +64,13 @@ import { Route as AuthenticatedAppQuotationsIdRouteImport } from './routes/_auth
 import { Route as AuthenticatedAppSuppliersIdRouteImport } from './routes/_authenticated/app.suppliers.$id'
 import { Route as AuthenticatedAppSupportIdRouteImport } from './routes/_authenticated/app.support.$id'
 import { Route as AuthenticatedAppTasksIdRouteImport } from './routes/_authenticated/app.tasks.$id'
+import { Route as AuthenticatedPortalInvoicesIndexRouteImport } from './routes/_authenticated/portal.invoices.index'
 import { Route as AuthenticatedPortalInvoicesIdRouteImport } from './routes/_authenticated/portal.invoices.$id'
+import { Route as AuthenticatedPortalProjectsIndexRouteImport } from './routes/_authenticated/portal.projects.index'
 import { Route as AuthenticatedPortalProjectsIdRouteImport } from './routes/_authenticated/portal.projects.$id'
+import { Route as AuthenticatedPortalQuotesIndexRouteImport } from './routes/_authenticated/portal.quotes.index'
 import { Route as AuthenticatedPortalQuotesIdRouteImport } from './routes/_authenticated/portal.quotes.$id'
+import { Route as AuthenticatedPortalSupportIndexRouteImport } from './routes/_authenticated/portal.support.index'
 import { Route as AuthenticatedPortalSupportIdRouteImport } from './routes/_authenticated/portal.support.$id'
 import { Route as AuthenticatedAppFinanceInvoicesIdRouteImport } from './routes/_authenticated/app.finance.invoices.$id'
 
@@ -252,34 +252,10 @@ const AuthenticatedPortalIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedPortalRoute,
   } as any)
-const AuthenticatedPortalInvoicesRoute =
-  AuthenticatedPortalInvoicesRouteImport.update({
-    id: '/invoices',
-    path: '/invoices',
-    getParentRoute: () => AuthenticatedPortalRoute,
-  } as any)
 const AuthenticatedPortalProfileRoute =
   AuthenticatedPortalProfileRouteImport.update({
     id: '/profile',
     path: '/profile',
-    getParentRoute: () => AuthenticatedPortalRoute,
-  } as any)
-const AuthenticatedPortalProjectsRoute =
-  AuthenticatedPortalProjectsRouteImport.update({
-    id: '/projects',
-    path: '/projects',
-    getParentRoute: () => AuthenticatedPortalRoute,
-  } as any)
-const AuthenticatedPortalQuotesRoute =
-  AuthenticatedPortalQuotesRouteImport.update({
-    id: '/quotes',
-    path: '/quotes',
-    getParentRoute: () => AuthenticatedPortalRoute,
-  } as any)
-const AuthenticatedPortalSupportRoute =
-  AuthenticatedPortalSupportRouteImport.update({
-    id: '/support',
-    path: '/support',
     getParentRoute: () => AuthenticatedPortalRoute,
   } as any)
 const AuthenticatedAppAssetsIdRoute =
@@ -400,29 +376,53 @@ const AuthenticatedAppTasksIdRoute = AuthenticatedAppTasksIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AuthenticatedAppTasksRoute,
 } as any)
+const AuthenticatedPortalInvoicesIndexRoute =
+  AuthenticatedPortalInvoicesIndexRouteImport.update({
+    id: '/invoices/',
+    path: '/invoices/',
+    getParentRoute: () => AuthenticatedPortalRoute,
+  } as any)
 const AuthenticatedPortalInvoicesIdRoute =
   AuthenticatedPortalInvoicesIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedPortalInvoicesRoute,
+    id: '/invoices/$id',
+    path: '/invoices/$id',
+    getParentRoute: () => AuthenticatedPortalRoute,
+  } as any)
+const AuthenticatedPortalProjectsIndexRoute =
+  AuthenticatedPortalProjectsIndexRouteImport.update({
+    id: '/projects/',
+    path: '/projects/',
+    getParentRoute: () => AuthenticatedPortalRoute,
   } as any)
 const AuthenticatedPortalProjectsIdRoute =
   AuthenticatedPortalProjectsIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedPortalProjectsRoute,
+    id: '/projects/$id',
+    path: '/projects/$id',
+    getParentRoute: () => AuthenticatedPortalRoute,
+  } as any)
+const AuthenticatedPortalQuotesIndexRoute =
+  AuthenticatedPortalQuotesIndexRouteImport.update({
+    id: '/quotes/',
+    path: '/quotes/',
+    getParentRoute: () => AuthenticatedPortalRoute,
   } as any)
 const AuthenticatedPortalQuotesIdRoute =
   AuthenticatedPortalQuotesIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedPortalQuotesRoute,
+    id: '/quotes/$id',
+    path: '/quotes/$id',
+    getParentRoute: () => AuthenticatedPortalRoute,
+  } as any)
+const AuthenticatedPortalSupportIndexRoute =
+  AuthenticatedPortalSupportIndexRouteImport.update({
+    id: '/support/',
+    path: '/support/',
+    getParentRoute: () => AuthenticatedPortalRoute,
   } as any)
 const AuthenticatedPortalSupportIdRoute =
   AuthenticatedPortalSupportIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedPortalSupportRoute,
+    id: '/support/$id',
+    path: '/support/$id',
+    getParentRoute: () => AuthenticatedPortalRoute,
   } as any)
 const AuthenticatedAppFinanceInvoicesIdRoute =
   AuthenticatedAppFinanceInvoicesIdRouteImport.update({
@@ -463,11 +463,7 @@ export interface FileRoutesByFullPath {
   '/app/time': typeof AuthenticatedAppTimeRoute
   '/app/users': typeof AuthenticatedAppUsersRoute
   '/app/workload': typeof AuthenticatedAppWorkloadRoute
-  '/portal/invoices': typeof AuthenticatedPortalInvoicesRouteWithChildren
   '/portal/profile': typeof AuthenticatedPortalProfileRoute
-  '/portal/projects': typeof AuthenticatedPortalProjectsRouteWithChildren
-  '/portal/quotes': typeof AuthenticatedPortalQuotesRouteWithChildren
-  '/portal/support': typeof AuthenticatedPortalSupportRouteWithChildren
   '/app/': typeof AuthenticatedAppIndexRoute
   '/portal/': typeof AuthenticatedPortalIndexRoute
   '/app/assets/$id': typeof AuthenticatedAppAssetsIdRoute
@@ -494,6 +490,10 @@ export interface FileRoutesByFullPath {
   '/app/procurement/': typeof AuthenticatedAppProcurementIndexRoute
   '/app/projects/': typeof AuthenticatedAppProjectsIndexRoute
   '/app/quotations/': typeof AuthenticatedAppQuotationsIndexRoute
+  '/portal/invoices/': typeof AuthenticatedPortalInvoicesIndexRoute
+  '/portal/projects/': typeof AuthenticatedPortalProjectsIndexRoute
+  '/portal/quotes/': typeof AuthenticatedPortalQuotesIndexRoute
+  '/portal/support/': typeof AuthenticatedPortalSupportIndexRoute
   '/app/finance/invoices/$id': typeof AuthenticatedAppFinanceInvoicesIdRoute
 }
 export interface FileRoutesByTo {
@@ -525,11 +525,7 @@ export interface FileRoutesByTo {
   '/app/time': typeof AuthenticatedAppTimeRoute
   '/app/users': typeof AuthenticatedAppUsersRoute
   '/app/workload': typeof AuthenticatedAppWorkloadRoute
-  '/portal/invoices': typeof AuthenticatedPortalInvoicesRouteWithChildren
   '/portal/profile': typeof AuthenticatedPortalProfileRoute
-  '/portal/projects': typeof AuthenticatedPortalProjectsRouteWithChildren
-  '/portal/quotes': typeof AuthenticatedPortalQuotesRouteWithChildren
-  '/portal/support': typeof AuthenticatedPortalSupportRouteWithChildren
   '/app': typeof AuthenticatedAppIndexRoute
   '/portal': typeof AuthenticatedPortalIndexRoute
   '/app/assets/$id': typeof AuthenticatedAppAssetsIdRoute
@@ -556,6 +552,10 @@ export interface FileRoutesByTo {
   '/app/procurement': typeof AuthenticatedAppProcurementIndexRoute
   '/app/projects': typeof AuthenticatedAppProjectsIndexRoute
   '/app/quotations': typeof AuthenticatedAppQuotationsIndexRoute
+  '/portal/invoices': typeof AuthenticatedPortalInvoicesIndexRoute
+  '/portal/projects': typeof AuthenticatedPortalProjectsIndexRoute
+  '/portal/quotes': typeof AuthenticatedPortalQuotesIndexRoute
+  '/portal/support': typeof AuthenticatedPortalSupportIndexRoute
   '/app/finance/invoices/$id': typeof AuthenticatedAppFinanceInvoicesIdRoute
 }
 export interface FileRoutesById {
@@ -592,11 +592,7 @@ export interface FileRoutesById {
   '/_authenticated/app/time': typeof AuthenticatedAppTimeRoute
   '/_authenticated/app/users': typeof AuthenticatedAppUsersRoute
   '/_authenticated/app/workload': typeof AuthenticatedAppWorkloadRoute
-  '/_authenticated/portal/invoices': typeof AuthenticatedPortalInvoicesRouteWithChildren
   '/_authenticated/portal/profile': typeof AuthenticatedPortalProfileRoute
-  '/_authenticated/portal/projects': typeof AuthenticatedPortalProjectsRouteWithChildren
-  '/_authenticated/portal/quotes': typeof AuthenticatedPortalQuotesRouteWithChildren
-  '/_authenticated/portal/support': typeof AuthenticatedPortalSupportRouteWithChildren
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/portal/': typeof AuthenticatedPortalIndexRoute
   '/_authenticated/app/assets/$id': typeof AuthenticatedAppAssetsIdRoute
@@ -623,6 +619,10 @@ export interface FileRoutesById {
   '/_authenticated/app/procurement/': typeof AuthenticatedAppProcurementIndexRoute
   '/_authenticated/app/projects/': typeof AuthenticatedAppProjectsIndexRoute
   '/_authenticated/app/quotations/': typeof AuthenticatedAppQuotationsIndexRoute
+  '/_authenticated/portal/invoices/': typeof AuthenticatedPortalInvoicesIndexRoute
+  '/_authenticated/portal/projects/': typeof AuthenticatedPortalProjectsIndexRoute
+  '/_authenticated/portal/quotes/': typeof AuthenticatedPortalQuotesIndexRoute
+  '/_authenticated/portal/support/': typeof AuthenticatedPortalSupportIndexRoute
   '/_authenticated/app/finance/invoices/$id': typeof AuthenticatedAppFinanceInvoicesIdRoute
 }
 export interface FileRouteTypes {
@@ -659,11 +659,7 @@ export interface FileRouteTypes {
     | '/app/time'
     | '/app/users'
     | '/app/workload'
-    | '/portal/invoices'
     | '/portal/profile'
-    | '/portal/projects'
-    | '/portal/quotes'
-    | '/portal/support'
     | '/app/'
     | '/portal/'
     | '/app/assets/$id'
@@ -690,6 +686,10 @@ export interface FileRouteTypes {
     | '/app/procurement/'
     | '/app/projects/'
     | '/app/quotations/'
+    | '/portal/invoices/'
+    | '/portal/projects/'
+    | '/portal/quotes/'
+    | '/portal/support/'
     | '/app/finance/invoices/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -721,11 +721,7 @@ export interface FileRouteTypes {
     | '/app/time'
     | '/app/users'
     | '/app/workload'
-    | '/portal/invoices'
     | '/portal/profile'
-    | '/portal/projects'
-    | '/portal/quotes'
-    | '/portal/support'
     | '/app'
     | '/portal'
     | '/app/assets/$id'
@@ -752,6 +748,10 @@ export interface FileRouteTypes {
     | '/app/procurement'
     | '/app/projects'
     | '/app/quotations'
+    | '/portal/invoices'
+    | '/portal/projects'
+    | '/portal/quotes'
+    | '/portal/support'
     | '/app/finance/invoices/$id'
   id:
     | '__root__'
@@ -787,11 +787,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/time'
     | '/_authenticated/app/users'
     | '/_authenticated/app/workload'
-    | '/_authenticated/portal/invoices'
     | '/_authenticated/portal/profile'
-    | '/_authenticated/portal/projects'
-    | '/_authenticated/portal/quotes'
-    | '/_authenticated/portal/support'
     | '/_authenticated/app/'
     | '/_authenticated/portal/'
     | '/_authenticated/app/assets/$id'
@@ -818,6 +814,10 @@ export interface FileRouteTypes {
     | '/_authenticated/app/procurement/'
     | '/_authenticated/app/projects/'
     | '/_authenticated/app/quotations/'
+    | '/_authenticated/portal/invoices/'
+    | '/_authenticated/portal/projects/'
+    | '/_authenticated/portal/quotes/'
+    | '/_authenticated/portal/support/'
     | '/_authenticated/app/finance/invoices/$id'
   fileRoutesById: FileRoutesById
 }
@@ -1071,39 +1071,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPortalIndexRouteImport
       parentRoute: typeof AuthenticatedPortalRoute
     }
-    '/_authenticated/portal/invoices': {
-      id: '/_authenticated/portal/invoices'
-      path: '/invoices'
-      fullPath: '/portal/invoices'
-      preLoaderRoute: typeof AuthenticatedPortalInvoicesRouteImport
-      parentRoute: typeof AuthenticatedPortalRoute
-    }
     '/_authenticated/portal/profile': {
       id: '/_authenticated/portal/profile'
       path: '/profile'
       fullPath: '/portal/profile'
       preLoaderRoute: typeof AuthenticatedPortalProfileRouteImport
-      parentRoute: typeof AuthenticatedPortalRoute
-    }
-    '/_authenticated/portal/projects': {
-      id: '/_authenticated/portal/projects'
-      path: '/projects'
-      fullPath: '/portal/projects'
-      preLoaderRoute: typeof AuthenticatedPortalProjectsRouteImport
-      parentRoute: typeof AuthenticatedPortalRoute
-    }
-    '/_authenticated/portal/quotes': {
-      id: '/_authenticated/portal/quotes'
-      path: '/quotes'
-      fullPath: '/portal/quotes'
-      preLoaderRoute: typeof AuthenticatedPortalQuotesRouteImport
-      parentRoute: typeof AuthenticatedPortalRoute
-    }
-    '/_authenticated/portal/support': {
-      id: '/_authenticated/portal/support'
-      path: '/support'
-      fullPath: '/portal/support'
-      preLoaderRoute: typeof AuthenticatedPortalSupportRouteImport
       parentRoute: typeof AuthenticatedPortalRoute
     }
     '/_authenticated/app/assets/$id': {
@@ -1246,33 +1218,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppTasksIdRouteImport
       parentRoute: typeof AuthenticatedAppTasksRoute
     }
+    '/_authenticated/portal/invoices/': {
+      id: '/_authenticated/portal/invoices/'
+      path: '/invoices'
+      fullPath: '/portal/invoices/'
+      preLoaderRoute: typeof AuthenticatedPortalInvoicesIndexRouteImport
+      parentRoute: typeof AuthenticatedPortalRoute
+    }
     '/_authenticated/portal/invoices/$id': {
       id: '/_authenticated/portal/invoices/$id'
-      path: '/$id'
+      path: '/invoices/$id'
       fullPath: '/portal/invoices/$id'
       preLoaderRoute: typeof AuthenticatedPortalInvoicesIdRouteImport
-      parentRoute: typeof AuthenticatedPortalInvoicesRoute
+      parentRoute: typeof AuthenticatedPortalRoute
+    }
+    '/_authenticated/portal/projects/': {
+      id: '/_authenticated/portal/projects/'
+      path: '/projects'
+      fullPath: '/portal/projects/'
+      preLoaderRoute: typeof AuthenticatedPortalProjectsIndexRouteImport
+      parentRoute: typeof AuthenticatedPortalRoute
     }
     '/_authenticated/portal/projects/$id': {
       id: '/_authenticated/portal/projects/$id'
-      path: '/$id'
+      path: '/projects/$id'
       fullPath: '/portal/projects/$id'
       preLoaderRoute: typeof AuthenticatedPortalProjectsIdRouteImport
-      parentRoute: typeof AuthenticatedPortalProjectsRoute
+      parentRoute: typeof AuthenticatedPortalRoute
+    }
+    '/_authenticated/portal/quotes/': {
+      id: '/_authenticated/portal/quotes/'
+      path: '/quotes'
+      fullPath: '/portal/quotes/'
+      preLoaderRoute: typeof AuthenticatedPortalQuotesIndexRouteImport
+      parentRoute: typeof AuthenticatedPortalRoute
     }
     '/_authenticated/portal/quotes/$id': {
       id: '/_authenticated/portal/quotes/$id'
-      path: '/$id'
+      path: '/quotes/$id'
       fullPath: '/portal/quotes/$id'
       preLoaderRoute: typeof AuthenticatedPortalQuotesIdRouteImport
-      parentRoute: typeof AuthenticatedPortalQuotesRoute
+      parentRoute: typeof AuthenticatedPortalRoute
+    }
+    '/_authenticated/portal/support/': {
+      id: '/_authenticated/portal/support/'
+      path: '/support'
+      fullPath: '/portal/support/'
+      preLoaderRoute: typeof AuthenticatedPortalSupportIndexRouteImport
+      parentRoute: typeof AuthenticatedPortalRoute
     }
     '/_authenticated/portal/support/$id': {
       id: '/_authenticated/portal/support/$id'
-      path: '/$id'
+      path: '/support/$id'
       fullPath: '/portal/support/$id'
       preLoaderRoute: typeof AuthenticatedPortalSupportIdRouteImport
-      parentRoute: typeof AuthenticatedPortalSupportRoute
+      parentRoute: typeof AuthenticatedPortalRoute
     }
     '/_authenticated/app/finance/invoices/$id': {
       id: '/_authenticated/app/finance/invoices/$id'
@@ -1494,80 +1494,30 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
 const AuthenticatedAppRouteWithChildren =
   AuthenticatedAppRoute._addFileChildren(AuthenticatedAppRouteChildren)
 
-interface AuthenticatedPortalInvoicesRouteChildren {
-  AuthenticatedPortalInvoicesIdRoute: typeof AuthenticatedPortalInvoicesIdRoute
-}
-
-const AuthenticatedPortalInvoicesRouteChildren: AuthenticatedPortalInvoicesRouteChildren =
-  {
-    AuthenticatedPortalInvoicesIdRoute: AuthenticatedPortalInvoicesIdRoute,
-  }
-
-const AuthenticatedPortalInvoicesRouteWithChildren =
-  AuthenticatedPortalInvoicesRoute._addFileChildren(
-    AuthenticatedPortalInvoicesRouteChildren,
-  )
-
-interface AuthenticatedPortalProjectsRouteChildren {
-  AuthenticatedPortalProjectsIdRoute: typeof AuthenticatedPortalProjectsIdRoute
-}
-
-const AuthenticatedPortalProjectsRouteChildren: AuthenticatedPortalProjectsRouteChildren =
-  {
-    AuthenticatedPortalProjectsIdRoute: AuthenticatedPortalProjectsIdRoute,
-  }
-
-const AuthenticatedPortalProjectsRouteWithChildren =
-  AuthenticatedPortalProjectsRoute._addFileChildren(
-    AuthenticatedPortalProjectsRouteChildren,
-  )
-
-interface AuthenticatedPortalQuotesRouteChildren {
-  AuthenticatedPortalQuotesIdRoute: typeof AuthenticatedPortalQuotesIdRoute
-}
-
-const AuthenticatedPortalQuotesRouteChildren: AuthenticatedPortalQuotesRouteChildren =
-  {
-    AuthenticatedPortalQuotesIdRoute: AuthenticatedPortalQuotesIdRoute,
-  }
-
-const AuthenticatedPortalQuotesRouteWithChildren =
-  AuthenticatedPortalQuotesRoute._addFileChildren(
-    AuthenticatedPortalQuotesRouteChildren,
-  )
-
-interface AuthenticatedPortalSupportRouteChildren {
-  AuthenticatedPortalSupportIdRoute: typeof AuthenticatedPortalSupportIdRoute
-}
-
-const AuthenticatedPortalSupportRouteChildren: AuthenticatedPortalSupportRouteChildren =
-  {
-    AuthenticatedPortalSupportIdRoute: AuthenticatedPortalSupportIdRoute,
-  }
-
-const AuthenticatedPortalSupportRouteWithChildren =
-  AuthenticatedPortalSupportRoute._addFileChildren(
-    AuthenticatedPortalSupportRouteChildren,
-  )
-
 interface AuthenticatedPortalRouteChildren {
-  AuthenticatedPortalInvoicesRoute: typeof AuthenticatedPortalInvoicesRouteWithChildren
   AuthenticatedPortalProfileRoute: typeof AuthenticatedPortalProfileRoute
-  AuthenticatedPortalProjectsRoute: typeof AuthenticatedPortalProjectsRouteWithChildren
-  AuthenticatedPortalQuotesRoute: typeof AuthenticatedPortalQuotesRouteWithChildren
-  AuthenticatedPortalSupportRoute: typeof AuthenticatedPortalSupportRouteWithChildren
   AuthenticatedPortalIndexRoute: typeof AuthenticatedPortalIndexRoute
+  AuthenticatedPortalInvoicesIdRoute: typeof AuthenticatedPortalInvoicesIdRoute
+  AuthenticatedPortalProjectsIdRoute: typeof AuthenticatedPortalProjectsIdRoute
+  AuthenticatedPortalQuotesIdRoute: typeof AuthenticatedPortalQuotesIdRoute
+  AuthenticatedPortalSupportIdRoute: typeof AuthenticatedPortalSupportIdRoute
+  AuthenticatedPortalInvoicesIndexRoute: typeof AuthenticatedPortalInvoicesIndexRoute
+  AuthenticatedPortalProjectsIndexRoute: typeof AuthenticatedPortalProjectsIndexRoute
+  AuthenticatedPortalQuotesIndexRoute: typeof AuthenticatedPortalQuotesIndexRoute
+  AuthenticatedPortalSupportIndexRoute: typeof AuthenticatedPortalSupportIndexRoute
 }
 
 const AuthenticatedPortalRouteChildren: AuthenticatedPortalRouteChildren = {
-  AuthenticatedPortalInvoicesRoute:
-    AuthenticatedPortalInvoicesRouteWithChildren,
   AuthenticatedPortalProfileRoute: AuthenticatedPortalProfileRoute,
-  AuthenticatedPortalProjectsRoute:
-    AuthenticatedPortalProjectsRouteWithChildren,
-  AuthenticatedPortalQuotesRoute: AuthenticatedPortalQuotesRouteWithChildren,
-  AuthenticatedPortalSupportRoute: AuthenticatedPortalSupportRouteWithChildren,
   AuthenticatedPortalIndexRoute: AuthenticatedPortalIndexRoute,
+  AuthenticatedPortalInvoicesIdRoute: AuthenticatedPortalInvoicesIdRoute,
+  AuthenticatedPortalProjectsIdRoute: AuthenticatedPortalProjectsIdRoute,
+  AuthenticatedPortalQuotesIdRoute: AuthenticatedPortalQuotesIdRoute,
+  AuthenticatedPortalSupportIdRoute: AuthenticatedPortalSupportIdRoute,
+  AuthenticatedPortalInvoicesIndexRoute: AuthenticatedPortalInvoicesIndexRoute,
+  AuthenticatedPortalProjectsIndexRoute: AuthenticatedPortalProjectsIndexRoute,
+  AuthenticatedPortalQuotesIndexRoute: AuthenticatedPortalQuotesIndexRoute,
+  AuthenticatedPortalSupportIndexRoute: AuthenticatedPortalSupportIndexRoute,
 }
 
 const AuthenticatedPortalRouteWithChildren =
