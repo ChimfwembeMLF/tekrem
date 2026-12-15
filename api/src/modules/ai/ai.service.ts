@@ -134,7 +134,7 @@ export class AiService {
     deepseek: 'deepseek-chat',
     gemini: 'gemini-2.0-flash',
     groq: 'llama-3.3-70b-versatile',
-    mistral: 'mistral-large-latest',
+    mistral: 'mistral-small-latest',
     xai: 'grok-2-latest',
   };
 

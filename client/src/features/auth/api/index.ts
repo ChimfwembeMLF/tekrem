@@ -8,8 +8,10 @@ import type {
   AuthResponse,
   CurrentUser,
   LoginInput,
+  LoginResult,
   RegisterInput,
   RegistrationAccepted,
+  TwoFactorSetup,
 } from "../types";
 
 export function register(input: RegisterInput): Promise<RegistrationAccepted> {
@@ -32,8 +34,29 @@ export function resetPassword(token: string, password: string): Promise<void> {
   return apiClient.post<void>("/auth/reset-password", { token, password });
 }
 
-export function login(input: LoginInput): Promise<AuthResponse> {
-  return apiClient.post<AuthResponse>("/auth/login", input);
+/** May resolve to a full session or a 2FA challenge (see `isTwoFactorChallenge`). */
+export function login(input: LoginInput): Promise<LoginResult> {
+  return apiClient.post<LoginResult>("/auth/login", input);
+}
+
+/** Finishes a 2FA sign-in: exchanges the challenge token + texted code for a session. */
+export function verifyLoginTwoFactor(challengeToken: string, code: string): Promise<AuthResponse> {
+  return apiClient.post<AuthResponse>("/auth/login/2fa", { challengeToken, code });
+}
+
+/** Texts a confirmation code to the signed-in user's phone (enable or disable 2FA). */
+export function requestTwoFactorSetup(): Promise<TwoFactorSetup> {
+  return apiClient.post<TwoFactorSetup>("/auth/2fa/request-setup");
+}
+
+/** Turns SMS two-factor on after confirming a texted code. */
+export function enableTwoFactor(code: string): Promise<void> {
+  return apiClient.post<void>("/auth/2fa/enable", { code });
+}
+
+/** Turns SMS two-factor off after confirming a texted code. */
+export function disableTwoFactor(code: string): Promise<void> {
+  return apiClient.post<void>("/auth/2fa/disable", { code });
 }
 
 export function loginWithGoogle(idToken: string): Promise<AuthResponse> {

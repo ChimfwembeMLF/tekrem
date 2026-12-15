@@ -5,18 +5,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import {
   authApi,
   AuthShell,
   GoogleSignInButton,
+  isTwoFactorChallenge,
   useGoogleSignIn,
   useSession,
   useSignIn,
   useSignUp,
+  useVerifyTwoFactor,
+  type TwoFactorChallenge,
 } from "@/features/auth";
 import { ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
-import { Loader2, MailCheck } from "lucide-react";
+import { Loader2, MailCheck, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/auth/")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
@@ -54,12 +58,16 @@ function AuthPage() {
   const signIn = useSignIn();
   const signUp = useSignUp();
   const googleSignIn = useGoogleSignIn();
+  const verify2fa = useVerifyTwoFactor();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
+  const [code, setCode] = useState("");
+  const [secondsLeft, setSecondsLeft] = useState(0);
 
   const target = redirect ?? "/app";
   const loading = signIn.isPending || signUp.isPending || googleSignIn.isPending;
@@ -68,6 +76,14 @@ function AuthPage() {
     if (session.status === "signedIn") navigate({ to: target, replace: true });
   }, [session.status, target, navigate]);
 
+  // Count the challenge code's lifetime down to zero.
+  useEffect(() => {
+    if (!challenge) return;
+    setSecondsLeft(challenge.expiresInSeconds);
+    const id = setInterval(() => setSecondsLeft((s) => (s > 0 ? s - 1 : 0)), 1000);
+    return () => clearInterval(id);
+  }, [challenge]);
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = z
@@ -75,12 +91,49 @@ function AuthPage() {
       .safeParse({ email, password });
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     try {
-      await signIn.mutateAsync({ email: parsed.data.email, password });
+      const result = await signIn.mutateAsync({ email: parsed.data.email, password });
+      if (isTwoFactorChallenge(result)) {
+        setCode("");
+        setChallenge(result);
+        return;
+      }
       toast.success("Welcome back");
       navigate({ to: target, replace: true });
     } catch (error) {
       toast.error(errorMessage(error, "Could not sign in"));
     }
+  };
+
+  const handleVerify2fa = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!challenge) return;
+    if (!/^\d{6}$/.test(code)) return toast.error("Enter the 6-digit code");
+    try {
+      await verify2fa.mutateAsync({ challengeToken: challenge.challengeToken, code });
+      toast.success("Welcome back");
+      navigate({ to: target, replace: true });
+    } catch (error) {
+      setCode("");
+      toast.error(errorMessage(error, "That code was incorrect or expired"));
+    }
+  };
+
+  const handleResend2fa = async () => {
+    try {
+      const result = await signIn.mutateAsync({ email, password });
+      if (isTwoFactorChallenge(result)) {
+        setCode("");
+        setChallenge(result);
+        toast.success("A new code has been sent");
+      }
+    } catch (error) {
+      toast.error(errorMessage(error, "Could not resend the code"));
+    }
+  };
+
+  const cancel2fa = () => {
+    setChallenge(null);
+    setCode("");
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
@@ -130,7 +183,68 @@ function AuthPage() {
   return (
     <AuthShell>
       <div className="rounded-3xl border border-border bg-card p-8 shadow-elegant">
-        {pendingEmail ? (
+        {challenge ? (
+          <div className="space-y-6 text-center">
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-secondary">
+              <ShieldCheck className="h-8 w-8 text-primary-glow" />
+            </div>
+            <div>
+              <h2 className="font-display text-3xl font-semibold tracking-[-0.02em]">
+                Enter your code
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                We texted a 6-digit code to{" "}
+                <span className="font-medium text-foreground">{challenge.phoneHint}</span>. Enter it
+                to finish signing in.
+              </p>
+            </div>
+            <form onSubmit={handleVerify2fa} className="space-y-4">
+              <div className="flex justify-center">
+                <InputOTP
+                  maxLength={6}
+                  value={code}
+                  onChange={setCode}
+                  onComplete={() => handleVerify2fa()}
+                  disabled={verify2fa.isPending}
+                  autoFocus
+                >
+                  <InputOTPGroup>
+                    {[0, 1, 2, 3, 4, 5].map((i) => (
+                      <InputOTPSlot key={i} index={i} className="h-12 w-11 text-lg" />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {secondsLeft > 0
+                  ? `Code expires in ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`
+                  : "Your code has expired — request a new one."}
+              </p>
+              <Button
+                type="submit"
+                className="h-12 w-full rounded-full"
+                disabled={verify2fa.isPending || code.length !== 6}
+              >
+                {verify2fa.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Verify and sign in
+              </Button>
+            </form>
+            <div className="flex flex-col gap-2">
+              <Button
+                variant="outline"
+                className="h-12 rounded-full"
+                onClick={handleResend2fa}
+                disabled={signIn.isPending}
+              >
+                {signIn.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Resend code
+              </Button>
+              <Button variant="ghost" className="rounded-full" onClick={cancel2fa}>
+                Back to sign in
+              </Button>
+            </div>
+          </div>
+        ) : pendingEmail ? (
           <div className="space-y-6 text-center">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-secondary">
               <MailCheck className="h-8 w-8 text-primary-glow" />
@@ -155,7 +269,11 @@ function AuthPage() {
                 {resending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Resend email
               </Button>
-              <Button variant="ghost" className="rounded-full" onClick={() => setPendingEmail(null)}>
+              <Button
+                variant="ghost"
+                className="rounded-full"
+                onClick={() => setPendingEmail(null)}
+              >
                 Back to sign in
               </Button>
             </div>

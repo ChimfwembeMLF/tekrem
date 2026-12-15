@@ -15,11 +15,35 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Trash2, Copy, Check, LifeBuoy } from "lucide-react";
+import {
+  Loader2,
+  Trash2,
+  Copy,
+  Check,
+  LifeBuoy,
+  type LucideIcon,
+  MessageSquare,
+  Mail,
+  Sparkles,
+  Globe,
+  Smartphone,
+  Github,
+  KeyRound,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+} from "lucide-react";
 import { useHolidays, useAddHoliday, useRemoveHoliday } from "@/features/holidays";
-import { authApi, GoogleSignInButton, useSession, useSignOut } from "@/features/auth";
+import {
+  authApi,
+  GoogleSignInButton,
+  useSession,
+  useSignOut,
+  type CurrentUser,
+} from "@/features/auth";
 import {
   useNotificationPrefs,
   useSetNotificationPrefs,
@@ -403,6 +427,54 @@ const SOURCE_LABEL: Record<SettingStatus["source"], string> = {
   none: "Not set",
 };
 
+const GROUP_ICONS: Record<IntegrationGroup, LucideIcon> = {
+  sms: MessageSquare,
+  email: Mail,
+  ai: Sparkles,
+  google: Globe,
+  payments: Smartphone,
+  github: Github,
+};
+
+type GroupStatus = "ok" | "partial" | "none";
+
+// A group is gauged on its credential (secret) fields when it has any, otherwise all fields.
+const groupStatus = (fields: SettingStatus[]): GroupStatus => {
+  const gauge = fields.some((f) => f.secret) ? fields.filter((f) => f.secret) : fields;
+  const setN = gauge.filter((f) => f.set).length;
+  if (setN === 0) return "none";
+  return setN === gauge.length ? "ok" : "partial";
+};
+
+function StatusChip({ status }: { status: GroupStatus }) {
+  const map: Record<GroupStatus, { label: string; cls: string; dot: string }> = {
+    ok: {
+      label: "Connected",
+      cls: "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+      dot: "bg-emerald-500",
+    },
+    partial: {
+      label: "Needs setup",
+      cls: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+      dot: "bg-amber-500",
+    },
+    none: {
+      label: "Not configured",
+      cls: "border-border bg-muted text-muted-foreground",
+      dot: "bg-muted-foreground/50",
+    },
+  };
+  const m = map[status];
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${m.cls}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${m.dot}`} />
+      {m.label}
+    </span>
+  );
+}
+
 // Sensible default model per AI provider (mirrors the API's DEFAULT_MODELS). Selecting a
 // provider fills the model field with its default — unless the admin typed a custom one.
 const PROVIDER_MODELS: Record<string, string> = {
@@ -411,7 +483,7 @@ const PROVIDER_MODELS: Record<string, string> = {
   deepseek: "deepseek-chat",
   gemini: "gemini-2.0-flash",
   groq: "llama-3.3-70b-versatile",
-  mistral: "mistral-large-latest",
+  mistral: "mistral-small-latest",
   xai: "grok-2-latest",
 };
 const DEFAULT_MODEL_VALUES = new Set(Object.values(PROVIDER_MODELS));
@@ -429,6 +501,8 @@ function IntegrationsSettings() {
   const [draft, setDraft] = useState<Record<string, string>>({});
   // Secret keys the admin chose to clear (sends null → reverts to env fallback).
   const [cleared, setCleared] = useState<Record<string, boolean>>({});
+  // Secret keys the admin chose to reveal (show the typed value in plain text).
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!settings) return;
@@ -436,6 +510,7 @@ function IntegrationsSettings() {
     for (const s of settings) next[s.key] = s.secret ? "" : (s.value ?? "");
     setDraft(next);
     setCleared({});
+    setRevealed({});
   }, [settings]);
 
   const mutation = useMutation({
@@ -449,10 +524,10 @@ function IntegrationsSettings() {
     onError: (error) => toast.error(errMsg(error, "Could not save integration settings")),
   });
 
-  const onSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!settings) return;
+  // Everything the admin has changed but not yet saved (same rules as onSave).
+  const buildPatch = (): Record<string, string | null> => {
     const patch: Record<string, string | null> = {};
+    if (!settings) return patch;
     for (const s of settings) {
       if (s.secret) {
         if (cleared[s.key]) patch[s.key] = null;
@@ -463,6 +538,15 @@ function IntegrationsSettings() {
         if (next !== current) patch[s.key] = next;
       }
     }
+    return patch;
+  };
+  const pendingKeys = Object.keys(buildPatch());
+  const pendingCount = pendingKeys.length;
+
+  const onSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+    const patch = buildPatch();
     if (Object.keys(patch).length === 0) {
       toast.info("No changes to save");
       return;
@@ -470,17 +554,41 @@ function IntegrationsSettings() {
     mutation.mutate(patch);
   };
 
-  const Field = ({ s }: { s: SettingStatus }) => {
+  const onReset = () => {
+    if (!settings) return;
+    const next: Record<string, string> = {};
+    for (const s of settings) next[s.key] = s.secret ? "" : (s.value ?? "");
+    setDraft(next);
+    setCleared({});
+    setRevealed({});
+  };
+
+  // Rendered as a plain call (not <Field/>) so inputs keep focus across keystrokes.
+  const renderField = (s: SettingStatus) => {
     const isCleared = !!cleared[s.key];
+    const isRevealed = !!revealed[s.key];
+    const isDirty = pendingKeys.includes(s.key);
     return (
-      <div className="space-y-1.5">
+      <div key={s.key} className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <Label className="text-xs">{s.label}</Label>
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <Label className="flex items-center gap-1.5 text-xs font-medium">
+            {s.label}
+            {isDirty && <span className="h-1.5 w-1.5 rounded-full bg-primary" title="Unsaved" />}
+          </Label>
+          <Badge
+            variant="outline"
+            className={`h-5 px-1.5 text-[10px] font-normal ${
+              isCleared
+                ? "border-amber-500/40 text-amber-600 dark:text-amber-400"
+                : s.set
+                  ? "border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                  : "text-muted-foreground"
+            }`}
+          >
             {isCleared ? "Will clear" : s.set ? SOURCE_LABEL[s.source] : "Not set"}
-          </span>
+          </Badge>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {s.kind === "select" && s.options ? (
             <Select
               value={draft[s.key] ?? ""}
@@ -511,22 +619,48 @@ function IntegrationsSettings() {
               </SelectContent>
             </Select>
           ) : (
-            <Input
-              type={s.secret ? "password" : s.kind === "number" ? "number" : "text"}
-              value={draft[s.key] ?? ""}
-              disabled={isCleared}
-              placeholder={
-                s.secret
-                  ? s.set
-                    ? "•••••••• (leave blank to keep)"
-                    : (s.placeholder ?? "Not set")
-                  : s.key === "ai.model"
-                    ? `e.g. ${PROVIDER_MODELS[draft["ai.provider"] || "anthropic"] ?? "claude-opus-5-5"}`
-                    : s.placeholder
-              }
-              autoComplete={s.secret ? "new-password" : "off"}
-              onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value }))}
-            />
+            <div className="relative flex-1">
+              <Input
+                type={
+                  s.secret
+                    ? isRevealed
+                      ? "text"
+                      : "password"
+                    : s.kind === "number"
+                      ? "number"
+                      : "text"
+                }
+                value={draft[s.key] ?? ""}
+                disabled={isCleared}
+                className={s.secret ? "pr-9" : undefined}
+                placeholder={
+                  s.secret
+                    ? s.set
+                      ? "•••••••• (leave blank to keep)"
+                      : (s.placeholder ?? "Not set")
+                    : s.key === "ai.model"
+                      ? `e.g. ${PROVIDER_MODELS[draft["ai.provider"] || "anthropic"] ?? "claude-opus-5-5"}`
+                      : s.placeholder
+                }
+                autoComplete={s.secret ? "new-password" : "off"}
+                onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value }))}
+              />
+              {s.secret && !isCleared && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setRevealed((r) => ({ ...r, [s.key]: !r[s.key] }))}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground transition hover:text-foreground"
+                  aria-label={isRevealed ? "Hide value" : "Show value"}
+                >
+                  {isRevealed ? (
+                    <EyeOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )}
+            </div>
           )}
           {s.secret && s.set && (
             <Button
@@ -547,42 +681,83 @@ function IntegrationsSettings() {
     );
   };
 
+  const presentGroups = INTEGRATION_GROUPS.map((g) => ({
+    ...g,
+    fields: settings?.filter((s) => s.group === g.group) ?? [],
+  })).filter((g) => g.fields.length > 0);
+  const connectedCount = presentGroups.filter((g) => groupStatus(g.fields) === "ok").length;
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display">Integrations</CardTitle>
-        <CardDescription>
-          Configure providers in-app. Values saved here override environment defaults; secrets are
-          stored encrypted and never shown again.
-        </CardDescription>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1.5">
+            <CardTitle className="font-display">Integrations</CardTitle>
+            <CardDescription>
+              Configure providers in-app. Values saved here override environment defaults; secrets
+              are stored encrypted and never shown again.
+            </CardDescription>
+          </div>
+          {settings && presentGroups.length > 0 && (
+            <Badge variant="secondary" className="shrink-0 font-normal">
+              {connectedCount} of {presentGroups.length} connected
+            </Badge>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         {q.isLoading || !settings ? (
-          <p className="py-2 text-sm text-muted-foreground">Loading…</p>
+          <div className="space-y-3 py-2">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-24 animate-pulse rounded-lg border border-border bg-muted/40"
+              />
+            ))}
+          </div>
         ) : (
-          <form onSubmit={onSave} className="space-y-6">
-            {INTEGRATION_GROUPS.map(({ group, title, description }) => {
-              const fields = settings.filter((s) => s.group === group);
-              if (fields.length === 0) return null;
+          <form onSubmit={onSave} className="space-y-4">
+            {presentGroups.map(({ group, title, description, fields }) => {
+              const Icon = GROUP_ICONS[group] ?? KeyRound;
               return (
-                <div key={group} className="space-y-3">
-                  <div>
-                    <p className="text-sm font-medium">{title}</p>
-                    <p className="text-xs text-muted-foreground">{description}</p>
+                <section key={group} className="overflow-hidden rounded-lg border border-border">
+                  <div className="flex items-start gap-3 border-b border-border/60 bg-muted/30 p-4">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold">{title}</p>
+                        <StatusChip status={groupStatus(fields)} />
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+                    </div>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {fields.map((s) => (
-                      <Field key={s.key} s={s} />
-                    ))}
-                  </div>
-                </div>
+                  <div className="grid gap-4 p-4 sm:grid-cols-2">{fields.map(renderField)}</div>
+                </section>
               );
             })}
-            <div className="flex justify-end">
-              <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Save changes
-              </Button>
+            <div className="sticky bottom-0 -mx-6 -mb-6 flex items-center justify-between gap-3 border-t border-border bg-card/95 px-6 py-3 backdrop-blur">
+              <p className="text-xs text-muted-foreground">
+                {pendingCount === 0
+                  ? "All changes saved"
+                  : `${pendingCount} unsaved change${pendingCount === 1 ? "" : "s"}`}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={pendingCount === 0 || mutation.isPending}
+                  onClick={onReset}
+                >
+                  Discard
+                </Button>
+                <Button type="submit" disabled={pendingCount === 0 || mutation.isPending}>
+                  {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save changes
+                </Button>
+              </div>
             </div>
           </form>
         )}
@@ -858,6 +1033,161 @@ function NotificationsSettings() {
   );
 }
 
+/** Enable/disable SMS two-factor sign-in for the current user. */
+function TwoFactorSection({ me }: { me?: CurrentUser }) {
+  const qc = useQueryClient();
+  const enabled = !!me?.twoFactorEnabled;
+  const hasPhone = !!me?.phone;
+  const [mode, setMode] = useState<"enable" | "disable" | null>(null);
+  const [code, setCode] = useState("");
+  const [sentHint, setSentHint] = useState("");
+
+  const reset = () => {
+    setMode(null);
+    setCode("");
+    setSentHint("");
+  };
+
+  const requestSetup = useMutation({
+    mutationFn: () => authApi.requestTwoFactorSetup(),
+    onSuccess: (res) => setSentHint(res.phoneHint),
+    onError: (error) => {
+      reset();
+      toast.error(errMsg(error, "Could not send a code"));
+    },
+  });
+
+  const confirm = useMutation({
+    mutationFn: () =>
+      mode === "disable" ? authApi.disableTwoFactor(code) : authApi.enableTwoFactor(code),
+    onSuccess: () => {
+      toast.success(mode === "disable" ? "Two-factor turned off" : "Two-factor turned on");
+      reset();
+      qc.invalidateQueries({ queryKey: ["me"] });
+    },
+    onError: (error) => {
+      setCode("");
+      toast.error(errMsg(error, "That code was incorrect or expired"));
+    },
+  });
+
+  const start = (next: "enable" | "disable") => {
+    setMode(next);
+    setCode("");
+    setSentHint("");
+    requestSetup.mutate();
+  };
+
+  const submit = () => {
+    if (!/^\d{6}$/.test(code)) return toast.error("Enter the 6-digit code");
+    confirm.mutate();
+  };
+
+  return (
+    <div className="space-y-3 border-t pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 font-medium">
+            <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+            Two-factor authentication (SMS)
+            <Badge
+              variant="outline"
+              className={
+                enabled
+                  ? "border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                  : "text-muted-foreground"
+              }
+            >
+              {enabled ? "On" : "Off"}
+            </Badge>
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Require a code texted to your phone when signing in with a password.
+          </p>
+        </div>
+        {mode === null &&
+          (enabled ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={requestSetup.isPending}
+              onClick={() => start("disable")}
+            >
+              {requestSetup.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Turn off
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              disabled={!hasPhone || requestSetup.isPending}
+              onClick={() => start("enable")}
+            >
+              {requestSetup.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Turn on
+            </Button>
+          ))}
+      </div>
+
+      {!enabled && !hasPhone && mode === null && (
+        <p className="text-xs text-amber-600 dark:text-amber-400">
+          Add a phone number to your profile first — codes are sent there.
+        </p>
+      )}
+
+      {mode !== null && (
+        <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+          <p className="text-sm text-muted-foreground">
+            {requestSetup.isPending ? (
+              "Sending a code…"
+            ) : (
+              <>
+                Enter the 6-digit code we texted to{" "}
+                <span className="font-medium text-foreground">{sentHint || me?.phone}</span> to{" "}
+                {mode === "disable" ? "turn off" : "turn on"} two-factor.
+              </>
+            )}
+          </p>
+          <InputOTP
+            maxLength={6}
+            value={code}
+            onChange={setCode}
+            onComplete={submit}
+            disabled={requestSetup.isPending || confirm.isPending}
+          >
+            <InputOTPGroup>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <InputOTPSlot key={i} index={i} />
+              ))}
+            </InputOTPGroup>
+          </InputOTP>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              disabled={confirm.isPending || requestSetup.isPending || code.length !== 6}
+              onClick={submit}
+            >
+              {confirm.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {mode === "disable" ? "Confirm & turn off" : "Confirm & turn on"}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={reset} disabled={confirm.isPending}>
+              Cancel
+            </Button>
+            <Button
+              variant="link"
+              size="sm"
+              className="ml-auto"
+              disabled={requestSetup.isPending}
+              onClick={() => requestSetup.mutate()}
+            >
+              Resend code
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SecuritySettings() {
   const navigate = useNavigate();
   const signOut = useSignOut();
@@ -996,6 +1326,8 @@ function SecuritySettings() {
             </ul>
           )}
         </div>
+
+        <TwoFactorSection me={meQuery.data} />
 
         <div className="space-y-3 border-t pt-6">
           <p className="font-medium">Google sign-in</p>

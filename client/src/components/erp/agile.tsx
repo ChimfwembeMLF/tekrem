@@ -23,6 +23,10 @@ import {
   Layers,
   Milestone,
   CircleDashed,
+  MoreHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api-client";
@@ -45,9 +49,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { StatusBadge } from "@/components/erp/data-page";
 import { createRecord, deleteRecord, updateRecord, useLookup } from "@/features/records";
-import { useAgile, useTaskComments } from "@/features/projects";
+import { useAgile, useTaskComments, type Board, type BoardColumn } from "@/features/projects";
 import { humanize, shortDate, PRIORITIES } from "@/lib/erp";
 import { useServerFn } from "@tanstack/react-start";
 import { Wand2, Loader2 } from "lucide-react";
@@ -55,8 +60,269 @@ import { draftStoryFn } from "@/lib/ai/story-assist.functions";
 
 type R = Record<string, any>;
 
-export const BOARD_COLUMNS = ["todo", "in_progress", "review", "blocked", "done"];
 export const ISSUE_TYPES = ["story", "task", "bug", "spike", "chore"];
+
+// Shown only when a project's columns haven't loaded/seeded yet, so the board is never blank.
+const DEFAULT_COLUMNS: BoardColumn[] = [
+  {
+    id: "todo",
+    projectId: "",
+    name: "Todo",
+    colKey: "todo",
+    position: 0,
+    category: "todo",
+    color: "#a1a1aa",
+  },
+  {
+    id: "in_progress",
+    projectId: "",
+    name: "In progress",
+    colKey: "in_progress",
+    position: 1,
+    category: "active",
+    color: "#f59e0b",
+  },
+  {
+    id: "review",
+    projectId: "",
+    name: "Review",
+    colKey: "review",
+    position: 2,
+    category: "active",
+    color: "#8b5cf6",
+  },
+  {
+    id: "blocked",
+    projectId: "",
+    name: "Blocked",
+    colKey: "blocked",
+    position: 3,
+    category: "active",
+    color: "#ef4444",
+  },
+  {
+    id: "done",
+    projectId: "",
+    name: "Done",
+    colKey: "done",
+    position: 4,
+    category: "done",
+    color: "#10b981",
+  },
+];
+
+const COLUMN_CATEGORIES: { value: string; label: string }[] = [
+  { value: "todo", label: "To-do (start)" },
+  { value: "active", label: "In progress" },
+  { value: "done", label: "Done (counts complete)" },
+];
+
+const COLUMN_COLORS = [
+  "#a1a1aa",
+  "#f59e0b",
+  "#8b5cf6",
+  "#ef4444",
+  "#10b981",
+  "#3b82f6",
+  "#ec4899",
+  "#14b8a6",
+];
+
+/** A small colored status dot. */
+function Dot({ color, className = "h-2 w-2" }: { color?: string; className?: string }) {
+  return (
+    <span
+      className={`${className} shrink-0 rounded-full`}
+      style={{ background: color || "#a1a1aa" }}
+    />
+  );
+}
+
+/** Derives the ordered columns and lookups for a board, falling back to defaults. */
+function useColumns(data: Board | undefined) {
+  return useMemo(() => {
+    const seeded = (data?.columns?.length ?? 0) > 0;
+    const columns = seeded
+      ? [...(data as Board).columns].sort((a, b) => a.position - b.position)
+      : DEFAULT_COLUMNS;
+    const colorByKey: Record<string, string> = { backlog: "#a1a1aa" };
+    const labelByKey: Record<string, string> = { backlog: "Backlog" };
+    for (const c of columns) {
+      colorByKey[c.colKey] = c.color;
+      labelByKey[c.colKey] = c.name;
+    }
+    const doneSet = new Set(columns.filter((c) => c.category === "done").map((c) => c.colKey));
+    const states = ["backlog", ...columns.map((c) => c.colKey)];
+    const firstKey = columns[0]?.colKey ?? "todo";
+    return { columns, seeded, colorByKey, labelByKey, doneSet, states, firstKey };
+  }, [data]);
+}
+
+/** Per-column popover menu: rename, reorder, recolor, set category, delete. */
+function ColumnMenu({
+  column,
+  index,
+  total,
+  cardCount,
+  onRename,
+  onMove,
+  onCategory,
+  onColor,
+  onDelete,
+}: {
+  column: BoardColumn;
+  index: number;
+  total: number;
+  cardCount: number;
+  onRename: (name: string) => void;
+  onMove: (dir: -1 | 1) => void;
+  onCategory: (category: string) => void;
+  onColor: (color: string) => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(column.name);
+  const [confirming, setConfirming] = useState(false);
+
+  const saveName = () => {
+    const next = name.trim();
+    if (next && next !== column.name) onRename(next);
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) {
+          setConfirming(false);
+          setName(column.name);
+        }
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="grid h-6 w-6 place-items-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          aria-label={`Edit ${column.name}`}
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-60 space-y-3 p-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveName();
+            setOpen(false);
+          }}
+          className="space-y-1.5"
+        >
+          <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">Name</Label>
+          <div className="flex items-center gap-1.5">
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={saveName}
+              className="h-8 text-sm"
+            />
+            <Button type="submit" size="sm" variant="secondary" className="h-8 px-2">
+              <Check className="h-4 w-4" />
+            </Button>
+          </div>
+        </form>
+
+        <div className="space-y-1.5">
+          <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">Color</Label>
+          <div className="flex flex-wrap gap-1.5">
+            {COLUMN_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => onColor(c)}
+                aria-label={`Set color ${c}`}
+                className={`h-5 w-5 rounded-full ring-offset-1 transition ${
+                  column.color.toLowerCase() === c ? "ring-2 ring-foreground" : ""
+                }`}
+                style={{ background: c }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">
+            Category
+          </Label>
+          <Select value={column.category} onValueChange={onCategory}>
+            <SelectTrigger className="h-8 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {COLUMN_CATEGORIES.map((c) => (
+                <SelectItem key={c.value} value={c.value}>
+                  {c.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-t pt-2">
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 w-7 p-0"
+              disabled={index === 0}
+              onClick={() => onMove(-1)}
+              aria-label="Move left"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 w-7 p-0"
+              disabled={index === total - 1}
+              onClick={() => onMove(1)}
+              aria-label="Move right"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+          {confirming ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              className="h-7"
+              onClick={() => {
+                onDelete();
+                setOpen(false);
+              }}
+            >
+              {cardCount > 0 ? `Delete · ${cardCount} → Backlog` : "Confirm delete"}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 text-destructive hover:text-destructive"
+              onClick={() => setConfirming(true)}
+            >
+              <Trash2 className="mr-1 h-3.5 w-3.5" />
+              Delete
+            </Button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 const typeIcon: Record<string, ReactNode> = {
   story: <BookOpen className="h-3.5 w-3.5 text-emerald-600" />,
@@ -64,16 +330,6 @@ const typeIcon: Record<string, ReactNode> = {
   bug: <Bug className="h-3.5 w-3.5 text-destructive" />,
   spike: <FlaskConical className="h-3.5 w-3.5 text-amber-600" />,
   chore: <Wrench className="h-3.5 w-3.5 text-muted-foreground" />,
-};
-
-// Plane-style column state dots.
-const STATE_DOT: Record<string, string> = {
-  backlog: "bg-zinc-400",
-  todo: "bg-zinc-400",
-  in_progress: "bg-amber-500",
-  review: "bg-violet-500",
-  blocked: "bg-red-500",
-  done: "bg-emerald-500",
 };
 
 // Plane-style priority signal-bars icon.
@@ -221,7 +477,40 @@ export function AgileBoard({ projectId, agile }: { projectId: string; agile: Agi
   const [addCol, setAddCol] = useState<string | null>(null);
   const [addText, setAddText] = useState("");
   const [layout, setLayout] = useState<"board" | "list" | "spreadsheet">("board");
+  const [addingColumn, setAddingColumn] = useState(false);
+  const [newColName, setNewColName] = useState("");
+  const { columns, seeded, colorByKey, labelByKey, doneSet, states, firstKey } = useColumns(data);
   if (!data) return null;
+
+  // --- column management ---------------------------------------------------
+  const addColumn = () => {
+    const name = newColName.trim();
+    if (!name) {
+      setAddingColumn(false);
+      return;
+    }
+    run(() => createRecord("board-columns", { projectId, name }));
+    setNewColName("");
+    setAddingColumn(false);
+  };
+  const renameColumn = (id: string, name: string) =>
+    run(() => updateRecord("board-columns", id, { name }));
+  const recolorColumn = (id: string, color: string) =>
+    run(() => updateRecord("board-columns", id, { color }));
+  const recategorizeColumn = (id: string, category: string) =>
+    run(() => updateRecord("board-columns", id, { category }));
+  const moveColumn = (index: number, dir: -1 | 1) => {
+    const a = columns[index];
+    const b = columns[index + dir];
+    if (!a || !b) return;
+    run(() =>
+      Promise.all([
+        updateRecord("board-columns", a.id, { position: b.position }),
+        updateRecord("board-columns", b.id, { position: a.position }),
+      ]),
+    );
+  };
+  const deleteColumn = (id: string) => run(() => deleteRecord("board-columns", id));
 
   const createInColumn = (col: string, title: string) => {
     run(() =>
@@ -255,7 +544,7 @@ export function AgileBoard({ projectId, agile }: { projectId: string; agile: Agi
       (sprintId === "all" || t.sprintId === sprintId) &&
       (epicFilter === "all" || t.epicId === epicFilter),
   );
-  const done = cards.filter((c) => c.status === "done");
+  const done = cards.filter((c) => doneSet.has(c.status));
   const pts = (l: R[]) => l.reduce((s, c) => s + (c.storyPoints ?? 0), 0);
 
   return (
@@ -345,6 +634,9 @@ export function AgileBoard({ projectId, agile }: { projectId: string; agile: Agi
           people={people}
           run={run}
           onOpen={(t) => setOpen(t)}
+          states={states}
+          colorByKey={colorByKey}
+          labelByKey={labelByKey}
         />
       ) : layout === "list" ? (
         <ListView
@@ -354,16 +646,19 @@ export function AgileBoard({ projectId, agile }: { projectId: string; agile: Agi
           run={run}
           onOpen={(t) => setOpen(t)}
           onCreate={createInColumn}
+          columns={columns}
+          colorByKey={colorByKey}
         />
       ) : (
         <>
           <div className="flex gap-4 overflow-x-auto pb-2">
-            {BOARD_COLUMNS.map((col) => {
+            {columns.map((column, index) => {
+              const col = column.colKey;
               const list = cards.filter((c) => c.status === col);
               const adding = addCol === col;
               return (
                 <div
-                  key={col}
+                  key={column.id}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
                     const id = e.dataTransfer.getData("text/plain");
@@ -372,24 +667,37 @@ export function AgileBoard({ projectId, agile }: { projectId: string; agile: Agi
                   className="flex w-72 shrink-0 flex-col gap-2"
                 >
                   <div className="flex items-center gap-2 px-1">
-                    <span
-                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_DOT[col] ?? "bg-zinc-400"}`}
-                    />
-                    <span className="text-sm font-semibold">{humanize(col)}</span>
+                    <Dot color={column.color} className="h-2.5 w-2.5" />
+                    <span className="text-sm font-semibold">{column.name}</span>
                     <span className="rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
                       {list.length}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddCol(col);
-                        setAddText("");
-                      }}
-                      className="ml-auto grid h-6 w-6 place-items-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                      aria-label={`Add issue to ${humanize(col)}`}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
+                    <div className="ml-auto flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddCol(col);
+                          setAddText("");
+                        }}
+                        className="grid h-6 w-6 place-items-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        aria-label={`Add issue to ${column.name}`}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                      {seeded && (
+                        <ColumnMenu
+                          column={column}
+                          index={index}
+                          total={columns.length}
+                          cardCount={data.tasks.filter((t) => t.status === col).length}
+                          onRename={(name) => renameColumn(column.id, name)}
+                          onMove={(dir) => moveColumn(index, dir)}
+                          onCategory={(category) => recategorizeColumn(column.id, category)}
+                          onColor={(color) => recolorColumn(column.id, color)}
+                          onDelete={() => deleteColumn(column.id)}
+                        />
+                      )}
+                    </div>
                   </div>
                   <div className="flex min-h-24 flex-col gap-2 rounded-lg bg-muted/40 p-1.5">
                     {list.map((t) => (
@@ -438,6 +746,48 @@ export function AgileBoard({ projectId, agile }: { projectId: string; agile: Agi
                 </div>
               );
             })}
+
+            {/* Add-column control */}
+            {seeded && (
+              <div className="w-64 shrink-0">
+                {addingColumn ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addColumn();
+                    }}
+                    className="px-1"
+                  >
+                    <Input
+                      autoFocus
+                      value={newColName}
+                      onChange={(e) => setNewColName(e.target.value)}
+                      onBlur={addColumn}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          setNewColName("");
+                          setAddingColumn(false);
+                        }
+                      }}
+                      placeholder="Column name — e.g. UAT"
+                      className="h-8 text-sm"
+                    />
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingColumn(true);
+                      setNewColName("");
+                    }}
+                    className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-border px-3 py-2 text-xs font-medium text-muted-foreground transition hover:border-foreground/30 hover:text-foreground"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add column
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">
             Drag cards between columns. Click a card for details and comments.
@@ -458,12 +808,18 @@ function SpreadsheetView({
   people,
   run,
   onOpen,
+  states,
+  colorByKey,
+  labelByKey,
 }: {
   rows: R[];
   epics: R[];
   people: R[];
   run: Agile["run"];
   onOpen: (t: R) => void;
+  states: string[];
+  colorByKey: Record<string, string>;
+  labelByKey: Record<string, string>;
 }) {
   const set = (id: string, patch: R) => run(() => updateRecord("tasks", id, patch));
   if (rows.length === 0)
@@ -472,7 +828,6 @@ function SpreadsheetView({
         No issues match these filters.
       </p>
     );
-  const states = ["backlog", ...BOARD_COLUMNS];
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full min-w-[56rem] border-collapse text-sm">
@@ -520,10 +875,8 @@ function SpreadsheetView({
                       {states.map((v) => (
                         <SelectItem key={v} value={v}>
                           <span className="flex items-center gap-2">
-                            <span
-                              className={`h-2 w-2 rounded-full ${STATE_DOT[v] ?? "bg-zinc-400"}`}
-                            />
-                            {humanize(v)}
+                            <Dot color={colorByKey[v]} />
+                            {labelByKey[v] ?? humanize(v)}
                           </span>
                         </SelectItem>
                       ))}
@@ -629,6 +982,7 @@ function ListView({
   run,
   onOpen,
   onCreate,
+  columns,
 }: {
   rows: R[];
   epics: R[];
@@ -636,17 +990,20 @@ function ListView({
   run: Agile["run"];
   onOpen: (t: R) => void;
   onCreate: (col: string, title: string) => void;
+  columns: BoardColumn[];
+  colorByKey: Record<string, string>;
 }) {
   const [addCol, setAddCol] = useState<string | null>(null);
   const [text, setText] = useState("");
   return (
     <div className="divide-y divide-border rounded-lg border border-border">
-      {BOARD_COLUMNS.map((col) => {
+      {columns.map((column) => {
+        const col = column.colKey;
         const list = rows.filter((c) => c.status === col);
         const adding = addCol === col;
         return (
           <div
-            key={col}
+            key={column.id}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               const id = e.dataTransfer.getData("text/plain");
@@ -654,8 +1011,8 @@ function ListView({
             }}
           >
             <div className="flex items-center gap-2 bg-muted/40 px-3 py-1.5">
-              <span className={`h-2.5 w-2.5 rounded-full ${STATE_DOT[col] ?? "bg-zinc-400"}`} />
-              <span className="text-sm font-semibold">{humanize(col)}</span>
+              <Dot color={column.color} className="h-2.5 w-2.5" />
+              <span className="text-sm font-semibold">{column.name}</span>
               <span className="rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
                 {list.length}
               </span>
@@ -666,7 +1023,7 @@ function ListView({
                   setText("");
                 }}
                 className="ml-auto grid h-6 w-6 place-items-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                aria-label={`Add issue to ${humanize(col)}`}
+                aria-label={`Add issue to ${column.name}`}
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -800,6 +1157,7 @@ export function Backlog({
   const people = useLookup("users", "fullName").data ?? [];
   const [open, setOpen] = useState<R | null>(null);
   const [f, setF] = useState({ title: "", issueType: "story", storyPoints: "" });
+  const { doneSet, firstKey } = useColumns(data);
   if (!data) return null;
   const openSprints = data.sprints.filter((s) => s.status !== "completed");
   const groups = [
@@ -863,7 +1221,9 @@ export function Backlog({
         </Button>
       </form>
       {groups.map((g) => {
-        const list = data.tasks.filter((t) => (t.sprintId ?? null) === g.id && t.status !== "done");
+        const list = data.tasks.filter(
+          (t) => (t.sprintId ?? null) === g.id && !doneSet.has(t.status),
+        );
         const pts = list.reduce((s, c) => s + (c.storyPoints ?? 0), 0);
         return (
           <div
@@ -873,7 +1233,7 @@ export function Backlog({
               const id = e.dataTransfer.getData("text/plain");
               if (!id) return;
               const t = data.tasks.find((x) => x.id === id);
-              const status = g.id ? (t?.status === "backlog" ? "todo" : t?.status) : "backlog";
+              const status = g.id ? (t?.status === "backlog" ? firstKey : t?.status) : "backlog";
               run(() => updateRecord("tasks", id, { sprintId: g.id, status }));
             }}
             className="rounded-lg border"
@@ -909,6 +1269,7 @@ export function Backlog({
 export function SprintsPanel({ projectId, agile }: { projectId: string; agile: Agile }) {
   const { data, run } = agile;
   const [f, setF] = useState({ name: "", goal: "", startDate: "", endDate: "" });
+  const { doneSet } = useColumns(data);
   if (!data) return null;
   return (
     <div className="space-y-4">
@@ -960,7 +1321,7 @@ export function SprintsPanel({ projectId, agile }: { projectId: string; agile: A
         const cards = data.tasks.filter((t) => t.sprintId === s.id);
         const total = cards.reduce((a, c) => a + (c.storyPoints ?? 0), 0);
         const done = cards
-          .filter((c) => c.status === "done")
+          .filter((c) => doneSet.has(c.status))
           .reduce((a, c) => a + (c.storyPoints ?? 0), 0);
         return (
           <Card key={s.id}>
@@ -1031,6 +1392,7 @@ const EPIC_COLORS = ["#515AA6", "#CA7486", "#0D3A69", "#16a34a", "#d97706", "#08
 export function EpicsPanel({ projectId, agile }: { projectId: string; agile: Agile }) {
   const { data, run } = agile;
   const [title, setTitle] = useState("");
+  const { doneSet } = useColumns(data);
   if (!data) return null;
   return (
     <div className="space-y-4">
@@ -1062,7 +1424,7 @@ export function EpicsPanel({ projectId, agile }: { projectId: string; agile: Agi
       <div className="grid gap-3 sm:grid-cols-2">
         {data.epics.map((ep) => {
           const cards = data.tasks.filter((t) => t.epicId === ep.id);
-          const done = cards.filter((c) => c.status === "done").length;
+          const done = cards.filter((c) => doneSet.has(c.status)).length;
           return (
             <Card key={ep.id} className="border-l-4" style={{ borderLeftColor: ep.color }}>
               <CardContent className="space-y-2 p-4">
@@ -1101,6 +1463,7 @@ export function EpicsPanel({ projectId, agile }: { projectId: string; agile: Agi
 export function ReleasesPanel({ projectId, agile }: { projectId: string; agile: Agile }) {
   const { data, run } = agile;
   const [f, setF] = useState({ version: "", name: "", releaseDate: "" });
+  const { doneSet } = useColumns(data);
   if (!data) return null;
   return (
     <div className="space-y-4">
@@ -1142,7 +1505,7 @@ export function ReleasesPanel({ projectId, agile }: { projectId: string; agile: 
       </form>
       {data.releases.map((r) => {
         const cards = data.tasks.filter((t) => t.releaseId === r.id);
-        const done = cards.filter((c) => c.status === "done").length;
+        const done = cards.filter((c) => doneSet.has(c.status)).length;
         return (
           <Card key={r.id}>
             <CardContent className="flex flex-wrap items-center gap-4 p-4">
@@ -1213,6 +1576,7 @@ function CardDialog({
     () => (id: string) => (people.find((p) => p.id === id)?.fullName as string) ?? "Someone",
     [people],
   );
+  const { states, colorByKey, labelByKey } = useColumns(data);
   if (!card || !data) return null;
 
   // Auto-save a single field change (Plane-style: no explicit Save button).
@@ -1280,7 +1644,6 @@ function CardDialog({
     }
   };
 
-  const states = ["backlog", ...BOARD_COLUMNS];
   const avatar = (name?: string) =>
     name ? (
       <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[9px] font-bold text-primary">
@@ -1380,8 +1743,8 @@ function CardDialog({
                   {states.map((v) => (
                     <SelectItem key={v} value={v}>
                       <span className="flex items-center gap-2">
-                        <span className={`h-2 w-2 rounded-full ${STATE_DOT[v] ?? "bg-zinc-400"}`} />
-                        {humanize(v)}
+                        <Dot color={colorByKey[v]} />
+                        {labelByKey[v] ?? humanize(v)}
                       </span>
                     </SelectItem>
                   ))}

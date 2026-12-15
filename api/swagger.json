@@ -2392,6 +2392,132 @@
         ]
       }
     },
+    "/api/v1/board-columns": {
+      "get": {
+        "operationId": "BoardColumnsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Page of records: { data, meta } (api-conventions.md)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "board-columns"
+        ]
+      },
+      "post": {
+        "operationId": "BoardColumnsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBoardColumnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "board-columns"
+        ]
+      }
+    },
+    "/api/v1/board-columns/{id}": {
+      "get": {
+        "operationId": "BoardColumnsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One record; 404 if missing or not visible"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "board-columns"
+        ]
+      },
+      "patch": {
+        "operationId": "BoardColumnsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBoardColumnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "board-columns"
+        ]
+      },
+      "delete": {
+        "operationId": "BoardColumnsController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "board-columns"
+        ]
+      }
+    },
     "/api/v1/task-comments": {
       "get": {
         "operationId": "TaskCommentsController_list",
@@ -8792,14 +8918,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "backlog",
-              "todo",
-              "in_progress",
-              "blocked",
-              "review",
-              "done"
-            ]
+            "description": "Board column key (e.g. todo, in_progress, uat) or \"backlog\"."
           },
           "priority": {
             "type": "string",
@@ -8883,14 +9002,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "backlog",
-              "todo",
-              "in_progress",
-              "blocked",
-              "review",
-              "done"
-            ]
+            "description": "Board column key (e.g. todo, in_progress, uat) or \"backlog\"."
           },
           "priority": {
             "type": "string",
@@ -8953,6 +9065,72 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "CreateBoardColumnDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "colKey": {
+            "type": "string",
+            "description": "Stable slug; generated from the name when omitted."
+          },
+          "position": {
+            "type": "number"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "active",
+              "done"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "description": "CSS color for the column dot, e.g. #10b981."
+          }
+        },
+        "required": [
+          "projectId",
+          "name"
+        ]
+      },
+      "UpdateBoardColumnDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "colKey": {
+            "type": "string",
+            "description": "Stable slug; generated from the name when omitted."
+          },
+          "position": {
+            "type": "number"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "active",
+              "done"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "description": "CSS color for the column dot, e.g. #10b981."
           }
         }
       },

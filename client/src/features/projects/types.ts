@@ -49,6 +49,18 @@ export interface Release {
   status: string;
 }
 
+/** A user-defined column on a project's board. `colKey` is stored in `task.status`. */
+export interface BoardColumn {
+  id: string;
+  projectId: string;
+  name: string;
+  colKey: string;
+  position: number;
+  /** "todo" | "active" | "done" — "done" columns count toward completion metrics. */
+  category: string;
+  color: string;
+}
+
 export interface TaskComment {
   id: string;
   taskId: string;
@@ -62,4 +74,5 @@ export interface Board {
   epics: Epic[];
   sprints: Sprint[];
   releases: Release[];
+  columns: BoardColumn[];
 }

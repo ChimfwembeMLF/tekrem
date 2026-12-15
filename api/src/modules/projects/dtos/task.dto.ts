@@ -7,10 +7,11 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
 } from 'class-validator';
 
 import { MoneyField } from '../../../common/dtos';
-import { IssueType, PriorityLevel, TaskStatus } from '../../../constants';
+import { IssueType, PriorityLevel } from '../../../constants';
 
 export class CreateTaskDto {
   @ApiProperty()
@@ -27,10 +28,13 @@ export class CreateTaskDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ enum: TaskStatus })
+  @ApiPropertyOptional({
+    description: 'Board column key (e.g. todo, in_progress, uat) or "backlog".',
+  })
   @IsOptional()
-  @IsEnum(TaskStatus)
-  status?: TaskStatus;
+  @IsString()
+  @MaxLength(60)
+  status?: string;
 
   @ApiPropertyOptional({ enum: PriorityLevel })
   @IsOptional()

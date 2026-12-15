@@ -12,6 +12,48 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { ProjectEntity } from './entities/project.entity';
 import { ProjectPhaseEntity } from './entities/project-phase.entity';
 import { ProjectMilestoneEntity } from './entities/project-milestone.entity';
+import { BoardColumnEntity } from './entities/board-column.entity';
+
+/** Columns every new project's board starts with (mirrors the migration seed). */
+const DEFAULT_BOARD_COLUMNS: ReadonlyArray<
+  Pick<BoardColumnEntity, 'name' | 'colKey' | 'position' | 'category' | 'color'>
+> = [
+  {
+    name: 'Todo',
+    colKey: 'todo',
+    position: 0,
+    category: 'todo',
+    color: '#a1a1aa',
+  },
+  {
+    name: 'In progress',
+    colKey: 'in_progress',
+    position: 1,
+    category: 'active',
+    color: '#f59e0b',
+  },
+  {
+    name: 'Review',
+    colKey: 'review',
+    position: 2,
+    category: 'active',
+    color: '#8b5cf6',
+  },
+  {
+    name: 'Blocked',
+    colKey: 'blocked',
+    position: 3,
+    category: 'active',
+    color: '#ef4444',
+  },
+  {
+    name: 'Done',
+    colKey: 'done',
+    position: 4,
+    category: 'done',
+    color: '#10b981',
+  },
+];
 
 /** projects: staff see all; a portal customer sees their own clients' projects (resources.md). */
 export const PROJECT_POLICY: ResourcePolicy = {
@@ -78,6 +120,20 @@ export class ProjectsService extends BaseCrudService<ProjectEntity> {
       .getRepository(ProjectMilestoneEntity)
       .find({ where: { projectId: id }, order: { dueDate: 'ASC' } });
     return { project, phases, milestones };
+  }
+
+  /** Seed the board with its default workflow columns so a new project is usable at once. */
+  protected async afterCreate(
+    created: ProjectEntity,
+    write: WriteContext,
+  ): Promise<void> {
+    await write.manager.getRepository(BoardColumnEntity).insert(
+      DEFAULT_BOARD_COLUMNS.map((c) => ({
+        ...c,
+        projectId: created.id,
+        createdBy: write.access.userId,
+      })),
+    );
   }
 
   // trg_notify_project_status

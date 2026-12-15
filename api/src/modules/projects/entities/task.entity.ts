@@ -1,7 +1,7 @@
 import { Column, Entity } from 'typeorm';
 
 import { AbstractEntity } from '../../../common/abstract.entity';
-import { IssueType, PriorityLevel, TaskStatus } from '../../../constants';
+import { IssueType, PriorityLevel } from '../../../constants';
 
 /** A task / work item (table `tasks`). */
 @Entity({ name: 'tasks' })
@@ -15,8 +15,10 @@ export class TaskEntity extends AbstractEntity {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  @Column({ type: 'enum', enum: TaskStatus, default: TaskStatus.TODO })
-  status: TaskStatus;
+  // Free-form to allow user-defined board columns (e.g. uat, prod). The special
+  // value 'backlog' is reserved for the backlog view; other values are column keys.
+  @Column({ type: 'text', default: 'todo' })
+  status: string;
 
   @Column({ type: 'enum', enum: PriorityLevel, default: PriorityLevel.MEDIUM })
   priority: PriorityLevel;

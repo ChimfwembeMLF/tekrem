@@ -14,6 +14,7 @@ export {
   useSignUp,
   useSignOut,
   useGoogleSignIn,
+  useVerifyTwoFactor,
   useHasRole,
   useIsStaff,
   useIsAdmin,

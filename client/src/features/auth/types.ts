@@ -34,6 +34,7 @@ export interface CurrentUser {
   isAdmin: boolean;
   portalClientIds: string[];
   googleLinked?: boolean;
+  twoFactorEnabled?: boolean;
 }
 
 /** Returned by verify-email, login, google and refresh. */
@@ -41,6 +42,31 @@ export interface AuthResponse {
   accessToken: string;
   expiresIn: number;
   user: CurrentUser;
+}
+
+/**
+ * Returned by POST /auth/login instead of an AuthResponse when the account has
+ * SMS two-factor enabled. Finish the sign-in at POST /auth/login/2fa.
+ */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  challengeToken: string;
+  phoneHint: string;
+  expiresInSeconds: number;
+}
+
+/** POST /auth/2fa/request-setup — a confirmation code has been texted to the user. */
+export interface TwoFactorSetup {
+  phoneHint: string;
+  expiresInSeconds: number;
+}
+
+/** A /auth/login response is either a full session or a 2FA challenge. */
+export type LoginResult = AuthResponse | TwoFactorChallenge;
+
+/** Narrow a login result to the 2FA-challenge branch. */
+export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
+  return (result as TwoFactorChallenge).twoFactorRequired === true;
 }
 
 export interface RegisterInput {

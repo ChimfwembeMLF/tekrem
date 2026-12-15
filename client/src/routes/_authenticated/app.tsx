@@ -81,7 +81,7 @@ function AppLayout() {
     <SidebarProvider defaultOpen>
       <div className="flex min-h-screen w-full bg-background">
         <AppSidebar />
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/70 bg-card/90 px-4 backdrop-blur md:px-6">
             <SidebarTrigger className="hidden rounded-full md:flex" />
             <Link to="/app" className="flex items-center gap-2 md:hidden">
@@ -168,7 +168,7 @@ function AppLayout() {
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 pb-24 md:p-8 md:pb-8">
+          <main className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 overflow-x-hidden p-4 pb-24 md:p-8 md:pb-8">
             <Outlet />
           </main>
         </div>

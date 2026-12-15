@@ -20,6 +20,10 @@ import { CreateEpicDto, UpdateEpicDto } from './dtos/epic.dto';
 import { CreateSprintDto, UpdateSprintDto } from './dtos/sprint.dto';
 import { CreateReleaseDto, UpdateReleaseDto } from './dtos/release.dto';
 import { CreateTaskDto, UpdateTaskDto } from './dtos/task.dto';
+import {
+  CreateBoardColumnDto,
+  UpdateBoardColumnDto,
+} from './dtos/board-column.dto';
 import { CreateTaskCommentDto } from './dtos/task-comment.dto';
 import {
   CreateProjectDocumentDto,
@@ -32,6 +36,7 @@ import { EpicEntity } from './entities/epic.entity';
 import { SprintEntity } from './entities/sprint.entity';
 import { ReleaseEntity } from './entities/release.entity';
 import { TaskEntity } from './entities/task.entity';
+import { BoardColumnEntity } from './entities/board-column.entity';
 import { TaskCommentEntity } from './entities/task-comment.entity';
 import { ProjectDocumentEntity } from './entities/project-document.entity';
 import { PROJECT_POLICY, ProjectsService } from './projects.service';
@@ -47,6 +52,10 @@ import { EPIC_POLICY, EpicsService } from './epics.service';
 import { SPRINT_POLICY, SprintsService } from './sprints.service';
 import { RELEASE_POLICY, ReleasesService } from './releases.service';
 import { TASK_POLICY, TasksService } from './tasks.service';
+import {
+  BOARD_COLUMN_POLICY,
+  BoardColumnsService,
+} from './board-columns.service';
 import {
   TASK_COMMENT_POLICY,
   TaskCommentsService,
@@ -66,6 +75,7 @@ import {
       SprintEntity,
       ReleaseEntity,
       TaskEntity,
+      BoardColumnEntity,
       TaskCommentEntity,
       ProjectDocumentEntity,
     ]),
@@ -122,6 +132,13 @@ import {
       updateDto: UpdateTaskDto,
     }),
     createCrudController({
+      path: 'board-columns',
+      policy: BOARD_COLUMN_POLICY,
+      service: BoardColumnsService,
+      createDto: CreateBoardColumnDto,
+      updateDto: UpdateBoardColumnDto,
+    }),
+    createCrudController({
       path: 'task-comments',
       policy: TASK_COMMENT_POLICY,
       service: TaskCommentsService,
@@ -146,6 +163,7 @@ import {
     SprintsService,
     ReleasesService,
     TasksService,
+    BoardColumnsService,
     TaskCommentsService,
     ProjectDocumentsService,
     GithubService,
