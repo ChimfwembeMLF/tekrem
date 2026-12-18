@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
 import type { AccessContext } from '../../common/access';
 import { Access, CurrentUser, PublicRoute } from '../../decorators';
+import { AiService } from '../ai/ai.service';
 import { IntegrationSettingsService } from '../integration-settings/integration-settings.service';
 import { UpdateIntegrationsDto } from './dtos/update-integrations.dto';
 
@@ -13,7 +14,10 @@ import { UpdateIntegrationsDto } from './dtos/update-integrations.dto';
 @ApiTags('integrations')
 @Controller('integrations')
 export class IntegrationsController {
-  constructor(private readonly settings: IntegrationSettingsService) {}
+  constructor(
+    private readonly settings: IntegrationSettingsService,
+    private readonly ai: AiService,
+  ) {}
 
   @Get()
   @ApiBearerAuth()
@@ -37,6 +41,18 @@ export class IntegrationsController {
   ) {
     await this.settings.update(dto.settings, user.userId);
     return this.settings.listStatus();
+  }
+
+  /** Verify the configured AI key against the provider and list the models it can access. */
+  @Get('ai/verify')
+  @ApiBearerAuth()
+  @Access('admin')
+  @ApiOkResponse({
+    description:
+      'Whether the AI key works, the models it can access, and any rate-limit headers.',
+  })
+  verifyAi() {
+    return this.ai.verify();
   }
 
   /** Non-secret config the browser needs before sign-in (e.g. the Google client ID). */

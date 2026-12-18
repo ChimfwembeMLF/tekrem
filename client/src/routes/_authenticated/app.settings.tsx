@@ -488,6 +488,36 @@ const PROVIDER_MODELS: Record<string, string> = {
 };
 const DEFAULT_MODEL_VALUES = new Set(Object.values(PROVIDER_MODELS));
 
+// Curated model choices per provider for the Model dropdown. Not exhaustive — the Verify button
+// fetches the live list the key can access and merges it in, and the current value is always kept.
+const MODELS_BY_PROVIDER: Record<string, string[]> = {
+  anthropic: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-4-8"],
+  openai: ["gpt-4o", "gpt-4o-mini", "gpt-4.1", "o3-mini"],
+  deepseek: ["deepseek-chat", "deepseek-reasoner"],
+  gemini: ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-pro"],
+  groq: [
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
+    "openai/gpt-oss-20b",
+    "openai/gpt-oss-120b",
+  ],
+  mistral: ["mistral-small-latest", "mistral-large-latest", "open-mistral-nemo"],
+  xai: ["grok-2-latest", "grok-2-mini"],
+  openrouter: ["openrouter/auto"],
+  together: ["meta-llama/Llama-3.3-70B-Instruct-Turbo"],
+};
+
+/** Unique, non-empty model options for a provider: curated list + discovered + the current value. */
+function modelOptionsFor(provider: string, discovered: string[], current: string): string[] {
+  return Array.from(
+    new Set(
+      [...(MODELS_BY_PROVIDER[provider] ?? []), ...discovered, current].filter(
+        (m): m is string => !!m && m.trim() !== "",
+      ),
+    ),
+  );
+}
+
 function IntegrationsSettings() {
   const queryClient = useQueryClient();
   const q = useQuery({
@@ -503,6 +533,8 @@ function IntegrationsSettings() {
   const [cleared, setCleared] = useState<Record<string, boolean>>({});
   // Secret keys the admin chose to reveal (show the typed value in plain text).
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  // Models discovered by the AI "Verify" button, merged into the Model dropdown.
+  const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
 
   useEffect(() => {
     if (!settings) return;
@@ -589,7 +621,39 @@ function IntegrationsSettings() {
           </Badge>
         </div>
         <div className="flex items-center gap-1.5">
-          {s.kind === "select" && s.options ? (
+          {s.key === "ai.model" ? (
+            (() => {
+              const provider = draft["ai.provider"] || "anthropic";
+              const current = draft[s.key] ?? "";
+              const options = modelOptionsFor(provider, discoveredModels, current);
+              return (
+                <Select
+                  value={current}
+                  disabled={isCleared}
+                  onValueChange={(v) => setDraft((d) => ({ ...d, [s.key]: v }))}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue
+                      placeholder={`e.g. ${PROVIDER_MODELS[provider] ?? "claude-opus-5-5"}`}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {options.length === 0 ? (
+                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                        No models — run Verify below.
+                      </div>
+                    ) : (
+                      options.map((opt) => (
+                        <SelectItem key={opt} value={opt}>
+                          {opt}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              );
+            })()
+          ) : s.kind === "select" && s.options ? (
             <Select
               value={draft[s.key] ?? ""}
               disabled={isCleared}
@@ -734,6 +798,14 @@ function IntegrationsSettings() {
                     </div>
                   </div>
                   <div className="grid gap-4 p-4 sm:grid-cols-2">{fields.map(renderField)}</div>
+                  {group === "ai" && (
+                    <div className="border-t border-border/60 p-4">
+                      <AiVerifyPanel
+                        onPickModel={(model) => setDraft((d) => ({ ...d, "ai.model": model }))}
+                        onModels={setDiscoveredModels}
+                      />
+                    </div>
+                  )}
                 </section>
               );
             })}
@@ -763,6 +835,117 @@ function IntegrationsSettings() {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+interface AiVerifyResult {
+  ok: boolean;
+  configured: boolean;
+  provider: string;
+  currentModel: string;
+  models: string[];
+  limits?: Record<string, string>;
+  error?: string;
+}
+
+/** On-demand "Verify" for the AI integration: confirms the key and lists accessible models. */
+function AiVerifyPanel({
+  onPickModel,
+  onModels,
+}: {
+  onPickModel: (model: string) => void;
+  onModels?: (models: string[]) => void;
+}) {
+  const verify = useMutation({
+    mutationFn: () => apiClient.get<AiVerifyResult>("/integrations/ai/verify"),
+    onSuccess: (data) => {
+      if (data.ok && data.models.length > 0) onModels?.(data.models);
+    },
+  });
+  const r = verify.data;
+
+  return (
+    <div className="rounded-md border border-border bg-muted/20 p-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Verify connection</p>
+          <p className="text-xs text-muted-foreground">
+            Checks the saved key against the provider and lists the models it can use. Save changes
+            first — this tests the stored key, not unsaved edits.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          disabled={verify.isPending}
+          onClick={() => verify.mutate()}
+        >
+          {verify.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Verify
+        </Button>
+      </div>
+
+      {verify.isError && (
+        <p className="mt-3 text-xs text-destructive">
+          {errMsg(verify.error, "Verification request failed")}
+        </p>
+      )}
+
+      {r && !verify.isPending && (
+        <div className="mt-3 space-y-2 text-xs">
+          {r.ok ? (
+            <>
+              <p className="font-medium text-emerald-600 dark:text-emerald-400">
+                ✓ Connected to {r.provider}
+                {r.currentModel ? ` · current model: ${r.currentModel}` : ""}
+              </p>
+              {r.models.length > 0 ? (
+                <div>
+                  <p className="mb-1 text-muted-foreground">
+                    {r.models.length} model{r.models.length === 1 ? "" : "s"} available — click one
+                    to use it:
+                  </p>
+                  <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
+                    {r.models.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => onPickModel(m)}
+                        className="rounded border border-border bg-background px-2 py-0.5 font-mono text-[11px] hover:border-primary hover:text-primary"
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-muted-foreground">The provider returned no model list.</p>
+              )}
+              {r.limits && Object.keys(r.limits).length > 0 && (
+                <div className="text-muted-foreground">
+                  <p className="mb-0.5">Rate limits:</p>
+                  <ul className="font-mono">
+                    {Object.entries(r.limits).map(([k, v]) => (
+                      <li key={k}>
+                        {k}: {v}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-destructive">
+              {r.configured
+                ? `✕ ${r.error ?? "Verification failed"}`
+                : "No API key is configured yet. Enter a key, save, then verify."}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

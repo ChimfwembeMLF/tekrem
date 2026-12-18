@@ -1144,6 +1144,106 @@ function ListView({
   );
 }
 
+/** Section header shared by the non-board tabs: title + description, with an optional action slot. */
+function PanelIntro({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h3 className="font-display text-base font-semibold tracking-tight">{title}</h3>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Friendly empty state: tinted icon, headline and a hint. */
+function EmptyState({ icon, title, hint }: { icon: ReactNode; title: string; hint: string }) {
+  return (
+    <div className="grid place-items-center gap-2 rounded-xl border border-dashed border-border px-6 py-12 text-center">
+      <span className="grid h-11 w-11 place-items-center rounded-full bg-muted text-muted-foreground">
+        {icon}
+      </span>
+      <p className="text-sm font-medium">{title}</p>
+      <p className="max-w-sm text-xs text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
+/** Compact circular progress indicator. */
+function Ring({
+  value,
+  size = 44,
+  color = "hsl(var(--primary))",
+  label,
+}: {
+  value: number;
+  size?: number;
+  color?: string;
+  label?: string;
+}) {
+  const stroke = 4;
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, value));
+  return (
+    <div
+      className="relative grid shrink-0 place-items-center"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          className="stroke-muted"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          stroke={color}
+          strokeDasharray={circ}
+          strokeDashoffset={circ - (circ * pct) / 100}
+        />
+      </svg>
+      <span className="absolute text-[10px] font-semibold tabular-nums">
+        {label ?? `${Math.round(pct)}%`}
+      </span>
+    </div>
+  );
+}
+
+/** Days between now and an ISO date; negative when past. */
+function daysUntil(date?: string | null): number | null {
+  if (!date) return null;
+  const ms = new Date(date).getTime() - Date.now();
+  return Math.ceil(ms / 86_400_000);
+}
+
+const SPRINT_STATUS: Record<string, { label: string; dot: string; cls: string }> = {
+  planned: { label: "Planned", dot: "bg-zinc-400", cls: "text-muted-foreground" },
+  active: { label: "Active", dot: "bg-emerald-500", cls: "text-emerald-600 dark:text-emerald-400" },
+  completed: {
+    label: "Completed",
+    dot: "bg-violet-500",
+    cls: "text-violet-600 dark:text-violet-400",
+  },
+};
+
 export function Backlog({
   projectId,
   agile,
@@ -1161,18 +1261,24 @@ export function Backlog({
   if (!data) return null;
   const openSprints = data.sprints.filter((s) => s.status !== "completed");
   const groups = [
-    ...openSprints.map((s) => ({
-      id: s.id as string | null,
-      name: `${s.name} · ${humanize(s.status)}`,
-    })),
-    { id: null as string | null, name: "Backlog" },
+    ...openSprints.map((s) => ({ id: s.id as string | null, name: s.name, status: s.status })),
+    { id: null as string | null, name: "Backlog", status: null as string | null },
   ];
+  const backlogCount = data.tasks.filter(
+    (t) => (t.sprintId ?? null) === null && !doneSet.has(t.status),
+  ).length;
 
   return (
-    <div className="space-y-4">
-      <AiStoryDrafter projectId={projectId} projectType={projectType ?? null} agile={agile} />
+    <div className="space-y-5">
+      <PanelIntro
+        title="Backlog"
+        description="Everything not yet done, grouped by open cycle. Drag a card to plan it into a cycle."
+      >
+        <AiStoryDrafter projectId={projectId} projectType={projectType ?? null} agile={agile} />
+      </PanelIntro>
+
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap gap-2 rounded-xl border border-border bg-muted/30 p-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!f.title.trim()) return;
@@ -1191,27 +1297,30 @@ export function Backlog({
         }}
       >
         <Input
-          className="min-w-48 flex-1"
+          className="min-w-48 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
           placeholder="New backlog item — e.g. As a client I can reset my password"
           value={f.title}
           onChange={(e) => setF({ ...f, title: e.target.value })}
         />
         <Select value={f.issueType} onValueChange={(v) => setF({ ...f, issueType: v })}>
-          <SelectTrigger className="w-28">
+          <SelectTrigger className="w-32 bg-card">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {ISSUE_TYPES.map((t) => (
               <SelectItem key={t} value={t}>
-                {humanize(t)}
+                <span className="flex items-center gap-2">
+                  {typeIcon[t]}
+                  {humanize(t)}
+                </span>
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Input
-          className="w-24"
+          className="w-20 bg-card"
           type="number"
-          placeholder="Points"
+          placeholder="Pts"
           value={f.storyPoints}
           onChange={(e) => setF({ ...f, storyPoints: e.target.value })}
         />
@@ -1220,11 +1329,13 @@ export function Backlog({
           Add
         </Button>
       </form>
+
       {groups.map((g) => {
         const list = data.tasks.filter(
           (t) => (t.sprintId ?? null) === g.id && !doneSet.has(t.status),
         );
         const pts = list.reduce((s, c) => s + (c.storyPoints ?? 0), 0);
+        const chip = g.status ? SPRINT_STATUS[g.status] : null;
         return (
           <div
             key={g.id ?? "backlog"}
@@ -1236,15 +1347,19 @@ export function Backlog({
               const status = g.id ? (t?.status === "backlog" ? firstKey : t?.status) : "backlog";
               run(() => updateRecord("tasks", id, { sprintId: g.id, status }));
             }}
-            className="rounded-lg border"
+            className="overflow-hidden rounded-xl border border-border"
           >
-            <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-2 text-sm font-semibold">
-              {g.name}
-              <span className="text-xs font-normal text-muted-foreground">
-                {list.length} items · {pts} pts
+            <div className="flex items-center gap-2 border-b border-border/60 bg-muted/40 px-3 py-2">
+              <span
+                className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${chip ? chip.dot : "bg-zinc-400"}`}
+              />
+              <span className="text-sm font-semibold">{g.name}</span>
+              {chip && <span className={`text-[11px] font-medium ${chip.cls}`}>{chip.label}</span>}
+              <span className="ml-auto text-xs font-normal text-muted-foreground">
+                {list.length} {list.length === 1 ? "item" : "items"} · {pts} pts
               </span>
             </div>
-            <div className="grid gap-2 p-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-2 bg-muted/20 p-2 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((t) => (
                 <CardTile
                   key={t.id}
@@ -1255,12 +1370,22 @@ export function Backlog({
                 />
               ))}
               {list.length === 0 && (
-                <p className="px-1 py-2 text-xs text-muted-foreground">Drag items here.</p>
+                <p className="col-span-full px-2 py-6 text-center text-xs text-muted-foreground">
+                  {g.id ? "Drag cards here to add them to this cycle." : "Nothing in the backlog."}
+                </p>
               )}
             </div>
           </div>
         );
       })}
+
+      {data.tasks.length === 0 && backlogCount === 0 && (
+        <EmptyState
+          icon={<BookOpen className="h-5 w-5" />}
+          title="Your backlog is empty"
+          hint="Add items above or draft a user story with AI, then drag them into a cycle when you're ready to build."
+        />
+      )}
       <CardDialog card={open} onClose={() => setOpen(null)} agile={agile} />
     </div>
   );
@@ -1272,9 +1397,14 @@ export function SprintsPanel({ projectId, agile }: { projectId: string; agile: A
   const { doneSet } = useColumns(data);
   if (!data) return null;
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <PanelIntro
+        title="Cycles"
+        description="Time-boxed sprints. Plan work from the backlog, start a cycle, and watch points burn down."
+      />
+
       <form
-        className="grid gap-2 sm:grid-cols-5"
+        className="grid gap-2 rounded-xl border border-border bg-muted/30 p-2 sm:grid-cols-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (!f.name.trim()) return;
@@ -1291,24 +1421,27 @@ export function SprintsPanel({ projectId, agile }: { projectId: string; agile: A
         }}
       >
         <Input
-          placeholder={`Sprint ${data.sprints.length + 1}`}
+          className="bg-card"
+          placeholder={`Cycle ${data.sprints.length + 1}`}
           value={f.name}
           onChange={(e) => setF({ ...f, name: e.target.value })}
         />
         <Input
-          className="sm:col-span-2"
-          placeholder="Sprint goal"
+          className="bg-card sm:col-span-2"
+          placeholder="Goal (optional)"
           value={f.goal}
           onChange={(e) => setF({ ...f, goal: e.target.value })}
         />
         <div className="flex gap-2 sm:col-span-2">
           <Input
             type="date"
+            className="bg-card"
             value={f.startDate}
             onChange={(e) => setF({ ...f, startDate: e.target.value })}
           />
           <Input
             type="date"
+            className="bg-card"
             value={f.endDate}
             onChange={(e) => setF({ ...f, endDate: e.target.value })}
           />
@@ -1317,34 +1450,51 @@ export function SprintsPanel({ projectId, agile }: { projectId: string; agile: A
           </Button>
         </div>
       </form>
+
       {data.sprints.map((s) => {
         const cards = data.tasks.filter((t) => t.sprintId === s.id);
         const total = cards.reduce((a, c) => a + (c.storyPoints ?? 0), 0);
         const done = cards
           .filter((c) => doneSet.has(c.status))
           .reduce((a, c) => a + (c.storyPoints ?? 0), 0);
+        const pct = total ? (done / total) * 100 : 0;
+        const chip = SPRINT_STATUS[s.status] ?? SPRINT_STATUS.planned;
+        const left = daysUntil(s.endDate);
+        const timing =
+          s.status === "active" && left != null
+            ? left >= 0
+              ? `${left}d left`
+              : `${-left}d overdue`
+            : s.status === "planned" && s.startDate
+              ? `Starts ${shortDate(s.startDate)}`
+              : null;
         return (
-          <Card key={s.id}>
+          <Card
+            key={s.id}
+            className={s.status === "active" ? "border-emerald-500/30 shadow-sm" : ""}
+          >
             <CardContent className="flex flex-wrap items-center gap-4 p-4">
+              <Ring value={pct} color={s.status === "active" ? "#10b981" : "#8b5cf6"} />
               <div className="min-w-48 flex-1">
-                <p className="font-semibold">
-                  {s.name}{" "}
-                  <StatusBadge
-                    value={
-                      s.status === "planned"
-                        ? "pending"
-                        : s.status === "active"
-                          ? "in_progress"
-                          : "completed"
-                    }
-                  />
+                <p className="flex items-center gap-2 font-semibold">
+                  <span className={`inline-block h-2 w-2 rounded-full ${chip.dot}`} />
+                  {s.name}
+                  <span className={`text-[11px] font-medium ${chip.cls}`}>{chip.label}</span>
+                  {timing && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      <Calendar className="h-3 w-3" />
+                      {timing}
+                    </span>
+                  )}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {s.goal ?? "No goal set"} · {shortDate(s.startDate)} → {shortDate(s.endDate)}
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {s.goal || "No goal set"}
+                  {s.startDate || s.endDate
+                    ? ` · ${shortDate(s.startDate)} → ${shortDate(s.endDate)}`
+                    : ""}
                 </p>
-                <Progress className="mt-2 h-1.5" value={total ? (done / total) * 100 : 0} />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {done}/{total} points · {cards.length} cards
+                <p className="mt-1 text-xs font-medium text-muted-foreground">
+                  {done}/{total} pts · {cards.length} {cards.length === 1 ? "card" : "cards"}
                 </p>
               </div>
               {s.status === "planned" && (
@@ -1379,9 +1529,11 @@ export function SprintsPanel({ projectId, agile }: { projectId: string; agile: A
         );
       })}
       {data.sprints.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No sprints yet. Create one, fill it from the backlog, then start it.
-        </p>
+        <EmptyState
+          icon={<Play className="h-5 w-5" />}
+          title="No cycles yet"
+          hint="Create a cycle above, fill it from the backlog, then start it to track points burning down."
+        />
       )}
     </div>
   );
@@ -1395,9 +1547,14 @@ export function EpicsPanel({ projectId, agile }: { projectId: string; agile: Agi
   const { doneSet } = useColumns(data);
   if (!data) return null;
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <PanelIntro
+        title="Epics"
+        description="Group related cards into larger bodies of work and track how much of each is done."
+      />
+
       <form
-        className="flex gap-2"
+        className="flex gap-2 rounded-xl border border-border bg-muted/30 p-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!title.trim()) return;
@@ -1412,6 +1569,7 @@ export function EpicsPanel({ projectId, agile }: { projectId: string; agile: Agi
         }}
       >
         <Input
+          className="flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
           placeholder="New epic — e.g. Client portal"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -1421,40 +1579,51 @@ export function EpicsPanel({ projectId, agile }: { projectId: string; agile: Agi
           Epic
         </Button>
       </form>
+
       <div className="grid gap-3 sm:grid-cols-2">
         {data.epics.map((ep) => {
           const cards = data.tasks.filter((t) => t.epicId === ep.id);
           const done = cards.filter((c) => doneSet.has(c.status)).length;
+          const pct = cards.length ? (done / cards.length) * 100 : 0;
           return (
-            <Card key={ep.id} className="border-l-4" style={{ borderLeftColor: ep.color }}>
-              <CardContent className="space-y-2 p-4">
-                <div className="flex items-center justify-between">
-                  <p className="font-semibold">{ep.title}</p>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 text-destructive"
-                    onClick={() => run(() => deleteRecord("epics", ep.id))}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+            <Card
+              key={ep.id}
+              className="group overflow-hidden border-l-4"
+              style={{ borderLeftColor: ep.color }}
+            >
+              <CardContent className="flex items-center gap-4 p-4">
+                <Ring value={pct} color={ep.color} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <Layers className="h-4 w-4 shrink-0" style={{ color: ep.color }} />
+                    <p className="truncate font-semibold">{ep.title}</p>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {done}/{cards.length} {cards.length === 1 ? "card" : "cards"} done
+                    {cards.length === 0 ? " · no cards yet" : ""}
+                  </p>
                 </div>
-                <Progress
-                  className="h-1.5"
-                  value={cards.length ? (done / cards.length) * 100 : 0}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {done}/{cards.length} cards done
-                </p>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7 text-destructive opacity-0 transition group-hover:opacity-100"
+                  onClick={() => run(() => deleteRecord("epics", ep.id))}
+                  aria-label={`Delete ${ep.title}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
               </CardContent>
             </Card>
           );
         })}
       </div>
+
       {data.epics.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Epics group related cards into larger features.
-        </p>
+        <EmptyState
+          icon={<Layers className="h-5 w-5" />}
+          title="No epics yet"
+          hint="Epics group related cards into larger features so you can track progress across a theme."
+        />
       )}
     </div>
   );
@@ -1466,9 +1635,14 @@ export function ReleasesPanel({ projectId, agile }: { projectId: string; agile: 
   const { doneSet } = useColumns(data);
   if (!data) return null;
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <PanelIntro
+        title="Releases"
+        description="Collect the cards that ship together in a version and mark it released when it's live."
+      />
+
       <form
-        className="grid gap-2 sm:grid-cols-4"
+        className="grid gap-2 rounded-xl border border-border bg-muted/30 p-2 sm:grid-cols-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!f.version.trim()) return;
@@ -1484,17 +1658,20 @@ export function ReleasesPanel({ projectId, agile }: { projectId: string; agile: 
         }}
       >
         <Input
-          placeholder="Version — v1.0.0"
+          className="bg-card font-mono"
+          placeholder="v1.0.0"
           value={f.version}
           onChange={(e) => setF({ ...f, version: e.target.value })}
         />
         <Input
-          placeholder="Name"
+          className="bg-card"
+          placeholder="Name (optional)"
           value={f.name}
           onChange={(e) => setF({ ...f, name: e.target.value })}
         />
         <Input
           type="date"
+          className="bg-card"
           value={f.releaseDate}
           onChange={(e) => setF({ ...f, releaseDate: e.target.value })}
         />
@@ -1503,26 +1680,30 @@ export function ReleasesPanel({ projectId, agile }: { projectId: string; agile: 
           Release
         </Button>
       </form>
+
       {data.releases.map((r) => {
         const cards = data.tasks.filter((t) => t.releaseId === r.id);
         const done = cards.filter((c) => doneSet.has(c.status)).length;
+        const pct = cards.length ? (done / cards.length) * 100 : 0;
+        const shipped = r.status === "released";
         return (
-          <Card key={r.id}>
+          <Card key={r.id} className={shipped ? "border-emerald-500/30" : ""}>
             <CardContent className="flex flex-wrap items-center gap-4 p-4">
+              <Ring value={shipped ? 100 : pct} color={shipped ? "#10b981" : "#3b82f6"} />
               <div className="min-w-48 flex-1">
-                <p className="font-semibold">
-                  <span className="font-mono">{r.version}</span> {r.name}{" "}
-                  <StatusBadge value={r.status === "released" ? "completed" : r.status} />
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                    {r.version}
+                  </span>
+                  {r.name && <span>{r.name}</span>}
+                  <StatusBadge value={shipped ? "completed" : r.status} />
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  Target {shortDate(r.releaseDate)} · {done}/{cards.length} cards done
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {r.releaseDate ? `Target ${shortDate(r.releaseDate)} · ` : ""}
+                  {done}/{cards.length} {cards.length === 1 ? "card" : "cards"} done
                 </p>
-                <Progress
-                  className="mt-2 h-1.5"
-                  value={cards.length ? (done / cards.length) * 100 : 0}
-                />
               </div>
-              {r.status !== "released" && (
+              {!shipped && (
                 <Button
                   size="sm"
                   onClick={() => run(() => updateRecord("releases", r.id, { status: "released" }))}
@@ -1536,6 +1717,7 @@ export function ReleasesPanel({ projectId, agile }: { projectId: string; agile: 
                 variant="ghost"
                 className="text-destructive"
                 onClick={() => run(() => deleteRecord("releases", r.id))}
+                aria-label={`Delete ${r.version}`}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -1543,10 +1725,13 @@ export function ReleasesPanel({ projectId, agile }: { projectId: string; agile: 
           </Card>
         );
       })}
+
       {data.releases.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Releases collect the cards that ship together in a version.
-        </p>
+        <EmptyState
+          icon={<Milestone className="h-5 w-5" />}
+          title="No releases yet"
+          hint="Create a version above, then assign cards to it from the board so you can ship them together."
+        />
       )}
     </div>
   );

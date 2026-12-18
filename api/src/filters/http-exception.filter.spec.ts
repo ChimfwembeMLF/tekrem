@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Logger,
+  ServiceUnavailableException,
   type ArgumentsHost,
 } from '@nestjs/common';
 import type { HttpAdapterHost } from '@nestjs/core';
@@ -60,6 +61,20 @@ describe('AllExceptionsFilter (contracts/api-conventions.md § Errors)', () => {
       statusCode: 500,
       error: 'Internal Server Error',
       message: 'Internal Server Error',
+    });
+  });
+
+  it('passes through a deliberate 5xx HttpException message to the client', () => {
+    const { body, status } = run(
+      new ServiceUnavailableException(
+        'AI provider groq failed (413): too large',
+      ),
+    );
+    expect(status).toBe(503);
+    expect(body).toMatchObject({
+      statusCode: 503,
+      error: 'Service Unavailable',
+      message: 'AI provider groq failed (413): too large',
     });
   });
 

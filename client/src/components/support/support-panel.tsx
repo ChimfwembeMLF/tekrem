@@ -11,6 +11,7 @@ import { apiClient, ApiError } from "@/lib/api-client";
 import { useSession } from "@/features/auth";
 import { createRecord } from "@/features/records";
 import { humanize, shortDate, PRIORITIES } from "@/lib/erp";
+import { SupportChat } from "./support-chat";
 
 interface TicketStatusResult {
   ticketNumber: string;
@@ -48,7 +49,7 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
   const clientId = user?.portalClientIds?.[0] ?? null;
   const authed = Boolean(clientId);
 
-  const [mode, setMode] = useState<"new" | "status">("new");
+  const [mode, setMode] = useState<"chat" | "new" | "status">("chat");
   const [step, setStep] = useState<"compose" | "review" | "done">("compose");
 
   // Compose
@@ -149,7 +150,9 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
       setTicket(ref);
       setStep("done");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not send your request. Please try again.");
+      setError(
+        err instanceof ApiError ? err.message : "Could not send your request. Please try again.",
+      );
     } finally {
       setSending(false);
     }
@@ -196,8 +199,12 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
           <LifeBuoy className="h-5 w-5" />
         </span>
         <div className="flex-1">
-          <h2 className="font-display text-lg font-semibold leading-none">{title || "Get support"}</h2>
-          <p className="text-xs text-muted-foreground">Tell us what you need — we'll shape the rest.</p>
+          <h2 className="font-display text-lg font-semibold leading-none">
+            {title || "Get support"}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Tell us what you need — we'll shape the rest.
+          </p>
         </div>
         {onClose && (
           <button
@@ -211,10 +218,11 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
         )}
       </div>
 
-      {authed ? (
-        <div className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2 text-xs">
+      {authed && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2 text-xs">
           <span className="text-muted-foreground">
-            Signed in as <span className="font-medium text-foreground">{user?.fullName || user?.email}</span>
+            Signed in as{" "}
+            <span className="font-medium text-foreground">{user?.fullName || user?.email}</span>
           </span>
           <Link
             to="/portal/support"
@@ -224,38 +232,57 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
             Your requests <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
-      ) : (
-        <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 text-sm font-medium">
-          <button
-            type="button"
-            onClick={() => setMode("new")}
-            className={`rounded-lg py-1.5 transition-colors ${mode === "new" ? "bg-card shadow-sm" : "text-muted-foreground"}`}
-          >
-            New request
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("status")}
-            className={`rounded-lg py-1.5 transition-colors ${mode === "status" ? "bg-card shadow-sm" : "text-muted-foreground"}`}
-          >
-            Check status
-          </button>
-        </div>
       )}
 
-      {mode === "status" ? (
+      <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 text-sm font-medium">
+        {(
+          [
+            ["chat", "Ask"],
+            ["new", "New request"],
+            ["status", "Check status"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setMode(key)}
+            className={`rounded-lg py-1.5 transition-colors ${mode === key ? "bg-card shadow-sm" : "text-muted-foreground"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {mode === "chat" ? (
+        <SupportChat accent={accent} onRaiseTicket={() => setMode("new")} />
+      ) : mode === "status" ? (
         <div className="space-y-4">
           <form onSubmit={lookup} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="ref">Request reference</Label>
-              <Input id="ref" placeholder="TKT-2026-000123" value={reference} onChange={(e) => setReference(e.target.value)} />
+              <Input
+                id="ref"
+                placeholder="TKT-2026-000123"
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="lemail">Email used</Label>
-              <Input id="lemail" type="email" value={lookupEmail} onChange={(e) => setLookupEmail(e.target.value)} />
+              <Input
+                id="lemail"
+                type="email"
+                value={lookupEmail}
+                onChange={(e) => setLookupEmail(e.target.value)}
+              />
             </div>
             {lookupError && <p className="text-sm text-destructive">{lookupError}</p>}
-            <Button type="submit" className="w-full text-white" style={accent ? { background: accent } : undefined} disabled={lookupState === "checking"}>
+            <Button
+              type="submit"
+              className="w-full text-white"
+              style={accent ? { background: accent } : undefined}
+              disabled={lookupState === "checking"}
+            >
               {lookupState === "checking" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Check status
             </Button>
@@ -263,7 +290,9 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
           {result && (
             <div className="rounded-xl border border-border p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-muted-foreground">{result.ticketNumber}</span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {result.ticketNumber}
+                </span>
                 <StatusPill status={result.status} />
               </div>
               <p className="mt-1 text-sm font-medium">{result.subject}</p>
@@ -285,7 +314,8 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
           <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
           <h3 className="mt-3 font-display text-lg font-semibold">Request received</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Your reference is <span className="font-mono font-medium text-foreground">{ticket}</span>.
+            Your reference is{" "}
+            <span className="font-mono font-medium text-foreground">{ticket}</span>.
             {authed
               ? " Track it any time under Support in your portal."
               : ` We've emailed ${email} and our team will follow up.`}
@@ -295,7 +325,11 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
               Submit another
             </Button>
             {authed && (
-              <Button asChild style={accent ? { background: accent } : undefined} className="text-white">
+              <Button
+                asChild
+                style={accent ? { background: accent } : undefined}
+                className="text-white"
+              >
                 <Link to="/portal/support" onClick={onClose}>
                   View your requests
                 </Link>
@@ -307,7 +341,8 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
         <form onSubmit={submit} className="space-y-3">
           {aiUsed && (
             <p className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">
-              <Sparkles className="h-3.5 w-3.5" /> We drafted this from your message — edit anything before sending.
+              <Sparkles className="h-3.5 w-3.5" /> We drafted this from your message — edit anything
+              before sending.
             </p>
           )}
           {!authed && (
@@ -318,13 +353,24 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
               </div>
             </div>
           )}
           <div className="space-y-1.5">
             <Label htmlFor="subject">Subject</Label>
-            <Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} required />
+            <Input
+              id="subject"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              required
+            />
           </div>
           <div className="space-y-1.5">
             <Label>Priority</Label>
@@ -336,7 +382,12 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="desc">Details</Label>
-            <Textarea id="desc" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Textarea
+              id="desc"
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <div className="flex gap-2">
@@ -397,7 +448,11 @@ export function SupportPanel({ source, category, accent, title, onClose }: Suppo
             style={accent ? { background: accent } : undefined}
             disabled={assisting}
           >
-            {assisting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+            {assisting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="mr-2 h-4 w-4" />
+            )}
             Continue
           </Button>
           <p className="text-center text-[11px] text-muted-foreground">Powered by Tekrem</p>

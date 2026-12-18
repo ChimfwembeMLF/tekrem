@@ -12,6 +12,7 @@ import {
   DetailSection,
 } from "@/components/erp/detail-kit";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TicketAssist } from "@/components/support/ticket-assist";
 import { getRecord } from "@/features/records";
 import { humanize, shortDate } from "@/lib/erp";
 
@@ -73,6 +74,16 @@ function TicketDetail() {
           )}
         </CardContent>
       </Card>
+
+      <TicketAssist
+        ticket={{
+          id: t.id,
+          subject: t.subject,
+          description: t.description,
+          category: t.category,
+          priority: t.priority,
+        }}
+      />
 
       {(c || proj) && (
         <DetailSection title="Related">

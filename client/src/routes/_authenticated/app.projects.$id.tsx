@@ -16,6 +16,15 @@ import {
   BookText,
   LayoutDashboard,
   ChevronRight,
+  Receipt,
+  Wallet,
+  Clock,
+  TrendingUp,
+  Target,
+  CheckCircle2,
+  Gauge,
+  ListChecks,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -50,6 +59,7 @@ import {
   ReleasesPanel,
 } from "@/components/erp/agile";
 import { ProjectDocs } from "@/components/erp/project-docs";
+import { ProjectTeam } from "@/components/erp/project-team";
 import { GithubConnect } from "@/components/erp/github-connect";
 
 const HOURLY_COST = 150;
@@ -199,6 +209,7 @@ function ProjectWorkspace() {
             { value: "epics", label: "Epics", icon: Layers },
             { value: "releases", label: "Releases", icon: Milestone },
             { value: "pages", label: "Pages", icon: BookText },
+            { value: "team", label: "Team", icon: Users },
             { value: "overview", label: "Overview", icon: LayoutDashboard },
           ].map((it) => (
             <TabsTrigger
@@ -242,68 +253,126 @@ function ProjectWorkspace() {
               }}
             />
           </TabsContent>
+          <TabsContent value="team" className="mt-0">
+            <ProjectTeam projectId={id} />
+          </TabsContent>
           <TabsContent value="overview" className="mt-0 space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Stat
-                label="Invoiced"
-                value={money(fin.invoiced)}
-                sub={`${money(fin.paid)} received`}
-              />
-              <Stat label="Expenses" value={money(fin.expenses)} />
-              <Stat
-                label="Labour cost (est.)"
-                value={money(fin.labour)}
-                sub={`${hours.toFixed(1)} h × ${HOURLY_COST}/h`}
-              />
-              <Stat
-                label="Profit to date"
-                value={money(fin.invoiced - fin.expenses - fin.labour)}
-                sub={
-                  project.budget
-                    ? `${Math.round(((fin.expenses + fin.labour) / project.budget) * 100)}% of cost budget used`
-                    : undefined
-                }
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Stat
-                label="Progress"
-                value={`${project.progress ?? 0}%`}
-                extra={<Progress value={project.progress ?? 0} className="mt-2 h-1.5" />}
-              />
-              <Stat label="Tasks done" value={`${doneTasks} / ${tasks.length}`} />
-              <Stat label="Milestones" value={`${doneMs} / ${milestones.length}`} />
-              <Stat
-                label="Hours logged"
-                value={`${hours.toFixed(1)}${project.plannedHours ? ` / ${project.plannedHours}` : ""}`}
-                sub={`${billable.toFixed(1)} billable`}
-              />
-            </div>
+            {/* Hero: overall progress + delivery facts + environment links */}
+            <Card>
+              <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-5 p-5">
+                <div className="flex items-center gap-4">
+                  <MiniRing value={project.progress ?? 0} />
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Overall progress
+                    </p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      {doneTasks}/{tasks.length} tasks · {doneMs}/{milestones.length} milestones
+                      complete
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+                  <HeroFact
+                    icon={<ListChecks className="h-4 w-4" />}
+                    label="Tasks done"
+                    value={`${doneTasks} / ${tasks.length}`}
+                  />
+                  <HeroFact
+                    icon={<Flag className="h-4 w-4" />}
+                    label="Milestones"
+                    value={`${doneMs} / ${milestones.length}`}
+                  />
+                  <HeroFact
+                    icon={<Clock className="h-4 w-4" />}
+                    label="Hours logged"
+                    value={`${hours.toFixed(1)}${project.plannedHours ? ` / ${project.plannedHours}` : ""}`}
+                    sub={`${billable.toFixed(1)} billable`}
+                  />
+                </div>
+                {(project.repoUrl || project.stagingUrl || project.productionUrl) && (
+                  <div className="flex flex-wrap gap-2 sm:ml-auto">
+                    {(
+                      [
+                        ["Repository", project.repoUrl],
+                        ["Staging", project.stagingUrl],
+                        ["Live", project.productionUrl],
+                      ] as const
+                    )
+                      .filter(([, u]) => u)
+                      .map(([l, u]) => (
+                        <Button
+                          key={l}
+                          asChild
+                          variant="outline"
+                          size="sm"
+                          className="rounded-full"
+                        >
+                          <a href={u as string} target="_blank" rel="noreferrer">
+                            <ExternalLink className="mr-1 h-3 w-3" />
+                            {l}
+                          </a>
+                        </Button>
+                      ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Stat label="Contract value" value={money(project.contractValue)} />
-              <Stat label="Cost budget" value={money(project.budget)} />
-              <Stat label="Target date" value={shortDate(project.dueDate)} />
-            </div>
-
-            {(project.repoUrl || project.stagingUrl || project.productionUrl) && (
-              <div className="flex flex-wrap gap-2">
-                {[
-                  ["Repository", project.repoUrl],
-                  ["Staging", project.stagingUrl],
-                  ["Live", project.productionUrl],
-                ]
-                  .filter(([, u]) => u)
-                  .map(([l, u]) => (
-                    <Button key={l} asChild variant="outline" size="sm">
-                      <a href={u as string} target="_blank" rel="noreferrer">
-                        <ExternalLink className="mr-1 h-3 w-3" />
-                        {l}
-                      </a>
-                    </Button>
-                  ))}
+            <div className="space-y-3">
+              <SectionLabel>Financials</SectionLabel>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Stat
+                  label="Invoiced"
+                  value={money(fin.invoiced)}
+                  sub={`${money(fin.paid)} received`}
+                  icon={<Receipt className="h-4 w-4" />}
+                />
+                <Stat
+                  label="Expenses"
+                  value={money(fin.expenses)}
+                  icon={<Wallet className="h-4 w-4" />}
+                />
+                <Stat
+                  label="Labour (est.)"
+                  value={money(fin.labour)}
+                  sub={`${hours.toFixed(1)} h × ${money(HOURLY_COST)}/h`}
+                  icon={<Clock className="h-4 w-4" />}
+                />
+                <Stat
+                  label="Profit to date"
+                  value={money(fin.invoiced - fin.expenses - fin.labour)}
+                  tone={fin.invoiced - fin.expenses - fin.labour >= 0 ? "positive" : "negative"}
+                  sub={
+                    project.budget
+                      ? `${Math.round(((fin.expenses + fin.labour) / project.budget) * 100)}% of cost budget used`
+                      : undefined
+                  }
+                  icon={<TrendingUp className="h-4 w-4" />}
+                />
               </div>
-            )}
+            </div>
+
+            <div className="space-y-3">
+              <SectionLabel>Commercials</SectionLabel>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Stat
+                  label="Contract value"
+                  value={money(project.contractValue)}
+                  icon={<Gauge className="h-4 w-4" />}
+                />
+                <Stat
+                  label="Cost budget"
+                  value={money(project.budget)}
+                  icon={<Target className="h-4 w-4" />}
+                />
+                <Stat
+                  label="Target date"
+                  value={shortDate(project.dueDate)}
+                  icon={<CheckCircle2 className="h-4 w-4" />}
+                />
+              </div>
+            </div>
 
             <div className="grid gap-6 lg:grid-cols-3">
               <Card className="lg:col-span-2">
@@ -320,10 +389,17 @@ function ProjectWorkspace() {
                   {[...phases, { id: "", name: "Unphased" }].map((ph: any) => {
                     const list = tasks.filter((t: any) => (t.phaseId ?? "") === ph.id);
                     if (!ph.id && list.length === 0) return null;
+                    const phaseDone = list.filter((t: any) => t.status === "done").length;
+                    const phasePct = list.length ? (phaseDone / list.length) * 100 : 0;
                     return (
-                      <div key={ph.id || "none"} className="rounded-md border">
-                        <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-2">
-                          <span className="text-sm font-semibold">{ph.name}</span>
+                      <div key={ph.id || "none"} className="overflow-hidden rounded-lg border">
+                        <div className="flex items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate text-sm font-semibold">{ph.name}</span>
+                            <span className="shrink-0 rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
+                              {phaseDone}/{list.length}
+                            </span>
+                          </div>
                           <div className="flex items-center gap-2">
                             {ph.id && (
                               <>
@@ -362,6 +438,9 @@ function ProjectWorkspace() {
                             )}
                           </div>
                         </div>
+                        {list.length > 0 && (
+                          <Progress value={phasePct} className="h-1 rounded-none" />
+                        )}
                         <ul className="divide-y">
                           {list.map((t: any) => (
                             <li key={t.id} className="flex items-center gap-3 px-3 py-2 text-sm">
@@ -469,17 +548,25 @@ function ProjectWorkspace() {
               </Card>
 
               <Card>
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <Flag className="h-4 w-4 text-primary" />
                     Milestones
                   </CardTitle>
+                  {milestones.length > 0 && (
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      {doneMs}/{milestones.length} done
+                    </span>
+                  )}
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {milestones.map((m: any) => {
                     const late = !m.completed && m.dueDate && new Date(m.dueDate) < new Date();
                     return (
-                      <div key={m.id} className="flex items-start gap-3 rounded-md border p-2">
+                      <div
+                        key={m.id}
+                        className="group flex items-start gap-3 rounded-lg border p-2.5 transition hover:bg-muted/30"
+                      >
                         <Checkbox
                           className="mt-0.5"
                           checked={m.completed}
@@ -506,8 +593,9 @@ function ProjectWorkspace() {
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="h-7 w-7 text-destructive"
+                          className="h-7 w-7 text-destructive opacity-0 transition group-hover:opacity-100"
                           onClick={() => run.mutate(() => deleteRecord("project-milestones", m.id))}
+                          aria-label={`Delete ${m.title}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -515,7 +603,10 @@ function ProjectWorkspace() {
                     );
                   })}
                   {milestones.length === 0 && (
-                    <p className="text-xs text-muted-foreground">No milestones yet.</p>
+                    <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
+                      No milestones yet — add one below to track key deliverables and billing
+                      points.
+                    </p>
                   )}
                   <form
                     className="space-y-2 border-t pt-3"
@@ -566,25 +657,108 @@ function ProjectWorkspace() {
   );
 }
 
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+      {children}
+    </h3>
+  );
+}
+
+function HeroFact({
+  icon,
+  label,
+  value,
+  sub,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  sub?: string;
+}) {
+  return (
+    <div className="flex items-start gap-2">
+      <span className="mt-0.5 text-muted-foreground/70">{icon}</span>
+      <div>
+        <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          {label}
+        </p>
+        <p className="text-base font-bold tracking-tight">{value}</p>
+        {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
 function Stat({
   label,
   value,
   sub,
   extra,
+  icon,
+  tone = "default",
 }: {
   label: string;
   value: string;
   sub?: string;
   extra?: ReactNode;
+  icon?: ReactNode;
+  tone?: "default" | "positive" | "negative";
 }) {
+  const valueCls =
+    tone === "positive"
+      ? "text-emerald-600 dark:text-emerald-400"
+      : tone === "negative"
+        ? "text-destructive"
+        : "";
   return (
-    <Card>
-      <CardContent className="p-4">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className="mt-1 text-xl font-bold">{value}</p>
-        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-        {extra}
-      </CardContent>
-    </Card>
+    <div className="rounded-xl border border-border bg-card p-4 transition hover:border-foreground/15">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          {label}
+        </p>
+        {icon && <span className="shrink-0 text-muted-foreground/70">{icon}</span>}
+      </div>
+      <p className={`mt-1.5 text-2xl font-bold tracking-tight ${valueCls}`}>{value}</p>
+      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+      {extra}
+    </div>
+  );
+}
+
+/** Compact circular progress indicator for the overview hero. */
+function MiniRing({ value, size = 72 }: { value: number; size?: number }) {
+  const stroke = 6;
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, value));
+  return (
+    <div
+      className="relative grid shrink-0 place-items-center"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          className="stroke-muted"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          stroke="hsl(var(--primary))"
+          strokeDasharray={circ}
+          strokeDashoffset={circ - (circ * pct) / 100}
+        />
+      </svg>
+      <span className="absolute text-sm font-bold tabular-nums">{Math.round(pct)}%</span>
+    </div>
   );
 }

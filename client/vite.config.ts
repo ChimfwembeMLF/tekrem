@@ -37,7 +37,16 @@ export default defineConfig(async ({ command }) => {
       port: 8080,
       strictPort: true,
       // Dev only: forward API calls to the NestJS api so the refresh cookie stays same-origin.
-      proxy: { "/api": process.env.API_PROXY_TARGET ?? "http://localhost:8000" },
+      // `timeout`/`proxyTimeout` are generous so long AI calls (e.g. doc generation, up to ~180s)
+      // return the real response instead of a proxy-level "internal server error".
+      proxy: {
+        "/api": {
+          target: process.env.API_PROXY_TARGET ?? "http://localhost:8000",
+          changeOrigin: true,
+          timeout: 300_000,
+          proxyTimeout: 300_000,
+        },
+      },
     },
     resolve: {
       alias: { "@": srcDir },

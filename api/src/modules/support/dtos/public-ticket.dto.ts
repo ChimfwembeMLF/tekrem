@@ -1,11 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsEmail,
   IsEnum,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 
 import { PriorityLevel } from '../../../constants';
@@ -67,6 +73,30 @@ export class AssistSupportDto {
   @IsString()
   @MaxLength(60)
   category?: string;
+}
+
+/** One message in a support-assistant conversation. */
+export class ChatMessageDto {
+  @ApiProperty({ enum: ['user', 'assistant'] })
+  @IsIn(['user', 'assistant'])
+  role: 'user' | 'assistant';
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(4000)
+  content: string;
+}
+
+/** A turn of the customer-facing support assistant: the whole conversation so far. */
+export class SupportChatDto {
+  @ApiProperty({ type: [ChatMessageDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => ChatMessageDto)
+  messages: ChatMessageDto[];
 }
 
 /** Anonymous status lookup: ticket reference + the email it was submitted with. */

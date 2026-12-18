@@ -35,6 +35,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let message: string | string[] = INTERNAL_ERROR;
 
     if (exception instanceof HttpException) {
+      // A deliberately-thrown HttpException carries a client-facing message, so we pass it through
+      // even for 5xx (e.g. a ServiceUnavailableException explaining why an AI provider failed).
       statusCode = exception.getStatus();
       const response = exception.getResponse();
       if (typeof response === 'string') {
@@ -48,16 +50,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = body.message ?? exception.message;
         error = body.error ?? exception.message;
       }
-    }
-
-    if (statusCode >= 500) {
-      // Details go to the log only; the client gets a generic message.
+      if (statusCode >= 500) {
+        // Still record server-side errors in the log, but keep the authored client message.
+        this.logger.error(
+          `${path} → ${statusCode}`,
+          exception instanceof Error ? exception.stack : String(exception),
+        );
+      }
+    } else {
+      // Unexpected (non-HttpException) error: log the details, but never leak internals to the
+      // client — return a generic 500 message.
       this.logger.error(
         `${path} → ${statusCode}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
-      error = INTERNAL_ERROR;
-      message = INTERNAL_ERROR;
     }
 
     const body: ApiErrorBody = {

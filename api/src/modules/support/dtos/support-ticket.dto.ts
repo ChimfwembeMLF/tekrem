@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 
 import { PriorityLevel, TicketStatus } from '../../../constants';
 
@@ -52,3 +58,28 @@ export class CreateSupportTicketDto {
 export class UpdateSupportTicketDto extends PartialType(
   CreateSupportTicketDto,
 ) {}
+
+/** Staff agent-assist input: the ticket content to summarise, triage and draft a reply for. */
+export class AssistTicketDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(500)
+  subject: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  description?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  category?: string;
+
+  @ApiPropertyOptional({ enum: PriorityLevel })
+  @IsOptional()
+  @IsEnum(PriorityLevel)
+  priority?: PriorityLevel;
+}

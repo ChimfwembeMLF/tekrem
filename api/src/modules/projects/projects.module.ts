@@ -24,6 +24,10 @@ import {
   CreateBoardColumnDto,
   UpdateBoardColumnDto,
 } from './dtos/board-column.dto';
+import {
+  CreateProjectMemberDto,
+  UpdateProjectMemberDto,
+} from './dtos/project-member.dto';
 import { CreateTaskCommentDto } from './dtos/task-comment.dto';
 import {
   CreateProjectDocumentDto,
@@ -37,6 +41,7 @@ import { SprintEntity } from './entities/sprint.entity';
 import { ReleaseEntity } from './entities/release.entity';
 import { TaskEntity } from './entities/task.entity';
 import { BoardColumnEntity } from './entities/board-column.entity';
+import { ProjectMemberEntity } from './entities/project-member.entity';
 import { TaskCommentEntity } from './entities/task-comment.entity';
 import { ProjectDocumentEntity } from './entities/project-document.entity';
 import { PROJECT_POLICY, ProjectsService } from './projects.service';
@@ -57,6 +62,10 @@ import {
   BoardColumnsService,
 } from './board-columns.service';
 import {
+  PROJECT_MEMBER_POLICY,
+  ProjectMembersService,
+} from './project-members.service';
+import {
   TASK_COMMENT_POLICY,
   TaskCommentsService,
 } from './task-comments.service';
@@ -76,6 +85,7 @@ import {
       ReleaseEntity,
       TaskEntity,
       BoardColumnEntity,
+      ProjectMemberEntity,
       TaskCommentEntity,
       ProjectDocumentEntity,
     ]),
@@ -139,6 +149,13 @@ import {
       updateDto: UpdateBoardColumnDto,
     }),
     createCrudController({
+      path: 'project-members',
+      policy: PROJECT_MEMBER_POLICY,
+      service: ProjectMembersService,
+      createDto: CreateProjectMemberDto,
+      updateDto: UpdateProjectMemberDto,
+    }),
+    createCrudController({
       path: 'task-comments',
       policy: TASK_COMMENT_POLICY,
       service: TaskCommentsService,
@@ -164,6 +181,7 @@ import {
     ReleasesService,
     TasksService,
     BoardColumnsService,
+    ProjectMembersService,
     TaskCommentsService,
     ProjectDocumentsService,
     GithubService,

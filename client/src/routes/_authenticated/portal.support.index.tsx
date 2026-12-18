@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, MessageCircle, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +17,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/erp/data-page";
+import { SupportChat } from "@/components/support/support-chat";
 import { FilterChips, PortalEmpty, PortalListSkeleton } from "@/components/erp/portal-kit";
 import { createRecord } from "@/features/records";
 import { isOpenTicket, portalClientQuery, portalTicketsQuery } from "@/features/portal";
@@ -41,6 +42,7 @@ function PortalSupport() {
   });
 
   const [open, setOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [subject, setSubject] = useState("");
   const [priority, setPriority] = useState("medium");
   const [description, setDescription] = useState("");
@@ -73,11 +75,30 @@ function PortalSupport() {
           <h1 className="font-display text-2xl font-semibold tracking-tight">Support</h1>
           <p className="text-sm text-muted-foreground">Raise and track requests with our team.</p>
         </div>
-        <Button size="sm" disabled={!client} onClick={() => setOpen(true)}>
-          <Plus className="mr-1 h-4 w-4" />
-          New request
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => setChatOpen((v) => !v)}>
+            <MessageCircle className="mr-1 h-4 w-4" />
+            Ask assistant
+          </Button>
+          <Button size="sm" disabled={!client} onClick={() => setOpen(true)}>
+            <Plus className="mr-1 h-4 w-4" />
+            New request
+          </Button>
+        </div>
       </div>
+
+      {chatOpen && (
+        <Card>
+          <CardContent className="p-4">
+            <SupportChat
+              onRaiseTicket={() => {
+                setChatOpen(false);
+                if (client) setOpen(true);
+              }}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       {all.length > 0 && (
         <FilterChips

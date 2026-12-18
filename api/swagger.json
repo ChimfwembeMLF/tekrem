@@ -2518,6 +2518,132 @@
         ]
       }
     },
+    "/api/v1/project-members": {
+      "get": {
+        "operationId": "ProjectMembersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Page of records: { data, meta } (api-conventions.md)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-members"
+        ]
+      },
+      "post": {
+        "operationId": "ProjectMembersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-members"
+        ]
+      }
+    },
+    "/api/v1/project-members/{id}": {
+      "get": {
+        "operationId": "ProjectMembersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One record; 404 if missing or not visible"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-members"
+        ]
+      },
+      "patch": {
+        "operationId": "ProjectMembersController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-members"
+        ]
+      },
+      "delete": {
+        "operationId": "ProjectMembersController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "project-members"
+        ]
+      }
+    },
     "/api/v1/task-comments": {
       "get": {
         "operationId": "TaskCommentsController_list",
@@ -5986,6 +6112,31 @@
         ]
       }
     },
+    "/api/v1/support/public/chat": {
+      "post": {
+        "operationId": "SupportPublicController_chat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Chat with the support assistant (embed widget / portal).",
+        "tags": [
+          "support"
+        ]
+      }
+    },
     "/api/v1/support/public/assist": {
       "post": {
         "operationId": "SupportPublicController_assist",
@@ -6056,6 +6207,31 @@
           }
         },
         "summary": "Look up a ticket status by reference + email (embed widget).",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/api/v1/support-tickets/assist": {
+      "post": {
+        "operationId": "SupportAiController_assist",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistTicketDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "summary": "Summarise a ticket, draft a reply and recommend triage (AI, staff).",
         "tags": [
           "support"
         ]
@@ -7571,6 +7747,28 @@
         "responses": {
           "200": {
             "description": "The refreshed settings status after applying the patch."
+          },
+          "403": {
+            "description": "Requires admin access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/ai/verify": {
+      "get": {
+        "operationId": "IntegrationsController_verifyAi",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Whether the AI key works, the models it can access, and any rate-limit headers."
           },
           "403": {
             "description": "Requires admin access"
@@ -9131,6 +9329,74 @@
           "color": {
             "type": "string",
             "description": "CSS color for the column dot, e.g. #10b981."
+          }
+        }
+      },
+      "CreateProjectMemberDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "developer",
+              "designer",
+              "reviewer",
+              "qa",
+              "member"
+            ]
+          },
+          "allocationPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "userId"
+        ]
+      },
+      "UpdateProjectMemberDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "developer",
+              "designer",
+              "reviewer",
+              "qa",
+              "member"
+            ]
+          },
+          "allocationPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "notes": {
+            "type": "string"
           }
         }
       },
@@ -10728,6 +10994,39 @@
           }
         }
       },
+      "ChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ]
+      },
+      "SupportChatDto": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageDto"
+            }
+          }
+        },
+        "required": [
+          "messages"
+        ]
+      },
       "AssistSupportDto": {
         "type": "object",
         "properties": {
@@ -10793,6 +11092,32 @@
         "required": [
           "reference",
           "email"
+        ]
+      },
+      "AssistTicketDto": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ]
+          }
+        },
+        "required": [
+          "subject"
         ]
       },
       "CreateSupportTicketDto": {

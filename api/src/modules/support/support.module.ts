@@ -13,12 +13,14 @@ import {
   SUPPORT_TICKET_POLICY,
   SupportTicketsService,
 } from './support-tickets.service';
+import { SupportAiController } from './support-ai.controller';
 import { SupportPublicController } from './support-public.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([SupportTicketEntity]), AiModule, MailModule],
   controllers: [
     SupportPublicController,
+    SupportAiController,
     createCrudController({
       path: 'support-tickets',
       policy: SUPPORT_TICKET_POLICY,
