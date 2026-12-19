@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DataPage, refName } from "@/components/erp/data-page";
 import { shortDate } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/app/printing")({
+export const Route = createFileRoute("/_authenticated/app/printing/")({
   head: () => ({
     meta: [
       { title: "Print Runs — Tekrem" },

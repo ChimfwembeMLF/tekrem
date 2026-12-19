@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
 import { shortDate } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/app/design")({
+export const Route = createFileRoute("/_authenticated/app/design/")({
   head: () => ({
     meta: [
       { title: "Design Workflow — Tekrem" },

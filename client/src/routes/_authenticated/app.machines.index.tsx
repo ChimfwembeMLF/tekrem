@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
 import { shortDate } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/app/machines")({
+export const Route = createFileRoute("/_authenticated/app/machines/")({
   head: () => ({
     meta: [
       { title: "Machines — Tekrem" },

@@ -23,47 +23,50 @@ import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-passw
 import { Route as AuthVerifyRouteImport } from './routes/auth.verify'
 import { Route as EmbedSupportRouteImport } from './routes/embed.support'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
-import { Route as AuthenticatedAppAssetsRouteImport } from './routes/_authenticated/app.assets'
-import { Route as AuthenticatedAppDesignRouteImport } from './routes/_authenticated/app.design'
-import { Route as AuthenticatedAppHrRouteImport } from './routes/_authenticated/app.hr'
-import { Route as AuthenticatedAppLeadsRouteImport } from './routes/_authenticated/app.leads'
-import { Route as AuthenticatedAppMachinesRouteImport } from './routes/_authenticated/app.machines'
 import { Route as AuthenticatedAppNotificationsRouteImport } from './routes/_authenticated/app.notifications'
 import { Route as AuthenticatedAppPayrollSetupRouteImport } from './routes/_authenticated/app.payroll-setup'
-import { Route as AuthenticatedAppPrintingRouteImport } from './routes/_authenticated/app.printing'
-import { Route as AuthenticatedAppProductionRouteImport } from './routes/_authenticated/app.production'
 import { Route as AuthenticatedAppReportsRouteImport } from './routes/_authenticated/app.reports'
 import { Route as AuthenticatedAppRolesRouteImport } from './routes/_authenticated/app.roles'
 import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
-import { Route as AuthenticatedAppSuppliersRouteImport } from './routes/_authenticated/app.suppliers'
-import { Route as AuthenticatedAppSupportRouteImport } from './routes/_authenticated/app.support'
 import { Route as AuthenticatedAppTimeRouteImport } from './routes/_authenticated/app.time'
-import { Route as AuthenticatedAppUsersRouteImport } from './routes/_authenticated/app.users'
 import { Route as AuthenticatedAppWorkloadRouteImport } from './routes/_authenticated/app.workload'
 import { Route as AuthenticatedPortalIndexRouteImport } from './routes/_authenticated/portal.index'
 import { Route as AuthenticatedPortalProfileRouteImport } from './routes/_authenticated/portal.profile'
+import { Route as AuthenticatedAppAssetsIndexRouteImport } from './routes/_authenticated/app.assets.index'
 import { Route as AuthenticatedAppAssetsIdRouteImport } from './routes/_authenticated/app.assets.$id'
 import { Route as AuthenticatedAppClientsIndexRouteImport } from './routes/_authenticated/app.clients.index'
 import { Route as AuthenticatedAppClientsIdRouteImport } from './routes/_authenticated/app.clients.$id'
+import { Route as AuthenticatedAppDesignIndexRouteImport } from './routes/_authenticated/app.design.index'
 import { Route as AuthenticatedAppDesignIdRouteImport } from './routes/_authenticated/app.design.$id'
 import { Route as AuthenticatedAppFinanceIndexRouteImport } from './routes/_authenticated/app.finance.index'
 import { Route as AuthenticatedAppFinanceBankRouteImport } from './routes/_authenticated/app.finance.bank'
+import { Route as AuthenticatedAppHrIndexRouteImport } from './routes/_authenticated/app.hr.index'
+import { Route as AuthenticatedAppHrIdRouteImport } from './routes/_authenticated/app.hr.$id'
 import { Route as AuthenticatedAppInventoryIndexRouteImport } from './routes/_authenticated/app.inventory.index'
 import { Route as AuthenticatedAppInventoryIdRouteImport } from './routes/_authenticated/app.inventory.$id'
+import { Route as AuthenticatedAppLeadsIndexRouteImport } from './routes/_authenticated/app.leads.index'
 import { Route as AuthenticatedAppLeadsIdRouteImport } from './routes/_authenticated/app.leads.$id'
+import { Route as AuthenticatedAppMachinesIndexRouteImport } from './routes/_authenticated/app.machines.index'
 import { Route as AuthenticatedAppMachinesIdRouteImport } from './routes/_authenticated/app.machines.$id'
+import { Route as AuthenticatedAppPayrollIdRouteImport } from './routes/_authenticated/app.payroll.$id'
+import { Route as AuthenticatedAppPrintingIndexRouteImport } from './routes/_authenticated/app.printing.index'
 import { Route as AuthenticatedAppPrintingIdRouteImport } from './routes/_authenticated/app.printing.$id'
 import { Route as AuthenticatedAppProcurementIndexRouteImport } from './routes/_authenticated/app.procurement.index'
 import { Route as AuthenticatedAppProcurementIdRouteImport } from './routes/_authenticated/app.procurement.$id'
+import { Route as AuthenticatedAppProductionIndexRouteImport } from './routes/_authenticated/app.production.index'
 import { Route as AuthenticatedAppProductionIdRouteImport } from './routes/_authenticated/app.production.$id'
 import { Route as AuthenticatedAppProjectsIndexRouteImport } from './routes/_authenticated/app.projects.index'
 import { Route as AuthenticatedAppProjectsIdRouteImport } from './routes/_authenticated/app.projects.$id'
 import { Route as AuthenticatedAppQuotationsIndexRouteImport } from './routes/_authenticated/app.quotations.index'
 import { Route as AuthenticatedAppQuotationsIdRouteImport } from './routes/_authenticated/app.quotations.$id'
+import { Route as AuthenticatedAppSuppliersIndexRouteImport } from './routes/_authenticated/app.suppliers.index'
 import { Route as AuthenticatedAppSuppliersIdRouteImport } from './routes/_authenticated/app.suppliers.$id'
+import { Route as AuthenticatedAppSupportIndexRouteImport } from './routes/_authenticated/app.support.index'
 import { Route as AuthenticatedAppSupportIdRouteImport } from './routes/_authenticated/app.support.$id'
 import { Route as AuthenticatedAppTasksIndexRouteImport } from './routes/_authenticated/app.tasks.index'
 import { Route as AuthenticatedAppTasksIdRouteImport } from './routes/_authenticated/app.tasks.$id'
+import { Route as AuthenticatedAppUsersIndexRouteImport } from './routes/_authenticated/app.users.index'
+import { Route as AuthenticatedAppUsersIdRouteImport } from './routes/_authenticated/app.users.$id'
 import { Route as AuthenticatedPortalInvoicesIndexRouteImport } from './routes/_authenticated/portal.invoices.index'
 import { Route as AuthenticatedPortalInvoicesIdRouteImport } from './routes/_authenticated/portal.invoices.$id'
 import { Route as AuthenticatedPortalProjectsIndexRouteImport } from './routes/_authenticated/portal.projects.index'
@@ -72,7 +75,9 @@ import { Route as AuthenticatedPortalQuotesIndexRouteImport } from './routes/_au
 import { Route as AuthenticatedPortalQuotesIdRouteImport } from './routes/_authenticated/portal.quotes.$id'
 import { Route as AuthenticatedPortalSupportIndexRouteImport } from './routes/_authenticated/portal.support.index'
 import { Route as AuthenticatedPortalSupportIdRouteImport } from './routes/_authenticated/portal.support.$id'
+import { Route as AuthenticatedAppFinanceExpensesIdRouteImport } from './routes/_authenticated/app.finance.expenses.$id'
 import { Route as AuthenticatedAppFinanceInvoicesIdRouteImport } from './routes/_authenticated/app.finance.invoices.$id'
+import { Route as AuthenticatedAppFinancePaymentsIdRouteImport } from './routes/_authenticated/app.finance.payments.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -143,32 +148,6 @@ const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AuthenticatedAppAssetsRoute = AuthenticatedAppAssetsRouteImport.update({
-  id: '/assets',
-  path: '/assets',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppDesignRoute = AuthenticatedAppDesignRouteImport.update({
-  id: '/design',
-  path: '/design',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppHrRoute = AuthenticatedAppHrRouteImport.update({
-  id: '/hr',
-  path: '/hr',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppLeadsRoute = AuthenticatedAppLeadsRouteImport.update({
-  id: '/leads',
-  path: '/leads',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppMachinesRoute =
-  AuthenticatedAppMachinesRouteImport.update({
-    id: '/machines',
-    path: '/machines',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
 const AuthenticatedAppNotificationsRoute =
   AuthenticatedAppNotificationsRouteImport.update({
     id: '/notifications',
@@ -179,18 +158,6 @@ const AuthenticatedAppPayrollSetupRoute =
   AuthenticatedAppPayrollSetupRouteImport.update({
     id: '/payroll-setup',
     path: '/payroll-setup',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppPrintingRoute =
-  AuthenticatedAppPrintingRouteImport.update({
-    id: '/printing',
-    path: '/printing',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppProductionRoute =
-  AuthenticatedAppProductionRouteImport.update({
-    id: '/production',
-    path: '/production',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppReportsRoute = AuthenticatedAppReportsRouteImport.update({
@@ -209,25 +176,9 @@ const AuthenticatedAppSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
-const AuthenticatedAppSuppliersRoute =
-  AuthenticatedAppSuppliersRouteImport.update({
-    id: '/suppliers',
-    path: '/suppliers',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppSupportRoute = AuthenticatedAppSupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
 const AuthenticatedAppTimeRoute = AuthenticatedAppTimeRouteImport.update({
   id: '/time',
   path: '/time',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
-const AuthenticatedAppUsersRoute = AuthenticatedAppUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppWorkloadRoute =
@@ -248,11 +199,17 @@ const AuthenticatedPortalProfileRoute =
     path: '/profile',
     getParentRoute: () => AuthenticatedPortalRoute,
   } as any)
+const AuthenticatedAppAssetsIndexRoute =
+  AuthenticatedAppAssetsIndexRouteImport.update({
+    id: '/assets/',
+    path: '/assets/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppAssetsIdRoute =
   AuthenticatedAppAssetsIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAppAssetsRoute,
+    id: '/assets/$id',
+    path: '/assets/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppClientsIndexRoute =
   AuthenticatedAppClientsIndexRouteImport.update({
@@ -266,11 +223,17 @@ const AuthenticatedAppClientsIdRoute =
     path: '/clients/$id',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppDesignIndexRoute =
+  AuthenticatedAppDesignIndexRouteImport.update({
+    id: '/design/',
+    path: '/design/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppDesignIdRoute =
   AuthenticatedAppDesignIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAppDesignRoute,
+    id: '/design/$id',
+    path: '/design/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppFinanceIndexRoute =
   AuthenticatedAppFinanceIndexRouteImport.update({
@@ -284,6 +247,16 @@ const AuthenticatedAppFinanceBankRoute =
     path: '/finance/bank',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppHrIndexRoute = AuthenticatedAppHrIndexRouteImport.update({
+  id: '/hr/',
+  path: '/hr/',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppHrIdRoute = AuthenticatedAppHrIdRouteImport.update({
+  id: '/hr/$id',
+  path: '/hr/$id',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppInventoryIndexRoute =
   AuthenticatedAppInventoryIndexRouteImport.update({
     id: '/inventory/',
@@ -296,22 +269,46 @@ const AuthenticatedAppInventoryIdRoute =
     path: '/inventory/$id',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppLeadsIndexRoute =
+  AuthenticatedAppLeadsIndexRouteImport.update({
+    id: '/leads/',
+    path: '/leads/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppLeadsIdRoute = AuthenticatedAppLeadsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedAppLeadsRoute,
+  id: '/leads/$id',
+  path: '/leads/$id',
+  getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppMachinesIndexRoute =
+  AuthenticatedAppMachinesIndexRouteImport.update({
+    id: '/machines/',
+    path: '/machines/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppMachinesIdRoute =
   AuthenticatedAppMachinesIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAppMachinesRoute,
+    id: '/machines/$id',
+    path: '/machines/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppPayrollIdRoute =
+  AuthenticatedAppPayrollIdRouteImport.update({
+    id: '/payroll/$id',
+    path: '/payroll/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppPrintingIndexRoute =
+  AuthenticatedAppPrintingIndexRouteImport.update({
+    id: '/printing/',
+    path: '/printing/',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppPrintingIdRoute =
   AuthenticatedAppPrintingIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAppPrintingRoute,
+    id: '/printing/$id',
+    path: '/printing/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppProcurementIndexRoute =
   AuthenticatedAppProcurementIndexRouteImport.update({
@@ -325,11 +322,17 @@ const AuthenticatedAppProcurementIdRoute =
     path: '/procurement/$id',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppProductionIndexRoute =
+  AuthenticatedAppProductionIndexRouteImport.update({
+    id: '/production/',
+    path: '/production/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppProductionIdRoute =
   AuthenticatedAppProductionIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAppProductionRoute,
+    id: '/production/$id',
+    path: '/production/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppProjectsIndexRoute =
   AuthenticatedAppProjectsIndexRouteImport.update({
@@ -355,17 +358,29 @@ const AuthenticatedAppQuotationsIdRoute =
     path: '/quotations/$id',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppSuppliersIndexRoute =
+  AuthenticatedAppSuppliersIndexRouteImport.update({
+    id: '/suppliers/',
+    path: '/suppliers/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppSuppliersIdRoute =
   AuthenticatedAppSuppliersIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAppSuppliersRoute,
+    id: '/suppliers/$id',
+    path: '/suppliers/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppSupportIndexRoute =
+  AuthenticatedAppSupportIndexRouteImport.update({
+    id: '/support/',
+    path: '/support/',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppSupportIdRoute =
   AuthenticatedAppSupportIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAppSupportRoute,
+    id: '/support/$id',
+    path: '/support/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppTasksIndexRoute =
   AuthenticatedAppTasksIndexRouteImport.update({
@@ -376,6 +391,17 @@ const AuthenticatedAppTasksIndexRoute =
 const AuthenticatedAppTasksIdRoute = AuthenticatedAppTasksIdRouteImport.update({
   id: '/tasks/$id',
   path: '/tasks/$id',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppUsersIndexRoute =
+  AuthenticatedAppUsersIndexRouteImport.update({
+    id: '/users/',
+    path: '/users/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppUsersIdRoute = AuthenticatedAppUsersIdRouteImport.update({
+  id: '/users/$id',
+  path: '/users/$id',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedPortalInvoicesIndexRoute =
@@ -426,10 +452,22 @@ const AuthenticatedPortalSupportIdRoute =
     path: '/support/$id',
     getParentRoute: () => AuthenticatedPortalRoute,
   } as any)
+const AuthenticatedAppFinanceExpensesIdRoute =
+  AuthenticatedAppFinanceExpensesIdRouteImport.update({
+    id: '/finance/expenses/$id',
+    path: '/finance/expenses/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppFinanceInvoicesIdRoute =
   AuthenticatedAppFinanceInvoicesIdRouteImport.update({
     id: '/finance/invoices/$id',
     path: '/finance/invoices/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppFinancePaymentsIdRoute =
+  AuthenticatedAppFinancePaymentsIdRouteImport.update({
+    id: '/finance/payments/$id',
+    path: '/finance/payments/$id',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 
@@ -446,22 +484,12 @@ export interface FileRoutesByFullPath {
   '/auth/verify': typeof AuthVerifyRoute
   '/embed/support': typeof EmbedSupportRoute
   '/auth/': typeof AuthIndexRoute
-  '/app/assets': typeof AuthenticatedAppAssetsRouteWithChildren
-  '/app/design': typeof AuthenticatedAppDesignRouteWithChildren
-  '/app/hr': typeof AuthenticatedAppHrRoute
-  '/app/leads': typeof AuthenticatedAppLeadsRouteWithChildren
-  '/app/machines': typeof AuthenticatedAppMachinesRouteWithChildren
   '/app/notifications': typeof AuthenticatedAppNotificationsRoute
   '/app/payroll-setup': typeof AuthenticatedAppPayrollSetupRoute
-  '/app/printing': typeof AuthenticatedAppPrintingRouteWithChildren
-  '/app/production': typeof AuthenticatedAppProductionRouteWithChildren
   '/app/reports': typeof AuthenticatedAppReportsRoute
   '/app/roles': typeof AuthenticatedAppRolesRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
-  '/app/suppliers': typeof AuthenticatedAppSuppliersRouteWithChildren
-  '/app/support': typeof AuthenticatedAppSupportRouteWithChildren
   '/app/time': typeof AuthenticatedAppTimeRoute
-  '/app/users': typeof AuthenticatedAppUsersRoute
   '/app/workload': typeof AuthenticatedAppWorkloadRoute
   '/portal/profile': typeof AuthenticatedPortalProfileRoute
   '/app/': typeof AuthenticatedAppIndexRoute
@@ -470,9 +498,11 @@ export interface FileRoutesByFullPath {
   '/app/clients/$id': typeof AuthenticatedAppClientsIdRoute
   '/app/design/$id': typeof AuthenticatedAppDesignIdRoute
   '/app/finance/bank': typeof AuthenticatedAppFinanceBankRoute
+  '/app/hr/$id': typeof AuthenticatedAppHrIdRoute
   '/app/inventory/$id': typeof AuthenticatedAppInventoryIdRoute
   '/app/leads/$id': typeof AuthenticatedAppLeadsIdRoute
   '/app/machines/$id': typeof AuthenticatedAppMachinesIdRoute
+  '/app/payroll/$id': typeof AuthenticatedAppPayrollIdRoute
   '/app/printing/$id': typeof AuthenticatedAppPrintingIdRoute
   '/app/procurement/$id': typeof AuthenticatedAppProcurementIdRoute
   '/app/production/$id': typeof AuthenticatedAppProductionIdRoute
@@ -481,22 +511,35 @@ export interface FileRoutesByFullPath {
   '/app/suppliers/$id': typeof AuthenticatedAppSuppliersIdRoute
   '/app/support/$id': typeof AuthenticatedAppSupportIdRoute
   '/app/tasks/$id': typeof AuthenticatedAppTasksIdRoute
+  '/app/users/$id': typeof AuthenticatedAppUsersIdRoute
   '/portal/invoices/$id': typeof AuthenticatedPortalInvoicesIdRoute
   '/portal/projects/$id': typeof AuthenticatedPortalProjectsIdRoute
   '/portal/quotes/$id': typeof AuthenticatedPortalQuotesIdRoute
   '/portal/support/$id': typeof AuthenticatedPortalSupportIdRoute
+  '/app/assets/': typeof AuthenticatedAppAssetsIndexRoute
   '/app/clients/': typeof AuthenticatedAppClientsIndexRoute
+  '/app/design/': typeof AuthenticatedAppDesignIndexRoute
   '/app/finance/': typeof AuthenticatedAppFinanceIndexRoute
+  '/app/hr/': typeof AuthenticatedAppHrIndexRoute
   '/app/inventory/': typeof AuthenticatedAppInventoryIndexRoute
+  '/app/leads/': typeof AuthenticatedAppLeadsIndexRoute
+  '/app/machines/': typeof AuthenticatedAppMachinesIndexRoute
+  '/app/printing/': typeof AuthenticatedAppPrintingIndexRoute
   '/app/procurement/': typeof AuthenticatedAppProcurementIndexRoute
+  '/app/production/': typeof AuthenticatedAppProductionIndexRoute
   '/app/projects/': typeof AuthenticatedAppProjectsIndexRoute
   '/app/quotations/': typeof AuthenticatedAppQuotationsIndexRoute
+  '/app/suppliers/': typeof AuthenticatedAppSuppliersIndexRoute
+  '/app/support/': typeof AuthenticatedAppSupportIndexRoute
   '/app/tasks/': typeof AuthenticatedAppTasksIndexRoute
+  '/app/users/': typeof AuthenticatedAppUsersIndexRoute
   '/portal/invoices/': typeof AuthenticatedPortalInvoicesIndexRoute
   '/portal/projects/': typeof AuthenticatedPortalProjectsIndexRoute
   '/portal/quotes/': typeof AuthenticatedPortalQuotesIndexRoute
   '/portal/support/': typeof AuthenticatedPortalSupportIndexRoute
+  '/app/finance/expenses/$id': typeof AuthenticatedAppFinanceExpensesIdRoute
   '/app/finance/invoices/$id': typeof AuthenticatedAppFinanceInvoicesIdRoute
+  '/app/finance/payments/$id': typeof AuthenticatedAppFinancePaymentsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -508,22 +551,12 @@ export interface FileRoutesByTo {
   '/auth/verify': typeof AuthVerifyRoute
   '/embed/support': typeof EmbedSupportRoute
   '/auth': typeof AuthIndexRoute
-  '/app/assets': typeof AuthenticatedAppAssetsRouteWithChildren
-  '/app/design': typeof AuthenticatedAppDesignRouteWithChildren
-  '/app/hr': typeof AuthenticatedAppHrRoute
-  '/app/leads': typeof AuthenticatedAppLeadsRouteWithChildren
-  '/app/machines': typeof AuthenticatedAppMachinesRouteWithChildren
   '/app/notifications': typeof AuthenticatedAppNotificationsRoute
   '/app/payroll-setup': typeof AuthenticatedAppPayrollSetupRoute
-  '/app/printing': typeof AuthenticatedAppPrintingRouteWithChildren
-  '/app/production': typeof AuthenticatedAppProductionRouteWithChildren
   '/app/reports': typeof AuthenticatedAppReportsRoute
   '/app/roles': typeof AuthenticatedAppRolesRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
-  '/app/suppliers': typeof AuthenticatedAppSuppliersRouteWithChildren
-  '/app/support': typeof AuthenticatedAppSupportRouteWithChildren
   '/app/time': typeof AuthenticatedAppTimeRoute
-  '/app/users': typeof AuthenticatedAppUsersRoute
   '/app/workload': typeof AuthenticatedAppWorkloadRoute
   '/portal/profile': typeof AuthenticatedPortalProfileRoute
   '/app': typeof AuthenticatedAppIndexRoute
@@ -532,9 +565,11 @@ export interface FileRoutesByTo {
   '/app/clients/$id': typeof AuthenticatedAppClientsIdRoute
   '/app/design/$id': typeof AuthenticatedAppDesignIdRoute
   '/app/finance/bank': typeof AuthenticatedAppFinanceBankRoute
+  '/app/hr/$id': typeof AuthenticatedAppHrIdRoute
   '/app/inventory/$id': typeof AuthenticatedAppInventoryIdRoute
   '/app/leads/$id': typeof AuthenticatedAppLeadsIdRoute
   '/app/machines/$id': typeof AuthenticatedAppMachinesIdRoute
+  '/app/payroll/$id': typeof AuthenticatedAppPayrollIdRoute
   '/app/printing/$id': typeof AuthenticatedAppPrintingIdRoute
   '/app/procurement/$id': typeof AuthenticatedAppProcurementIdRoute
   '/app/production/$id': typeof AuthenticatedAppProductionIdRoute
@@ -543,22 +578,35 @@ export interface FileRoutesByTo {
   '/app/suppliers/$id': typeof AuthenticatedAppSuppliersIdRoute
   '/app/support/$id': typeof AuthenticatedAppSupportIdRoute
   '/app/tasks/$id': typeof AuthenticatedAppTasksIdRoute
+  '/app/users/$id': typeof AuthenticatedAppUsersIdRoute
   '/portal/invoices/$id': typeof AuthenticatedPortalInvoicesIdRoute
   '/portal/projects/$id': typeof AuthenticatedPortalProjectsIdRoute
   '/portal/quotes/$id': typeof AuthenticatedPortalQuotesIdRoute
   '/portal/support/$id': typeof AuthenticatedPortalSupportIdRoute
+  '/app/assets': typeof AuthenticatedAppAssetsIndexRoute
   '/app/clients': typeof AuthenticatedAppClientsIndexRoute
+  '/app/design': typeof AuthenticatedAppDesignIndexRoute
   '/app/finance': typeof AuthenticatedAppFinanceIndexRoute
+  '/app/hr': typeof AuthenticatedAppHrIndexRoute
   '/app/inventory': typeof AuthenticatedAppInventoryIndexRoute
+  '/app/leads': typeof AuthenticatedAppLeadsIndexRoute
+  '/app/machines': typeof AuthenticatedAppMachinesIndexRoute
+  '/app/printing': typeof AuthenticatedAppPrintingIndexRoute
   '/app/procurement': typeof AuthenticatedAppProcurementIndexRoute
+  '/app/production': typeof AuthenticatedAppProductionIndexRoute
   '/app/projects': typeof AuthenticatedAppProjectsIndexRoute
   '/app/quotations': typeof AuthenticatedAppQuotationsIndexRoute
+  '/app/suppliers': typeof AuthenticatedAppSuppliersIndexRoute
+  '/app/support': typeof AuthenticatedAppSupportIndexRoute
   '/app/tasks': typeof AuthenticatedAppTasksIndexRoute
+  '/app/users': typeof AuthenticatedAppUsersIndexRoute
   '/portal/invoices': typeof AuthenticatedPortalInvoicesIndexRoute
   '/portal/projects': typeof AuthenticatedPortalProjectsIndexRoute
   '/portal/quotes': typeof AuthenticatedPortalQuotesIndexRoute
   '/portal/support': typeof AuthenticatedPortalSupportIndexRoute
+  '/app/finance/expenses/$id': typeof AuthenticatedAppFinanceExpensesIdRoute
   '/app/finance/invoices/$id': typeof AuthenticatedAppFinanceInvoicesIdRoute
+  '/app/finance/payments/$id': typeof AuthenticatedAppFinancePaymentsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -575,22 +623,12 @@ export interface FileRoutesById {
   '/auth/verify': typeof AuthVerifyRoute
   '/embed/support': typeof EmbedSupportRoute
   '/auth/': typeof AuthIndexRoute
-  '/_authenticated/app/assets': typeof AuthenticatedAppAssetsRouteWithChildren
-  '/_authenticated/app/design': typeof AuthenticatedAppDesignRouteWithChildren
-  '/_authenticated/app/hr': typeof AuthenticatedAppHrRoute
-  '/_authenticated/app/leads': typeof AuthenticatedAppLeadsRouteWithChildren
-  '/_authenticated/app/machines': typeof AuthenticatedAppMachinesRouteWithChildren
   '/_authenticated/app/notifications': typeof AuthenticatedAppNotificationsRoute
   '/_authenticated/app/payroll-setup': typeof AuthenticatedAppPayrollSetupRoute
-  '/_authenticated/app/printing': typeof AuthenticatedAppPrintingRouteWithChildren
-  '/_authenticated/app/production': typeof AuthenticatedAppProductionRouteWithChildren
   '/_authenticated/app/reports': typeof AuthenticatedAppReportsRoute
   '/_authenticated/app/roles': typeof AuthenticatedAppRolesRoute
   '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
-  '/_authenticated/app/suppliers': typeof AuthenticatedAppSuppliersRouteWithChildren
-  '/_authenticated/app/support': typeof AuthenticatedAppSupportRouteWithChildren
   '/_authenticated/app/time': typeof AuthenticatedAppTimeRoute
-  '/_authenticated/app/users': typeof AuthenticatedAppUsersRoute
   '/_authenticated/app/workload': typeof AuthenticatedAppWorkloadRoute
   '/_authenticated/portal/profile': typeof AuthenticatedPortalProfileRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
@@ -599,9 +637,11 @@ export interface FileRoutesById {
   '/_authenticated/app/clients/$id': typeof AuthenticatedAppClientsIdRoute
   '/_authenticated/app/design/$id': typeof AuthenticatedAppDesignIdRoute
   '/_authenticated/app/finance/bank': typeof AuthenticatedAppFinanceBankRoute
+  '/_authenticated/app/hr/$id': typeof AuthenticatedAppHrIdRoute
   '/_authenticated/app/inventory/$id': typeof AuthenticatedAppInventoryIdRoute
   '/_authenticated/app/leads/$id': typeof AuthenticatedAppLeadsIdRoute
   '/_authenticated/app/machines/$id': typeof AuthenticatedAppMachinesIdRoute
+  '/_authenticated/app/payroll/$id': typeof AuthenticatedAppPayrollIdRoute
   '/_authenticated/app/printing/$id': typeof AuthenticatedAppPrintingIdRoute
   '/_authenticated/app/procurement/$id': typeof AuthenticatedAppProcurementIdRoute
   '/_authenticated/app/production/$id': typeof AuthenticatedAppProductionIdRoute
@@ -610,22 +650,35 @@ export interface FileRoutesById {
   '/_authenticated/app/suppliers/$id': typeof AuthenticatedAppSuppliersIdRoute
   '/_authenticated/app/support/$id': typeof AuthenticatedAppSupportIdRoute
   '/_authenticated/app/tasks/$id': typeof AuthenticatedAppTasksIdRoute
+  '/_authenticated/app/users/$id': typeof AuthenticatedAppUsersIdRoute
   '/_authenticated/portal/invoices/$id': typeof AuthenticatedPortalInvoicesIdRoute
   '/_authenticated/portal/projects/$id': typeof AuthenticatedPortalProjectsIdRoute
   '/_authenticated/portal/quotes/$id': typeof AuthenticatedPortalQuotesIdRoute
   '/_authenticated/portal/support/$id': typeof AuthenticatedPortalSupportIdRoute
+  '/_authenticated/app/assets/': typeof AuthenticatedAppAssetsIndexRoute
   '/_authenticated/app/clients/': typeof AuthenticatedAppClientsIndexRoute
+  '/_authenticated/app/design/': typeof AuthenticatedAppDesignIndexRoute
   '/_authenticated/app/finance/': typeof AuthenticatedAppFinanceIndexRoute
+  '/_authenticated/app/hr/': typeof AuthenticatedAppHrIndexRoute
   '/_authenticated/app/inventory/': typeof AuthenticatedAppInventoryIndexRoute
+  '/_authenticated/app/leads/': typeof AuthenticatedAppLeadsIndexRoute
+  '/_authenticated/app/machines/': typeof AuthenticatedAppMachinesIndexRoute
+  '/_authenticated/app/printing/': typeof AuthenticatedAppPrintingIndexRoute
   '/_authenticated/app/procurement/': typeof AuthenticatedAppProcurementIndexRoute
+  '/_authenticated/app/production/': typeof AuthenticatedAppProductionIndexRoute
   '/_authenticated/app/projects/': typeof AuthenticatedAppProjectsIndexRoute
   '/_authenticated/app/quotations/': typeof AuthenticatedAppQuotationsIndexRoute
+  '/_authenticated/app/suppliers/': typeof AuthenticatedAppSuppliersIndexRoute
+  '/_authenticated/app/support/': typeof AuthenticatedAppSupportIndexRoute
   '/_authenticated/app/tasks/': typeof AuthenticatedAppTasksIndexRoute
+  '/_authenticated/app/users/': typeof AuthenticatedAppUsersIndexRoute
   '/_authenticated/portal/invoices/': typeof AuthenticatedPortalInvoicesIndexRoute
   '/_authenticated/portal/projects/': typeof AuthenticatedPortalProjectsIndexRoute
   '/_authenticated/portal/quotes/': typeof AuthenticatedPortalQuotesIndexRoute
   '/_authenticated/portal/support/': typeof AuthenticatedPortalSupportIndexRoute
+  '/_authenticated/app/finance/expenses/$id': typeof AuthenticatedAppFinanceExpensesIdRoute
   '/_authenticated/app/finance/invoices/$id': typeof AuthenticatedAppFinanceInvoicesIdRoute
+  '/_authenticated/app/finance/payments/$id': typeof AuthenticatedAppFinancePaymentsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -642,22 +695,12 @@ export interface FileRouteTypes {
     | '/auth/verify'
     | '/embed/support'
     | '/auth/'
-    | '/app/assets'
-    | '/app/design'
-    | '/app/hr'
-    | '/app/leads'
-    | '/app/machines'
     | '/app/notifications'
     | '/app/payroll-setup'
-    | '/app/printing'
-    | '/app/production'
     | '/app/reports'
     | '/app/roles'
     | '/app/settings'
-    | '/app/suppliers'
-    | '/app/support'
     | '/app/time'
-    | '/app/users'
     | '/app/workload'
     | '/portal/profile'
     | '/app/'
@@ -666,9 +709,11 @@ export interface FileRouteTypes {
     | '/app/clients/$id'
     | '/app/design/$id'
     | '/app/finance/bank'
+    | '/app/hr/$id'
     | '/app/inventory/$id'
     | '/app/leads/$id'
     | '/app/machines/$id'
+    | '/app/payroll/$id'
     | '/app/printing/$id'
     | '/app/procurement/$id'
     | '/app/production/$id'
@@ -677,22 +722,35 @@ export interface FileRouteTypes {
     | '/app/suppliers/$id'
     | '/app/support/$id'
     | '/app/tasks/$id'
+    | '/app/users/$id'
     | '/portal/invoices/$id'
     | '/portal/projects/$id'
     | '/portal/quotes/$id'
     | '/portal/support/$id'
+    | '/app/assets/'
     | '/app/clients/'
+    | '/app/design/'
     | '/app/finance/'
+    | '/app/hr/'
     | '/app/inventory/'
+    | '/app/leads/'
+    | '/app/machines/'
+    | '/app/printing/'
     | '/app/procurement/'
+    | '/app/production/'
     | '/app/projects/'
     | '/app/quotations/'
+    | '/app/suppliers/'
+    | '/app/support/'
     | '/app/tasks/'
+    | '/app/users/'
     | '/portal/invoices/'
     | '/portal/projects/'
     | '/portal/quotes/'
     | '/portal/support/'
+    | '/app/finance/expenses/$id'
     | '/app/finance/invoices/$id'
+    | '/app/finance/payments/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -704,22 +762,12 @@ export interface FileRouteTypes {
     | '/auth/verify'
     | '/embed/support'
     | '/auth'
-    | '/app/assets'
-    | '/app/design'
-    | '/app/hr'
-    | '/app/leads'
-    | '/app/machines'
     | '/app/notifications'
     | '/app/payroll-setup'
-    | '/app/printing'
-    | '/app/production'
     | '/app/reports'
     | '/app/roles'
     | '/app/settings'
-    | '/app/suppliers'
-    | '/app/support'
     | '/app/time'
-    | '/app/users'
     | '/app/workload'
     | '/portal/profile'
     | '/app'
@@ -728,9 +776,11 @@ export interface FileRouteTypes {
     | '/app/clients/$id'
     | '/app/design/$id'
     | '/app/finance/bank'
+    | '/app/hr/$id'
     | '/app/inventory/$id'
     | '/app/leads/$id'
     | '/app/machines/$id'
+    | '/app/payroll/$id'
     | '/app/printing/$id'
     | '/app/procurement/$id'
     | '/app/production/$id'
@@ -739,22 +789,35 @@ export interface FileRouteTypes {
     | '/app/suppliers/$id'
     | '/app/support/$id'
     | '/app/tasks/$id'
+    | '/app/users/$id'
     | '/portal/invoices/$id'
     | '/portal/projects/$id'
     | '/portal/quotes/$id'
     | '/portal/support/$id'
+    | '/app/assets'
     | '/app/clients'
+    | '/app/design'
     | '/app/finance'
+    | '/app/hr'
     | '/app/inventory'
+    | '/app/leads'
+    | '/app/machines'
+    | '/app/printing'
     | '/app/procurement'
+    | '/app/production'
     | '/app/projects'
     | '/app/quotations'
+    | '/app/suppliers'
+    | '/app/support'
     | '/app/tasks'
+    | '/app/users'
     | '/portal/invoices'
     | '/portal/projects'
     | '/portal/quotes'
     | '/portal/support'
+    | '/app/finance/expenses/$id'
     | '/app/finance/invoices/$id'
+    | '/app/finance/payments/$id'
   id:
     | '__root__'
     | '/'
@@ -770,22 +833,12 @@ export interface FileRouteTypes {
     | '/auth/verify'
     | '/embed/support'
     | '/auth/'
-    | '/_authenticated/app/assets'
-    | '/_authenticated/app/design'
-    | '/_authenticated/app/hr'
-    | '/_authenticated/app/leads'
-    | '/_authenticated/app/machines'
     | '/_authenticated/app/notifications'
     | '/_authenticated/app/payroll-setup'
-    | '/_authenticated/app/printing'
-    | '/_authenticated/app/production'
     | '/_authenticated/app/reports'
     | '/_authenticated/app/roles'
     | '/_authenticated/app/settings'
-    | '/_authenticated/app/suppliers'
-    | '/_authenticated/app/support'
     | '/_authenticated/app/time'
-    | '/_authenticated/app/users'
     | '/_authenticated/app/workload'
     | '/_authenticated/portal/profile'
     | '/_authenticated/app/'
@@ -794,9 +847,11 @@ export interface FileRouteTypes {
     | '/_authenticated/app/clients/$id'
     | '/_authenticated/app/design/$id'
     | '/_authenticated/app/finance/bank'
+    | '/_authenticated/app/hr/$id'
     | '/_authenticated/app/inventory/$id'
     | '/_authenticated/app/leads/$id'
     | '/_authenticated/app/machines/$id'
+    | '/_authenticated/app/payroll/$id'
     | '/_authenticated/app/printing/$id'
     | '/_authenticated/app/procurement/$id'
     | '/_authenticated/app/production/$id'
@@ -805,22 +860,35 @@ export interface FileRouteTypes {
     | '/_authenticated/app/suppliers/$id'
     | '/_authenticated/app/support/$id'
     | '/_authenticated/app/tasks/$id'
+    | '/_authenticated/app/users/$id'
     | '/_authenticated/portal/invoices/$id'
     | '/_authenticated/portal/projects/$id'
     | '/_authenticated/portal/quotes/$id'
     | '/_authenticated/portal/support/$id'
+    | '/_authenticated/app/assets/'
     | '/_authenticated/app/clients/'
+    | '/_authenticated/app/design/'
     | '/_authenticated/app/finance/'
+    | '/_authenticated/app/hr/'
     | '/_authenticated/app/inventory/'
+    | '/_authenticated/app/leads/'
+    | '/_authenticated/app/machines/'
+    | '/_authenticated/app/printing/'
     | '/_authenticated/app/procurement/'
+    | '/_authenticated/app/production/'
     | '/_authenticated/app/projects/'
     | '/_authenticated/app/quotations/'
+    | '/_authenticated/app/suppliers/'
+    | '/_authenticated/app/support/'
     | '/_authenticated/app/tasks/'
+    | '/_authenticated/app/users/'
     | '/_authenticated/portal/invoices/'
     | '/_authenticated/portal/projects/'
     | '/_authenticated/portal/quotes/'
     | '/_authenticated/portal/support/'
+    | '/_authenticated/app/finance/expenses/$id'
     | '/_authenticated/app/finance/invoices/$id'
+    | '/_authenticated/app/finance/payments/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -933,41 +1001,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/_authenticated/app/assets': {
-      id: '/_authenticated/app/assets'
-      path: '/assets'
-      fullPath: '/app/assets'
-      preLoaderRoute: typeof AuthenticatedAppAssetsRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/design': {
-      id: '/_authenticated/app/design'
-      path: '/design'
-      fullPath: '/app/design'
-      preLoaderRoute: typeof AuthenticatedAppDesignRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/hr': {
-      id: '/_authenticated/app/hr'
-      path: '/hr'
-      fullPath: '/app/hr'
-      preLoaderRoute: typeof AuthenticatedAppHrRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/leads': {
-      id: '/_authenticated/app/leads'
-      path: '/leads'
-      fullPath: '/app/leads'
-      preLoaderRoute: typeof AuthenticatedAppLeadsRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/machines': {
-      id: '/_authenticated/app/machines'
-      path: '/machines'
-      fullPath: '/app/machines'
-      preLoaderRoute: typeof AuthenticatedAppMachinesRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
     '/_authenticated/app/notifications': {
       id: '/_authenticated/app/notifications'
       path: '/notifications'
@@ -980,20 +1013,6 @@ declare module '@tanstack/react-router' {
       path: '/payroll-setup'
       fullPath: '/app/payroll-setup'
       preLoaderRoute: typeof AuthenticatedAppPayrollSetupRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/printing': {
-      id: '/_authenticated/app/printing'
-      path: '/printing'
-      fullPath: '/app/printing'
-      preLoaderRoute: typeof AuthenticatedAppPrintingRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/production': {
-      id: '/_authenticated/app/production'
-      path: '/production'
-      fullPath: '/app/production'
-      preLoaderRoute: typeof AuthenticatedAppProductionRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/reports': {
@@ -1017,32 +1036,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/_authenticated/app/suppliers': {
-      id: '/_authenticated/app/suppliers'
-      path: '/suppliers'
-      fullPath: '/app/suppliers'
-      preLoaderRoute: typeof AuthenticatedAppSuppliersRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/support': {
-      id: '/_authenticated/app/support'
-      path: '/support'
-      fullPath: '/app/support'
-      preLoaderRoute: typeof AuthenticatedAppSupportRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
     '/_authenticated/app/time': {
       id: '/_authenticated/app/time'
       path: '/time'
       fullPath: '/app/time'
       preLoaderRoute: typeof AuthenticatedAppTimeRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/users': {
-      id: '/_authenticated/app/users'
-      path: '/users'
-      fullPath: '/app/users'
-      preLoaderRoute: typeof AuthenticatedAppUsersRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/workload': {
@@ -1066,12 +1064,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPortalProfileRouteImport
       parentRoute: typeof AuthenticatedPortalRoute
     }
+    '/_authenticated/app/assets/': {
+      id: '/_authenticated/app/assets/'
+      path: '/assets'
+      fullPath: '/app/assets/'
+      preLoaderRoute: typeof AuthenticatedAppAssetsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/assets/$id': {
       id: '/_authenticated/app/assets/$id'
-      path: '/$id'
+      path: '/assets/$id'
       fullPath: '/app/assets/$id'
       preLoaderRoute: typeof AuthenticatedAppAssetsIdRouteImport
-      parentRoute: typeof AuthenticatedAppAssetsRoute
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/clients/': {
       id: '/_authenticated/app/clients/'
@@ -1087,12 +1092,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppClientsIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/design/': {
+      id: '/_authenticated/app/design/'
+      path: '/design'
+      fullPath: '/app/design/'
+      preLoaderRoute: typeof AuthenticatedAppDesignIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/design/$id': {
       id: '/_authenticated/app/design/$id'
-      path: '/$id'
+      path: '/design/$id'
       fullPath: '/app/design/$id'
       preLoaderRoute: typeof AuthenticatedAppDesignIdRouteImport
-      parentRoute: typeof AuthenticatedAppDesignRoute
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/finance/': {
       id: '/_authenticated/app/finance/'
@@ -1106,6 +1118,20 @@ declare module '@tanstack/react-router' {
       path: '/finance/bank'
       fullPath: '/app/finance/bank'
       preLoaderRoute: typeof AuthenticatedAppFinanceBankRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/hr/': {
+      id: '/_authenticated/app/hr/'
+      path: '/hr'
+      fullPath: '/app/hr/'
+      preLoaderRoute: typeof AuthenticatedAppHrIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/hr/$id': {
+      id: '/_authenticated/app/hr/$id'
+      path: '/hr/$id'
+      fullPath: '/app/hr/$id'
+      preLoaderRoute: typeof AuthenticatedAppHrIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/inventory/': {
@@ -1122,26 +1148,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppInventoryIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/leads/': {
+      id: '/_authenticated/app/leads/'
+      path: '/leads'
+      fullPath: '/app/leads/'
+      preLoaderRoute: typeof AuthenticatedAppLeadsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/leads/$id': {
       id: '/_authenticated/app/leads/$id'
-      path: '/$id'
+      path: '/leads/$id'
       fullPath: '/app/leads/$id'
       preLoaderRoute: typeof AuthenticatedAppLeadsIdRouteImport
-      parentRoute: typeof AuthenticatedAppLeadsRoute
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/machines/': {
+      id: '/_authenticated/app/machines/'
+      path: '/machines'
+      fullPath: '/app/machines/'
+      preLoaderRoute: typeof AuthenticatedAppMachinesIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/machines/$id': {
       id: '/_authenticated/app/machines/$id'
-      path: '/$id'
+      path: '/machines/$id'
       fullPath: '/app/machines/$id'
       preLoaderRoute: typeof AuthenticatedAppMachinesIdRouteImport
-      parentRoute: typeof AuthenticatedAppMachinesRoute
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/payroll/$id': {
+      id: '/_authenticated/app/payroll/$id'
+      path: '/payroll/$id'
+      fullPath: '/app/payroll/$id'
+      preLoaderRoute: typeof AuthenticatedAppPayrollIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/printing/': {
+      id: '/_authenticated/app/printing/'
+      path: '/printing'
+      fullPath: '/app/printing/'
+      preLoaderRoute: typeof AuthenticatedAppPrintingIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/printing/$id': {
       id: '/_authenticated/app/printing/$id'
-      path: '/$id'
+      path: '/printing/$id'
       fullPath: '/app/printing/$id'
       preLoaderRoute: typeof AuthenticatedAppPrintingIdRouteImport
-      parentRoute: typeof AuthenticatedAppPrintingRoute
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/procurement/': {
       id: '/_authenticated/app/procurement/'
@@ -1157,12 +1211,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppProcurementIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/production/': {
+      id: '/_authenticated/app/production/'
+      path: '/production'
+      fullPath: '/app/production/'
+      preLoaderRoute: typeof AuthenticatedAppProductionIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/production/$id': {
       id: '/_authenticated/app/production/$id'
-      path: '/$id'
+      path: '/production/$id'
       fullPath: '/app/production/$id'
       preLoaderRoute: typeof AuthenticatedAppProductionIdRouteImport
-      parentRoute: typeof AuthenticatedAppProductionRoute
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/projects/': {
       id: '/_authenticated/app/projects/'
@@ -1192,19 +1253,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppQuotationsIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/suppliers/': {
+      id: '/_authenticated/app/suppliers/'
+      path: '/suppliers'
+      fullPath: '/app/suppliers/'
+      preLoaderRoute: typeof AuthenticatedAppSuppliersIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/suppliers/$id': {
       id: '/_authenticated/app/suppliers/$id'
-      path: '/$id'
+      path: '/suppliers/$id'
       fullPath: '/app/suppliers/$id'
       preLoaderRoute: typeof AuthenticatedAppSuppliersIdRouteImport
-      parentRoute: typeof AuthenticatedAppSuppliersRoute
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/support/': {
+      id: '/_authenticated/app/support/'
+      path: '/support'
+      fullPath: '/app/support/'
+      preLoaderRoute: typeof AuthenticatedAppSupportIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/support/$id': {
       id: '/_authenticated/app/support/$id'
-      path: '/$id'
+      path: '/support/$id'
       fullPath: '/app/support/$id'
       preLoaderRoute: typeof AuthenticatedAppSupportIdRouteImport
-      parentRoute: typeof AuthenticatedAppSupportRoute
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/tasks/': {
       id: '/_authenticated/app/tasks/'
@@ -1218,6 +1293,20 @@ declare module '@tanstack/react-router' {
       path: '/tasks/$id'
       fullPath: '/app/tasks/$id'
       preLoaderRoute: typeof AuthenticatedAppTasksIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/users/': {
+      id: '/_authenticated/app/users/'
+      path: '/users'
+      fullPath: '/app/users/'
+      preLoaderRoute: typeof AuthenticatedAppUsersIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/users/$id': {
+      id: '/_authenticated/app/users/$id'
+      path: '/users/$id'
+      fullPath: '/app/users/$id'
+      preLoaderRoute: typeof AuthenticatedAppUsersIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/portal/invoices/': {
@@ -1276,6 +1365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPortalSupportIdRouteImport
       parentRoute: typeof AuthenticatedPortalRoute
     }
+    '/_authenticated/app/finance/expenses/$id': {
+      id: '/_authenticated/app/finance/expenses/$id'
+      path: '/finance/expenses/$id'
+      fullPath: '/app/finance/expenses/$id'
+      preLoaderRoute: typeof AuthenticatedAppFinanceExpensesIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/finance/invoices/$id': {
       id: '/_authenticated/app/finance/invoices/$id'
       path: '/finance/invoices/$id'
@@ -1283,191 +1379,115 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppFinanceInvoicesIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/finance/payments/$id': {
+      id: '/_authenticated/app/finance/payments/$id'
+      path: '/finance/payments/$id'
+      fullPath: '/app/finance/payments/$id'
+      preLoaderRoute: typeof AuthenticatedAppFinancePaymentsIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
-
-interface AuthenticatedAppAssetsRouteChildren {
-  AuthenticatedAppAssetsIdRoute: typeof AuthenticatedAppAssetsIdRoute
-}
-
-const AuthenticatedAppAssetsRouteChildren: AuthenticatedAppAssetsRouteChildren =
-  {
-    AuthenticatedAppAssetsIdRoute: AuthenticatedAppAssetsIdRoute,
-  }
-
-const AuthenticatedAppAssetsRouteWithChildren =
-  AuthenticatedAppAssetsRoute._addFileChildren(
-    AuthenticatedAppAssetsRouteChildren,
-  )
-
-interface AuthenticatedAppDesignRouteChildren {
-  AuthenticatedAppDesignIdRoute: typeof AuthenticatedAppDesignIdRoute
-}
-
-const AuthenticatedAppDesignRouteChildren: AuthenticatedAppDesignRouteChildren =
-  {
-    AuthenticatedAppDesignIdRoute: AuthenticatedAppDesignIdRoute,
-  }
-
-const AuthenticatedAppDesignRouteWithChildren =
-  AuthenticatedAppDesignRoute._addFileChildren(
-    AuthenticatedAppDesignRouteChildren,
-  )
-
-interface AuthenticatedAppLeadsRouteChildren {
-  AuthenticatedAppLeadsIdRoute: typeof AuthenticatedAppLeadsIdRoute
-}
-
-const AuthenticatedAppLeadsRouteChildren: AuthenticatedAppLeadsRouteChildren = {
-  AuthenticatedAppLeadsIdRoute: AuthenticatedAppLeadsIdRoute,
-}
-
-const AuthenticatedAppLeadsRouteWithChildren =
-  AuthenticatedAppLeadsRoute._addFileChildren(
-    AuthenticatedAppLeadsRouteChildren,
-  )
-
-interface AuthenticatedAppMachinesRouteChildren {
-  AuthenticatedAppMachinesIdRoute: typeof AuthenticatedAppMachinesIdRoute
-}
-
-const AuthenticatedAppMachinesRouteChildren: AuthenticatedAppMachinesRouteChildren =
-  {
-    AuthenticatedAppMachinesIdRoute: AuthenticatedAppMachinesIdRoute,
-  }
-
-const AuthenticatedAppMachinesRouteWithChildren =
-  AuthenticatedAppMachinesRoute._addFileChildren(
-    AuthenticatedAppMachinesRouteChildren,
-  )
-
-interface AuthenticatedAppPrintingRouteChildren {
-  AuthenticatedAppPrintingIdRoute: typeof AuthenticatedAppPrintingIdRoute
-}
-
-const AuthenticatedAppPrintingRouteChildren: AuthenticatedAppPrintingRouteChildren =
-  {
-    AuthenticatedAppPrintingIdRoute: AuthenticatedAppPrintingIdRoute,
-  }
-
-const AuthenticatedAppPrintingRouteWithChildren =
-  AuthenticatedAppPrintingRoute._addFileChildren(
-    AuthenticatedAppPrintingRouteChildren,
-  )
-
-interface AuthenticatedAppProductionRouteChildren {
-  AuthenticatedAppProductionIdRoute: typeof AuthenticatedAppProductionIdRoute
-}
-
-const AuthenticatedAppProductionRouteChildren: AuthenticatedAppProductionRouteChildren =
-  {
-    AuthenticatedAppProductionIdRoute: AuthenticatedAppProductionIdRoute,
-  }
-
-const AuthenticatedAppProductionRouteWithChildren =
-  AuthenticatedAppProductionRoute._addFileChildren(
-    AuthenticatedAppProductionRouteChildren,
-  )
-
-interface AuthenticatedAppSuppliersRouteChildren {
-  AuthenticatedAppSuppliersIdRoute: typeof AuthenticatedAppSuppliersIdRoute
-}
-
-const AuthenticatedAppSuppliersRouteChildren: AuthenticatedAppSuppliersRouteChildren =
-  {
-    AuthenticatedAppSuppliersIdRoute: AuthenticatedAppSuppliersIdRoute,
-  }
-
-const AuthenticatedAppSuppliersRouteWithChildren =
-  AuthenticatedAppSuppliersRoute._addFileChildren(
-    AuthenticatedAppSuppliersRouteChildren,
-  )
-
-interface AuthenticatedAppSupportRouteChildren {
-  AuthenticatedAppSupportIdRoute: typeof AuthenticatedAppSupportIdRoute
-}
-
-const AuthenticatedAppSupportRouteChildren: AuthenticatedAppSupportRouteChildren =
-  {
-    AuthenticatedAppSupportIdRoute: AuthenticatedAppSupportIdRoute,
-  }
-
-const AuthenticatedAppSupportRouteWithChildren =
-  AuthenticatedAppSupportRoute._addFileChildren(
-    AuthenticatedAppSupportRouteChildren,
-  )
 
 interface AuthenticatedAppRouteChildren {
-  AuthenticatedAppAssetsRoute: typeof AuthenticatedAppAssetsRouteWithChildren
-  AuthenticatedAppDesignRoute: typeof AuthenticatedAppDesignRouteWithChildren
-  AuthenticatedAppHrRoute: typeof AuthenticatedAppHrRoute
-  AuthenticatedAppLeadsRoute: typeof AuthenticatedAppLeadsRouteWithChildren
-  AuthenticatedAppMachinesRoute: typeof AuthenticatedAppMachinesRouteWithChildren
   AuthenticatedAppNotificationsRoute: typeof AuthenticatedAppNotificationsRoute
   AuthenticatedAppPayrollSetupRoute: typeof AuthenticatedAppPayrollSetupRoute
-  AuthenticatedAppPrintingRoute: typeof AuthenticatedAppPrintingRouteWithChildren
-  AuthenticatedAppProductionRoute: typeof AuthenticatedAppProductionRouteWithChildren
   AuthenticatedAppReportsRoute: typeof AuthenticatedAppReportsRoute
   AuthenticatedAppRolesRoute: typeof AuthenticatedAppRolesRoute
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
-  AuthenticatedAppSuppliersRoute: typeof AuthenticatedAppSuppliersRouteWithChildren
-  AuthenticatedAppSupportRoute: typeof AuthenticatedAppSupportRouteWithChildren
   AuthenticatedAppTimeRoute: typeof AuthenticatedAppTimeRoute
-  AuthenticatedAppUsersRoute: typeof AuthenticatedAppUsersRoute
   AuthenticatedAppWorkloadRoute: typeof AuthenticatedAppWorkloadRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+  AuthenticatedAppAssetsIdRoute: typeof AuthenticatedAppAssetsIdRoute
   AuthenticatedAppClientsIdRoute: typeof AuthenticatedAppClientsIdRoute
+  AuthenticatedAppDesignIdRoute: typeof AuthenticatedAppDesignIdRoute
   AuthenticatedAppFinanceBankRoute: typeof AuthenticatedAppFinanceBankRoute
+  AuthenticatedAppHrIdRoute: typeof AuthenticatedAppHrIdRoute
   AuthenticatedAppInventoryIdRoute: typeof AuthenticatedAppInventoryIdRoute
+  AuthenticatedAppLeadsIdRoute: typeof AuthenticatedAppLeadsIdRoute
+  AuthenticatedAppMachinesIdRoute: typeof AuthenticatedAppMachinesIdRoute
+  AuthenticatedAppPayrollIdRoute: typeof AuthenticatedAppPayrollIdRoute
+  AuthenticatedAppPrintingIdRoute: typeof AuthenticatedAppPrintingIdRoute
   AuthenticatedAppProcurementIdRoute: typeof AuthenticatedAppProcurementIdRoute
+  AuthenticatedAppProductionIdRoute: typeof AuthenticatedAppProductionIdRoute
   AuthenticatedAppProjectsIdRoute: typeof AuthenticatedAppProjectsIdRoute
   AuthenticatedAppQuotationsIdRoute: typeof AuthenticatedAppQuotationsIdRoute
+  AuthenticatedAppSuppliersIdRoute: typeof AuthenticatedAppSuppliersIdRoute
+  AuthenticatedAppSupportIdRoute: typeof AuthenticatedAppSupportIdRoute
   AuthenticatedAppTasksIdRoute: typeof AuthenticatedAppTasksIdRoute
+  AuthenticatedAppUsersIdRoute: typeof AuthenticatedAppUsersIdRoute
+  AuthenticatedAppAssetsIndexRoute: typeof AuthenticatedAppAssetsIndexRoute
   AuthenticatedAppClientsIndexRoute: typeof AuthenticatedAppClientsIndexRoute
+  AuthenticatedAppDesignIndexRoute: typeof AuthenticatedAppDesignIndexRoute
   AuthenticatedAppFinanceIndexRoute: typeof AuthenticatedAppFinanceIndexRoute
+  AuthenticatedAppHrIndexRoute: typeof AuthenticatedAppHrIndexRoute
   AuthenticatedAppInventoryIndexRoute: typeof AuthenticatedAppInventoryIndexRoute
+  AuthenticatedAppLeadsIndexRoute: typeof AuthenticatedAppLeadsIndexRoute
+  AuthenticatedAppMachinesIndexRoute: typeof AuthenticatedAppMachinesIndexRoute
+  AuthenticatedAppPrintingIndexRoute: typeof AuthenticatedAppPrintingIndexRoute
   AuthenticatedAppProcurementIndexRoute: typeof AuthenticatedAppProcurementIndexRoute
+  AuthenticatedAppProductionIndexRoute: typeof AuthenticatedAppProductionIndexRoute
   AuthenticatedAppProjectsIndexRoute: typeof AuthenticatedAppProjectsIndexRoute
   AuthenticatedAppQuotationsIndexRoute: typeof AuthenticatedAppQuotationsIndexRoute
+  AuthenticatedAppSuppliersIndexRoute: typeof AuthenticatedAppSuppliersIndexRoute
+  AuthenticatedAppSupportIndexRoute: typeof AuthenticatedAppSupportIndexRoute
   AuthenticatedAppTasksIndexRoute: typeof AuthenticatedAppTasksIndexRoute
+  AuthenticatedAppUsersIndexRoute: typeof AuthenticatedAppUsersIndexRoute
+  AuthenticatedAppFinanceExpensesIdRoute: typeof AuthenticatedAppFinanceExpensesIdRoute
   AuthenticatedAppFinanceInvoicesIdRoute: typeof AuthenticatedAppFinanceInvoicesIdRoute
+  AuthenticatedAppFinancePaymentsIdRoute: typeof AuthenticatedAppFinancePaymentsIdRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
-  AuthenticatedAppAssetsRoute: AuthenticatedAppAssetsRouteWithChildren,
-  AuthenticatedAppDesignRoute: AuthenticatedAppDesignRouteWithChildren,
-  AuthenticatedAppHrRoute: AuthenticatedAppHrRoute,
-  AuthenticatedAppLeadsRoute: AuthenticatedAppLeadsRouteWithChildren,
-  AuthenticatedAppMachinesRoute: AuthenticatedAppMachinesRouteWithChildren,
   AuthenticatedAppNotificationsRoute: AuthenticatedAppNotificationsRoute,
   AuthenticatedAppPayrollSetupRoute: AuthenticatedAppPayrollSetupRoute,
-  AuthenticatedAppPrintingRoute: AuthenticatedAppPrintingRouteWithChildren,
-  AuthenticatedAppProductionRoute: AuthenticatedAppProductionRouteWithChildren,
   AuthenticatedAppReportsRoute: AuthenticatedAppReportsRoute,
   AuthenticatedAppRolesRoute: AuthenticatedAppRolesRoute,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
-  AuthenticatedAppSuppliersRoute: AuthenticatedAppSuppliersRouteWithChildren,
-  AuthenticatedAppSupportRoute: AuthenticatedAppSupportRouteWithChildren,
   AuthenticatedAppTimeRoute: AuthenticatedAppTimeRoute,
-  AuthenticatedAppUsersRoute: AuthenticatedAppUsersRoute,
   AuthenticatedAppWorkloadRoute: AuthenticatedAppWorkloadRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+  AuthenticatedAppAssetsIdRoute: AuthenticatedAppAssetsIdRoute,
   AuthenticatedAppClientsIdRoute: AuthenticatedAppClientsIdRoute,
+  AuthenticatedAppDesignIdRoute: AuthenticatedAppDesignIdRoute,
   AuthenticatedAppFinanceBankRoute: AuthenticatedAppFinanceBankRoute,
+  AuthenticatedAppHrIdRoute: AuthenticatedAppHrIdRoute,
   AuthenticatedAppInventoryIdRoute: AuthenticatedAppInventoryIdRoute,
+  AuthenticatedAppLeadsIdRoute: AuthenticatedAppLeadsIdRoute,
+  AuthenticatedAppMachinesIdRoute: AuthenticatedAppMachinesIdRoute,
+  AuthenticatedAppPayrollIdRoute: AuthenticatedAppPayrollIdRoute,
+  AuthenticatedAppPrintingIdRoute: AuthenticatedAppPrintingIdRoute,
   AuthenticatedAppProcurementIdRoute: AuthenticatedAppProcurementIdRoute,
+  AuthenticatedAppProductionIdRoute: AuthenticatedAppProductionIdRoute,
   AuthenticatedAppProjectsIdRoute: AuthenticatedAppProjectsIdRoute,
   AuthenticatedAppQuotationsIdRoute: AuthenticatedAppQuotationsIdRoute,
+  AuthenticatedAppSuppliersIdRoute: AuthenticatedAppSuppliersIdRoute,
+  AuthenticatedAppSupportIdRoute: AuthenticatedAppSupportIdRoute,
   AuthenticatedAppTasksIdRoute: AuthenticatedAppTasksIdRoute,
+  AuthenticatedAppUsersIdRoute: AuthenticatedAppUsersIdRoute,
+  AuthenticatedAppAssetsIndexRoute: AuthenticatedAppAssetsIndexRoute,
   AuthenticatedAppClientsIndexRoute: AuthenticatedAppClientsIndexRoute,
+  AuthenticatedAppDesignIndexRoute: AuthenticatedAppDesignIndexRoute,
   AuthenticatedAppFinanceIndexRoute: AuthenticatedAppFinanceIndexRoute,
+  AuthenticatedAppHrIndexRoute: AuthenticatedAppHrIndexRoute,
   AuthenticatedAppInventoryIndexRoute: AuthenticatedAppInventoryIndexRoute,
+  AuthenticatedAppLeadsIndexRoute: AuthenticatedAppLeadsIndexRoute,
+  AuthenticatedAppMachinesIndexRoute: AuthenticatedAppMachinesIndexRoute,
+  AuthenticatedAppPrintingIndexRoute: AuthenticatedAppPrintingIndexRoute,
   AuthenticatedAppProcurementIndexRoute: AuthenticatedAppProcurementIndexRoute,
+  AuthenticatedAppProductionIndexRoute: AuthenticatedAppProductionIndexRoute,
   AuthenticatedAppProjectsIndexRoute: AuthenticatedAppProjectsIndexRoute,
   AuthenticatedAppQuotationsIndexRoute: AuthenticatedAppQuotationsIndexRoute,
+  AuthenticatedAppSuppliersIndexRoute: AuthenticatedAppSuppliersIndexRoute,
+  AuthenticatedAppSupportIndexRoute: AuthenticatedAppSupportIndexRoute,
   AuthenticatedAppTasksIndexRoute: AuthenticatedAppTasksIndexRoute,
+  AuthenticatedAppUsersIndexRoute: AuthenticatedAppUsersIndexRoute,
+  AuthenticatedAppFinanceExpensesIdRoute:
+    AuthenticatedAppFinanceExpensesIdRoute,
   AuthenticatedAppFinanceInvoicesIdRoute:
     AuthenticatedAppFinanceInvoicesIdRoute,
+  AuthenticatedAppFinancePaymentsIdRoute:
+    AuthenticatedAppFinancePaymentsIdRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =

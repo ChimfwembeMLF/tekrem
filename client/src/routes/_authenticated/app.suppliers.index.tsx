@@ -3,7 +3,7 @@ import { Building2, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataPage, type Column, type Field } from "@/components/erp/data-page";
 
-export const Route = createFileRoute("/_authenticated/app/suppliers")({
+export const Route = createFileRoute("/_authenticated/app/suppliers/")({
   head: () => ({
     meta: [
       { title: "Suppliers — Tekrem" },

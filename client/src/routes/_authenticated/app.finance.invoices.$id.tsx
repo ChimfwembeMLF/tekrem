@@ -197,7 +197,15 @@ function InvoiceDetail() {
               <TableBody>
                 {paymentRows.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell className="font-mono text-xs">{shortDate(p.paidAt)}</TableCell>
+                    <TableCell className="font-mono text-xs">
+                      <Link
+                        to="/app/finance/payments/$id"
+                        params={{ id: p.id }}
+                        className="hover:text-primary hover:underline"
+                      >
+                        {shortDate(p.paidAt)}
+                      </Link>
+                    </TableCell>
                     <TableCell>{humanize(p.method)}</TableCell>
                     <TableCell className="font-mono text-xs">{p.reference ?? "—"}</TableCell>
                     <TableCell className="text-right">{money(p.amount, inv?.currency)}</TableCell>
@@ -217,7 +225,12 @@ function InvoiceDetail() {
             </Table>
             <div className="space-y-2 p-4 md:hidden">
               {paymentRows.map((p) => (
-                <div key={p.id} className="rounded-xl border border-border p-3">
+                <Link
+                  key={p.id}
+                  to="/app/finance/payments/$id"
+                  params={{ id: p.id }}
+                  className="block rounded-xl border border-border p-3 transition-colors hover:border-primary/40"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium">{humanize(p.method)}</p>
@@ -234,7 +247,7 @@ function InvoiceDetail() {
                       Ref: {p.reference}
                     </p>
                   )}
-                </div>
+                </Link>
               ))}
               {!payments.isLoading && paymentRows.length === 0 && (
                 <p className="py-4 text-center text-sm text-muted-foreground">

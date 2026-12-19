@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { shortDate } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/app/assets")({
+export const Route = createFileRoute("/_authenticated/app/assets/")({
   head: () => ({
     meta: [
       { title: "Assets & maintenance — Tekrem" },

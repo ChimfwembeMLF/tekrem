@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
 import { shortDate, PRIORITIES } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/app/production")({
+export const Route = createFileRoute("/_authenticated/app/production/")({
   head: () => ({
     meta: [
       { title: "Production Jobs — Tekrem" },

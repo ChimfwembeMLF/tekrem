@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DataPage, StatusBadge, refName } from "@/components/erp/data-page";
 import { PRIORITIES } from "@/lib/erp";
 
-export const Route = createFileRoute("/_authenticated/app/support")({
+export const Route = createFileRoute("/_authenticated/app/support/")({
   head: () => ({
     meta: [
       { title: "Support tickets — Tekrem" },

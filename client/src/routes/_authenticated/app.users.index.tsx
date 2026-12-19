@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +31,7 @@ import type { AppRole } from "@/features/auth";
 import { useSetRoles, useSetStatus, useUserRoles, useUsers } from "@/features/users";
 import type { UserProfile } from "@/features/users";
 
-export const Route = createFileRoute("/_authenticated/app/users")({
+export const Route = createFileRoute("/_authenticated/app/users/")({
   head: () => ({ meta: [{ title: "Team — Tekrem" }] }),
   component: UsersPage,
 });
@@ -124,7 +124,13 @@ function UsersPage() {
               {rows?.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="font-medium">
-                    {r.fullName || "—"}
+                    <Link
+                      to="/app/users/$id"
+                      params={{ id: r.id }}
+                      className="hover:text-primary hover:underline"
+                    >
+                      {r.fullName || "—"}
+                    </Link>
                     <div className="text-xs text-muted-foreground">{r.email}</div>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{r.jobTitle ?? "—"}</TableCell>
@@ -162,7 +168,13 @@ function UsersPage() {
               <div key={r.id} className="rounded-xl border border-border p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium">{r.fullName || "—"}</p>
+                    <Link
+                      to="/app/users/$id"
+                      params={{ id: r.id }}
+                      className="font-medium hover:text-primary hover:underline"
+                    >
+                      {r.fullName || "—"}
+                    </Link>
                     <p className="truncate text-xs text-muted-foreground">{r.email}</p>
                   </div>
                   {statusBadge(r.status)}

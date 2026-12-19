@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HrWorkspace } from "@/components/erp/hr-workspace";
 
-export const Route = createFileRoute("/_authenticated/app/hr")({
+export const Route = createFileRoute("/_authenticated/app/hr/")({
   head: () => ({
     meta: [
       { title: "Human resources — Tekrem" },
