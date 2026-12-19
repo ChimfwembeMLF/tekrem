@@ -4166,6 +4166,25 @@
         ]
       }
     },
+    "/api/v1/invoices/mobile-money/enabled": {
+      "get": {
+        "operationId": "RelayPayController_enabled",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Whether mobile-money collection is available."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
     "/api/v1/invoices/{id}/pay-link": {
       "post": {
         "operationId": "RelayPayController_create",
@@ -4217,6 +4236,37 @@
         ],
         "tags": [
           "invoices"
+        ]
+      }
+    },
+    "/api/v1/payments/{id}/relay-intent": {
+      "get": {
+        "operationId": "RelayIntentController_intent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Relay pay-intent behind the payment, or null."
+          },
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payments"
         ]
       }
     },

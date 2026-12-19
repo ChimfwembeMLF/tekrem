@@ -5,7 +5,10 @@ import { InvoiceEntity } from '../finance/entities/invoice.entity';
 import { PaymentEntity } from '../finance/entities/payment.entity';
 import { FinanceModule } from '../finance/finance.module';
 import { RelayPaymentIntentEntity } from './entities/relay-payment-intent.entity';
-import { RelayPayController } from './relay-pay.controller';
+import {
+  RelayIntentController,
+  RelayPayController,
+} from './relay-pay.controller';
 import { RelayPaymentsService } from './relay-payments.service';
 import { RelayService } from './relay.service';
 import { RelayWebhookController } from './relay-webhook.controller';
@@ -23,7 +26,11 @@ import { RelayWebhookController } from './relay-webhook.controller';
     ]),
     FinanceModule,
   ],
-  controllers: [RelayPayController, RelayWebhookController],
+  controllers: [
+    RelayPayController,
+    RelayIntentController,
+    RelayWebhookController,
+  ],
   providers: [RelayService, RelayPaymentsService],
   exports: [RelayService],
 })

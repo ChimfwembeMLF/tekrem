@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, Loader2, Plus } from "lucide-react";
+import { ArrowLeft, Check, Copy, Download, Loader2, Plus, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +26,7 @@ import { StatusBadge } from "@/components/erp/data-page";
 import { LineItems } from "@/components/erp/line-items";
 import { createRecord, getRecord, listRecords, useResourceList } from "@/features/records";
 import { useOrganization } from "@/features/organization";
-import { ApiError } from "@/lib/api-client";
+import { apiClient, ApiError } from "@/lib/api-client";
 import { printTekremDocument } from "@/lib/documents";
 import { humanize, money, shortDate } from "@/lib/erp";
 
@@ -52,6 +52,18 @@ export const Route = createFileRoute("/_authenticated/app/finance/invoices/$id")
 
 const METHODS = ["cash", "bank_transfer", "mobile_money", "card", "cheque", "other"];
 
+/** Per-transaction mobile-money ceiling (ZMW), mirrored on the server. */
+const MOBILE_MONEY_MAX = 20000;
+
+interface PayLink {
+  reference: string;
+  qrUrl: string | null;
+  qrPngBase64?: string;
+  amountMinor: number;
+  currency: string;
+  status: string;
+}
+
 function InvoiceDetail() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
@@ -72,6 +84,30 @@ function InvoiceDetail() {
     order: "DESC",
     take: 1000,
   });
+
+  const mobileMoney = useQuery({
+    queryKey: ["mobile-money", "enabled"],
+    queryFn: () => apiClient.get<{ enabled: boolean }>("/invoices/mobile-money/enabled"),
+    staleTime: 5 * 60_000,
+  });
+  const [payLink, setPayLink] = useState<PayLink | null>(null);
+  const [copied, setCopied] = useState(false);
+  const genLink = useMutation({
+    mutationFn: () => apiClient.post<PayLink>(`/invoices/${id}/pay-link`),
+    onSuccess: (link) => setPayLink(link),
+    onError: (e) =>
+      toast.error(e instanceof ApiError ? e.message : "Could not generate a pay link"),
+  });
+  const copyLink = async () => {
+    if (!payLink?.qrUrl) return;
+    try {
+      await navigator.clipboard.writeText(payLink.qrUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("Couldn't copy — select and copy manually");
+    }
+  };
 
   const inv = invoice.data as any;
   const { data: org } = useOrganization();
@@ -138,6 +174,8 @@ function InvoiceDetail() {
   });
 
   const balance = Number(inv?.total ?? 0) - Number(inv?.amountPaid ?? 0);
+  const payable = Math.min(balance, MOBILE_MONEY_MAX);
+  const capped = balance > MOBILE_MONEY_MAX;
   const paymentRows = (payments.data?.data ?? []) as any[];
 
   return (
@@ -325,6 +363,98 @@ function InvoiceDetail() {
           </CardContent>
         </Card>
       </div>
+
+      {mobileMoney.data?.enabled &&
+        balance > 0 &&
+        !["paid", "void", "draft"].includes(inv?.status) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 font-display text-lg">
+                <Smartphone className="h-4 w-4 text-primary" /> Mobile money pay link
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!payLink ? (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    Generate a hosted mobile-money link for {money(payable, inv?.currency)} to send
+                    the client. It reconciles automatically when they pay.
+                  </p>
+                  {capped && (
+                    <p className="text-xs text-muted-foreground">
+                      Mobile money is capped at {money(MOBILE_MONEY_MAX, inv?.currency)} per
+                      transaction; this collects part of the {money(balance, inv?.currency)}{" "}
+                      balance. Generate another link for the remainder once this one is paid.
+                    </p>
+                  )}
+                  <Button onClick={() => genLink.mutate()} disabled={genLink.isPending}>
+                    {genLink.isPending ? (
+                      <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Smartphone className="mr-1 h-4 w-4" />
+                    )}
+                    Generate pay link
+                  </Button>
+                </>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge value={payLink.status} />
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {payLink.reference}
+                    </span>
+                  </div>
+                  {payLink.qrUrl && (
+                    <div className="flex items-center gap-2">
+                      <Input readOnly value={payLink.qrUrl} className="font-mono text-xs" />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label="Copy pay link"
+                        onClick={copyLink}
+                      >
+                        {copied ? (
+                          <Check className="h-4 w-4 text-emerald-500" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                  {payLink.qrPngBase64 && (
+                    <img
+                      src={`data:image/png;base64,${payLink.qrPngBase64}`}
+                      alt="Mobile money QR code"
+                      className="h-40 w-40 rounded-lg border border-border"
+                    />
+                  )}
+                  <div className="flex gap-2">
+                    {payLink.qrUrl && (
+                      <Button asChild variant="outline" size="sm">
+                        <a href={payLink.qrUrl} target="_blank" rel="noreferrer">
+                          Open page
+                        </a>
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => genLink.mutate()}
+                      disabled={genLink.isPending}
+                    >
+                      Regenerate
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Send this link or QR to the client. The payment reconciles automatically via the
+                    Relay webhook.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
     </div>
   );
 }

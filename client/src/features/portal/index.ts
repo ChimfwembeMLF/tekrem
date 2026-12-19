@@ -187,6 +187,13 @@ export interface PayLink {
 export const createInvoicePayLink = (id: string) =>
   apiClient.post<PayLink>(`/invoices/${id}/pay-link`);
 
+/** Whether mobile-money collection is configured — used to hide the pay option when it isn't. */
+export const mobileMoneyEnabledQuery = queryOptions({
+  queryKey: ["mobile-money", "enabled"],
+  queryFn: () => apiClient.get<{ enabled: boolean }>("/invoices/mobile-money/enabled"),
+  staleTime: 5 * 60_000,
+});
+
 export const isOpenProject = (p: PortalProject) => !["completed", "cancelled"].includes(p.status);
 
 export const isOpenTicket = (t: PortalTicket) => !["resolved", "closed"].includes(t.status);

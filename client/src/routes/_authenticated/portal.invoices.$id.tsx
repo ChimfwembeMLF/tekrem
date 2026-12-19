@@ -10,6 +10,7 @@ import { PortalBack, PortalLineItemsCard, PortalLoader } from "@/components/erp/
 import {
   createInvoicePayLink,
   invoiceBalance,
+  mobileMoneyEnabledQuery,
   type PayLink,
   portalClientQuery,
   portalInvoiceDetailQuery,
@@ -17,6 +18,9 @@ import {
 import { ApiError } from "@/lib/api-client";
 import { printTekremDocument } from "@/lib/documents";
 import { humanize, money, shortDate } from "@/lib/erp";
+
+/** Per-transaction mobile-money ceiling (ZMW), mirrored on the server. */
+const MOBILE_MONEY_MAX = 20000;
 
 export const Route = createFileRoute("/_authenticated/portal/invoices/$id")({
   component: PortalInvoiceDetail,
@@ -26,6 +30,7 @@ function PortalInvoiceDetail() {
   const { id } = Route.useParams();
   const detail = useQuery(portalInvoiceDetailQuery(id));
   const clientQuery = useQuery(portalClientQuery);
+  const mobileMoney = useQuery(mobileMoneyEnabledQuery);
   const [payLink, setPayLink] = useState<PayLink | null>(null);
   const payMutation = useMutation({
     mutationFn: () => createInvoicePayLink(id),
@@ -79,6 +84,9 @@ function PortalInvoiceDetail() {
   const { invoice: inv, items, payments } = detail.data;
   const cur = inv.currency ?? undefined;
   const balance = invoiceBalance(inv);
+  // Mobile money is capped per transaction; a larger balance is paid down across several payments.
+  const payable = Math.min(balance, MOBILE_MONEY_MAX);
+  const capped = balance > MOBILE_MONEY_MAX;
 
   return (
     <div className="space-y-6">
@@ -125,59 +133,68 @@ function PortalInvoiceDetail() {
         </CardContent>
       </Card>
 
-      {balance > 0 && !["paid", "void", "draft"].includes(inv.status) && (
-        <Card className="ml-auto w-full max-w-sm">
-          <CardHeader>
-            <CardTitle className="font-display text-lg">Pay with mobile money</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            {payLink ? (
-              <>
-                {payLink.qrPngBase64 && (
-                  <img
-                    src={`data:image/png;base64,${payLink.qrPngBase64}`}
-                    alt="Scan to pay"
-                    className="mx-auto h-44 w-44 rounded-lg border border-border"
-                  />
-                )}
-                <p className="text-center text-muted-foreground">
-                  Scan the QR with your phone, or open the secure checkout to pay{" "}
-                  {money(balance, cur)} via MTN, Airtel or Zamtel.
-                </p>
-                {payLink.qrUrl && (
+      {mobileMoney.data?.enabled &&
+        balance > 0 &&
+        !["paid", "void", "draft"].includes(inv.status) && (
+          <Card className="ml-auto w-full max-w-sm">
+            <CardHeader>
+              <CardTitle className="font-display text-lg">Pay with mobile money</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              {payLink ? (
+                <>
+                  {payLink.qrPngBase64 && (
+                    <img
+                      src={`data:image/png;base64,${payLink.qrPngBase64}`}
+                      alt="Scan to pay"
+                      className="mx-auto h-44 w-44 rounded-lg border border-border"
+                    />
+                  )}
+                  <p className="text-center text-muted-foreground">
+                    Scan the QR with your phone, or open the secure checkout to pay{" "}
+                    {money(payLink.amountMinor / 100, payLink.currency)} via MTN, Airtel or Zamtel.
+                  </p>
+                  {payLink.qrUrl && (
+                    <Button
+                      className="w-full"
+                      onClick={() => window.open(payLink.qrUrl!, "_blank", "noopener")}
+                    >
+                      Open secure checkout
+                    </Button>
+                  )}
+                  <p className="text-center text-xs text-muted-foreground">
+                    This invoice updates automatically once your payment is confirmed.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-muted-foreground">
+                    Pay {money(payable, cur)} instantly with MTN, Airtel or Zamtel mobile money.
+                  </p>
+                  {capped && (
+                    <p className="text-xs text-muted-foreground">
+                      Mobile money is limited to {money(MOBILE_MONEY_MAX, cur)} per payment. This
+                      covers part of the {money(balance, cur)} balance — pay the rest with another
+                      link afterwards.
+                    </p>
+                  )}
                   <Button
                     className="w-full"
-                    onClick={() => window.open(payLink.qrUrl!, "_blank", "noopener")}
+                    onClick={() => payMutation.mutate()}
+                    disabled={payMutation.isPending}
                   >
-                    Open secure checkout
+                    {payMutation.isPending ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Smartphone className="mr-2 h-4 w-4" />
+                    )}
+                    Pay with mobile money
                   </Button>
-                )}
-                <p className="text-center text-xs text-muted-foreground">
-                  This invoice updates automatically once your payment is confirmed.
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-muted-foreground">
-                  Pay {money(balance, cur)} instantly with MTN, Airtel or Zamtel mobile money.
-                </p>
-                <Button
-                  className="w-full"
-                  onClick={() => payMutation.mutate()}
-                  disabled={payMutation.isPending}
-                >
-                  {payMutation.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Smartphone className="mr-2 h-4 w-4" />
-                  )}
-                  Pay with mobile money
-                </Button>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
       <Card>
         <CardHeader>
