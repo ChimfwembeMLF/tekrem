@@ -1,8 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 
 import { BaseCrudService, type ResourcePolicy } from '../../common/crud';
-import { AppRole, InvoiceStatus } from '../../constants';
+import { AppRole, InvoiceStatus, QuoteStatus } from '../../constants';
+import { allocateDocumentNumber } from '../documents/allocate';
 import type { AccessContext } from '../../common/access';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MailService } from '../mail/mail.service';
@@ -181,6 +186,86 @@ export class InvoicesService extends BaseCrudService<InvoiceEntity> {
       { email: string | null; phone: string | null }[]
     >(`SELECT email, phone FROM clients WHERE id = $1`, [clientId]);
     return { email: rows[0]?.email ?? null, phone: rows[0]?.phone ?? null };
+  }
+
+  /**
+   * Create a draft invoice from an accepted quotation: copies the client, currency, tax rate,
+   * discount, notes and every line item, links it back via `quoteId`, and rolls up the totals.
+   * Idempotent — if an invoice already exists for the quote, it is returned unchanged so a
+   * double-click (or a retry) never produces two invoices for one quote.
+   */
+  async createFromQuote(
+    access: AccessContext,
+    quoteId: string,
+  ): Promise<InvoiceEntity> {
+    return this.inTransaction(access, async (write) => {
+      const m = write.manager;
+      const [quote] = await m.query<
+        {
+          client_id: string | null;
+          status: string;
+          currency: string;
+          tax_rate: string;
+          discount: string;
+          notes: string | null;
+        }[]
+      >(
+        `SELECT client_id, status, currency, tax_rate, discount, notes
+           FROM quotes WHERE id = $1 LIMIT 1`,
+        [quoteId],
+      );
+      if (!quote) {
+        throw new NotFoundException('Quotation not found');
+      }
+      if (quote.status !== QuoteStatus.ACCEPTED) {
+        throw new BadRequestException(
+          'Only an accepted quotation can be converted to an invoice',
+        );
+      }
+
+      const repo = m.getRepository(InvoiceEntity);
+      const existing = await repo.findOne({ where: { quoteId } });
+      if (existing) {
+        return existing;
+      }
+
+      // Due date = issue date + the organization's payment terms (default 14 days).
+      const [org] = await m.query<{ payment_terms_days: number }[]>(
+        `SELECT payment_terms_days FROM organizations ORDER BY created_at ASC LIMIT 1`,
+      );
+      const termsDays = org?.payment_terms_days ?? 14;
+
+      const invoiceNumber = await allocateDocumentNumber(m, 'invoice');
+      const [created] = await m.query<{ id: string }[]>(
+        `INSERT INTO invoices
+           (invoice_number, client_id, quote_id, status, issue_date, due_date,
+            currency, tax_rate, discount, notes, created_by)
+         VALUES ($1, $2, $3, 'draft', CURRENT_DATE,
+                 CURRENT_DATE + ($9 * INTERVAL '1 day'),
+                 $4, $5, $6, $7, $8)
+         RETURNING id`,
+        [
+          invoiceNumber,
+          quote.client_id,
+          quoteId,
+          quote.currency,
+          quote.tax_rate,
+          quote.discount,
+          quote.notes,
+          access.userId || null,
+          termsDays,
+        ],
+      );
+      await m.query(
+        `INSERT INTO invoice_items
+           (invoice_id, description, quantity, unit, unit_price, line_total, position)
+         SELECT $1, description, quantity, unit, unit_price, line_total, position
+           FROM quote_items WHERE quote_id = $2`,
+        [created.id, quoteId],
+      );
+      await this.recalculateTotals(m, created.id);
+      return repo.findOneByOrFail({ id: created.id });
+    });
   }
 
   /** Portal detail: a customer's invoice with its line items and payment history. */

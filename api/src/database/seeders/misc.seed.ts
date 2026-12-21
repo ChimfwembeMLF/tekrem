@@ -181,3 +181,52 @@ export async function seedApprovals(ctx: SeedContext): Promise<void> {
   );
   ctx.log('Seeded 2 approvals');
 }
+
+/**
+ * Document types that are seeded with explicit numbers, and the table/column those numbers
+ * live in. Keep in step with `document_sequences` (CreateDocumentSequences migration).
+ */
+const SEQUENCE_SOURCES: ReadonlyArray<{
+  type: string;
+  table: string;
+  column: string;
+}> = [
+  { type: 'quote', table: 'quotes', column: 'quote_number' },
+  { type: 'invoice', table: 'invoices', column: 'invoice_number' },
+  { type: 'purchase_order', table: 'supplier_purchase_orders', column: 'po_number' },
+  { type: 'production_job', table: 'production_jobs', column: 'job_number' },
+  { type: 'ticket', table: 'support_tickets', column: 'ticket_number' },
+];
+
+/**
+ * Align each document sequence's `next_number` with the highest number already present. Seeded
+ * records carry explicit numbers (e.g. INV-2026-0004) but never advance the counter, so the first
+ * allocated number would otherwise collide with a seeded one. Only ever *raises* the counter
+ * (GREATEST), so it is safe to run repeatedly and after real documents exist.
+ */
+export async function seedDocumentSequences(ctx: SeedContext): Promise<void> {
+  for (const src of SEQUENCE_SOURCES) {
+    await ctx.ds.query(
+      `UPDATE document_sequences s
+         SET next_number = GREATEST(s.next_number, sub.maxn + 1),
+             updated_at = now()
+       FROM (
+         SELECT COALESCE(
+                  MAX((regexp_replace("${src.column}", '^.*-', ''))::int),
+                  0
+                ) AS maxn
+           FROM "${src.table}"
+          WHERE "${src.column}" ~ '-[0-9]+$'
+       ) sub
+       WHERE s.type = $1`,
+      [src.type],
+    );
+    const [seq] = await ctx.ds.query<{ next_number: number }[]>(
+      `SELECT next_number FROM document_sequences WHERE type = $1`,
+      [src.type],
+    );
+    if (seq) {
+      ctx.log(`Sequence '${src.type}' next number → ${seq.next_number}`);
+    }
+  }
+}

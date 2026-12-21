@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Download, FolderPlus } from "lucide-react";
+import { ArrowLeft, Download, FileText, FolderPlus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +19,7 @@ import {
   useResourceMutations,
 } from "@/features/records";
 import { useOrganization } from "@/features/organization";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, apiClient } from "@/lib/api-client";
 import { printTekremDocument } from "@/lib/documents";
 import { humanize, money, shortDate } from "@/lib/erp";
 
@@ -125,6 +125,19 @@ function QuoteDetail() {
     }
   };
 
+  const toInvoice = async () => {
+    try {
+      const existing = await listRecords("invoices", { quoteId: id, take: 1 });
+      if (existing.data[0])
+        return navigate({ to: "/app/finance/invoices/$id", params: { id: existing.data[0].id } });
+      const created = await apiClient.post<{ id: string }>(`/invoices/from-quote/${id}`);
+      toast.success("Invoice created from quotation");
+      navigate({ to: "/app/finance/invoices/$id", params: { id: created.id } });
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Could not create invoice");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
@@ -182,6 +195,12 @@ function QuoteDetail() {
             <Button size="sm" variant="outline" onClick={downloadPdf}>
               <Download className="mr-1 h-4 w-4" />
               Download
+            </Button>
+          )}
+          {q && q.status === "accepted" && (
+            <Button size="sm" variant="outline" onClick={toInvoice}>
+              <FileText className="mr-1 h-4 w-4" />
+              Convert to invoice
             </Button>
           )}
           {q && (

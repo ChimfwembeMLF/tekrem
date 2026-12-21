@@ -4166,6 +4166,44 @@
         ]
       }
     },
+    "/api/v1/invoices/from-quote/{quoteId}": {
+      "post": {
+        "operationId": "InvoicesAdminController_convertFromQuote",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceEntity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires staff access"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
     "/api/v1/invoices/mobile-money/enabled": {
       "get": {
         "operationId": "RelayPayController_enabled",
@@ -10094,6 +10132,10 @@
           "entryId",
           "reference"
         ]
+      },
+      "InvoiceEntity": {
+        "type": "object",
+        "properties": {}
       },
       "CreateInventoryItemDto": {
         "type": "object",

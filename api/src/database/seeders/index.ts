@@ -12,6 +12,7 @@ import { seedPayroll } from './payroll.seed';
 import {
   seedApprovals,
   seedAssets,
+  seedDocumentSequences,
   seedHolidays,
   seedSupport,
 } from './misc.seed';
@@ -40,6 +41,8 @@ export const SEEDERS: ReadonlyArray<{
   { name: 'assets', run: seedAssets },
   { name: 'holidays', run: seedHolidays },
   { name: 'approvals', run: seedApprovals },
+  // Must run last: aligns document-number counters with the records seeded above.
+  { name: 'document-sequences', run: seedDocumentSequences },
 ];
 
 export type { SeedContext } from './helpers';
